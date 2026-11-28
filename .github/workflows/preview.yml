@@ -1,0 +1,68 @@
+# #APEX-15: per-pull-request preview URL.
+#
+# Every PR gets a live build of the exact bundle under review, published to
+# <pages-url>/pr-preview/pr-<number>/ and linked in a sticky PR comment, so a human
+# can boot the real (hashed) bundle and eyeball boot/HUD/cache behaviour BEFORE the
+# merge. The build reuses the production base (`base: "./"`), so the same artefact
+# resolves its assets correctly under the preview subpath — no rebuild.
+#
+# Uses only the default GITHUB_TOKEN: no new secrets, nothing to configure per dev.
+#
+# Prerequisite (one-time repo setting, see docs/RELEASING.md): GitHub Pages must be
+# served from the `gh-pages` branch, which this action manages. GitHub Pages cannot
+# set custom cache headers, so on Pages a preview (and production) serves the
+# platform's own HTML TTL; the cache contract in public/_headers applies on a
+# CDN-backed host (Cloudflare Pages / Netlify) that honours it. Preview builds are
+# disposable by design — never the release artifact.
+name: preview
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write # push the preview to gh-pages
+  pull-requests: write # post/update the preview URL comment
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # Same gates the merge requires, so a red PR cannot publish a preview that
+      # masks a failure. Cheap checks only; the heavy browser smoke lives in smoke.yml.
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Unit tests
+        run: bun run test
+
+      - name: Build (hashed assets + _headers)
+        run: bun run build
+
+      - name: Verify the cache contract on the preview build
+        run: bun run verify:headers
+
+      # Publishes dist/ to gh-pages under pr-preview/pr-<n>/ and comments the URL.
+      # On pull_request closed it removes the preview directory again.
+      - name: Deploy preview / update PR comment
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: dist
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          action: auto

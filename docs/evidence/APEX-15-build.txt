@@ -1,0 +1,31 @@
+# APEX-15 — production build (hashed assets + manifest + _headers)
+# bun run build
+
+$ bun run gen:stages && bun run gen:headers
+$ bun scripts/generate-stage-index.ts
+stage index: 6 stage(s) -> src/stage/data/index.ts
+$ bun scripts/gen-headers.mjs
+headers: wrote public/_headers
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 74 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/.vite/manifest.json         0.13 kB │ gzip:   0.12 kB
+dist/index.html                  2.30 kB │ gzip:   0.98 kB
+dist/assets/index-Bz8AhtLA.js  651.37 kB │ gzip: 174.57 kB │ map: 3,374.73 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 897ms
+exit=0
+
+== dist ==
+dist/.vite/manifest.json
+dist/_headers
+dist/assets/index-Bz8AhtLA.js
+dist/assets/index-Bz8AhtLA.js.map
+dist/index.html

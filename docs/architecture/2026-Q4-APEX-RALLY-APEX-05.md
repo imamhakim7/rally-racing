@@ -1,0 +1,89 @@
+# Epic architecture — `2026-Q4-APEX-RALLY-APEX-05` Performance, Compatibility & Delivery
+
+Binding design for every ticket under this epic. If a ticket needs to diverge, it
+updates this document first, then the code (SDD rule: spec → change → test → validate).
+
+## Goal
+
+60 fps at 1080p on mid-tier hardware, 30 fps on entry phones, graceful WebGL fallback,
+and **CI that gates quality and ships to CDN hosting**.
+
+## Principles
+
+1. **Budget first, optimise second.** A frame budget and a load budget are measured, not
+   assumed. Instrumentation (#APEX-13) precedes optimisation; the CI performance smoke
+   (#APEX-16) fails closed when the budget is exceeded.
+2. **Detect, never assume.** The device is probed at boot (`src/engine/capabilities.ts`)
+   and a quality preset is chosen from evidence. Unsupported devices degrade to an
+   actionable screen, never a black canvas or a thrown error (#APEX-14).
+3. **Pure core, port at the edge.** Decision logic (cache policy, budgets, preset choice)
+   is plain, deterministic, headless TypeScript with injected platform ports so it is
+   unit-tested in Vitest (`environment: "node"`).
+4. **Immutable, content-addressed assets.** Every shipped byte that can change is
+   addressed by the hash of its contents, so it can be cached forever. The one document
+   that names those hashes — the HTML entry point — is never cached.
+5. **One CI owner per stage.** Shared surfaces (`.github/workflows/*`, `src/main.ts`,
+   `package.json`) have a single owner at a time; parallel tickets rebase rather than
+   edit the same file.
+6. **Delivery is code.** The build, the deploy, the cache policy and the verification are
+   versioned and tested, not clicked together in a dashboard.
+
+## System shape
+
+```
+ source ──vite build──▶ dist/
+                         ├─ index.html            (unhashed; names the bundle)
+                         └─ assets/<name>-<hash>.js  (content-hashed, immutable)
+
+ src/assets pipeline ──▶ assets/dist/<name>.<sha8>.<ext> + manifest.json
+                         (content-addressed runtime bundles, #APEX-6)
+
+ cache policy (src/deploy/cache-policy.ts) ──▶ public/_headers (CDN header contract)
+                         │                          │
+                         └──▶ local static server ──┴──▶ cache-header test / evidence
+
+ .github/workflows ──▶ quality gates (typecheck, unit, browser smoke, budgets)
+                   ──▶ pages.yml   : production, on push to main (#APEX-24)
+                   ──▶ preview.yml : per-PR preview URL
+```
+
+## Interfaces owned by this epic
+
+```ts
+// metadata (#APEX-13): the in-game overlay reads a frame budget, not raw counters
+interface FrameBudget { targetMs: number; sampleMs: number[] }
+interface FrameStats { p50: number; p95: number; overBudget: number }
+
+// capability (#APEX-14): detection → verdict → preset
+function detectCapabilities(gl: WebGL2RenderingContext): Capabilities
+function assessSupport(caps: Capabilities, hints: DeviceHints): SupportAssessment
+function resolveQualityPreset(a: SupportAssessment): QualityPreset
+
+// cache policy (#APEX-15): one function decides the Cache-Control for any path
+function cacheControlFor(pathname: string): string            // "no-store" | "…, immutable" | revalidate
+function renderHeadersFile(): string                          // `_headers` for the CDN
+```
+
+## Invariants
+
+1. **The entry document is never cached.** `/` and every `*.html` are `no-store`; a stale
+   index must never pin a player to an old bundle.
+2. **Hashed assets are immutable.** Any content-hashed file (Vite `name-<hash>.ext` or the
+   asset pipeline's `name.<sha8>.<ext>`) is served `public, max-age=31536000, immutable`.
+   "Hash in the URL" is the precondition that makes the year-long TTL safe.
+3. **Everything else revalidates.** Unhashed, non-index files are `max-age=0,
+   must-revalidate` — correct, not merely fast.
+4. **One policy, one source.** The `_headers` file emitted for the CDN and the local
+   static server both derive from `cacheControlFor`; they cannot drift.
+5. **CI gates are required.** A red typecheck, unit suite, browser smoke or asset budget
+   blocks the merge. No gate is satisfied by a manual claim.
+6. **The performance smoke is deterministic.** It seeds the simulation harness (#APEX-16)
+   so a frame-budget assertion is reproducible, not flaky.
+
+## Epic acceptance (inherited by tickets)
+
+- Build, typecheck and unit tests are green and required in CI.
+- The production build is content-hashed; the index is served no-store and hashed assets
+  immutably (asserted by a test, not by inspection).
+- Every pull request gets a live preview URL before merge.
+- A release runbook documents build → verify → deploy → rollback.
