@@ -11,6 +11,7 @@
     "dev": "vite",
     "prebuild": "bun run gen:stages && bun run assets:dist && bun run gen:headers",
     "build": "tsc --noEmit && vite build",
+    "postbuild": "bun run gen:headers --dist",
     "preview": "vite preview --port 4173",
     "serve:dist": "bun scripts/serve-static.mjs dist",
     "verify:headers": "bun scripts/verify-cache-headers.mjs",
