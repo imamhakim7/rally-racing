@@ -1,0 +1,28 @@
+# APEX-15 — cache-header contract against the production build
+# 2026-11-28T08:49:22.495Z
+# serve: bun scripts/serve-static.mjs dist  (policy: src/deploy/cache-policy.ts)
+
+PASS  /
+        expected: no-store
+        actual:   no-store
+        entry document is never cached
+
+PASS  /index.html
+        expected: no-store
+        actual:   no-store
+        entry document is never cached
+
+PASS  /assets/index-Bz8AhtLA.js
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/index-Bz8AhtLA.js.map
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /_headers
+        expected: public, max-age=0, must-revalidate
+        actual:   public, max-age=0, must-revalidate
+        unhashed file revalidates
