@@ -23,6 +23,11 @@ export const MIME = {
   ".ktx2": "application/octet-stream",
   ".glb": "model/gltf-binary",
   ".bin": "application/octet-stream",
+  // Encoded bus loops (#APEX-34): served with the media type the pipeline
+  // recorded, so a browser gate can prove the build plays real audio.
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
 };
 
 /** Headless WebGL2 via software ANGLE so a GPU is not required. */
