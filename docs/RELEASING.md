@@ -12,6 +12,8 @@ bun run typecheck        # required gate
 bun run test             # required gate (Vitest, headless)
 bun run build            # prebuild runs gen:stages + gen:headers, then tsc + vite build
 bun run verify:headers   # required gate: asserts the cache contract on dist/
+bun run perf:smoke       # required gate: deterministic simulation frame budget (#APEX-16)
+bun run test:e2e         # required gate: core journey in Chromium; needs `bun run build` first
 bun run serve:dist       # preview the built bundle locally with the cache policy applied
 ```
 
@@ -29,6 +31,7 @@ publish preserves `pr-preview/`, and closing a PR removes only its own directory
 | --- | --- | --- |
 | `assets-budget.yml` | every push + PR | `typecheck`, unit tests, asset budget (`assets:check`), `build`, and the **cache contract** (`verify:headers`) |
 | `smoke.yml` | every push + PR | Playwright boot/WebGL smoke (Chromium/Firefox/WebKit) + entry-point wiring (#APEX-14, #APEX-26) |
+| `e2e.yml` | every push + PR | core player journey (`test:e2e`) + deterministic frame-budget performance smoke (`perf:smoke`) (#APEX-16) |
 | `preview.yml` | PR opened/synced/reopened/closed | per-PR preview build + URL comment, removed when the PR closes |
 | `pages.yml` | push to `main` / manual | production build → `gh-pages` root (the Pages source) |
 
@@ -83,6 +86,30 @@ is a CDN that honours `_headers` (Cloudflare Pages / Netlify). To move: point th
 host at `dist/` (the `_headers` file is already emitted) and the table above takes
 effect with no further change. The app is provider-neutral (relative `base`), so the
 same artifact serves under any path.
+
+## End-to-end & performance smoke (#APEX-16)
+
+Two required gates in `e2e.yml` protect the epic's core journey and frame budget:
+
+- **Core journey** (`bun run test:e2e`, `e2e/core-journey.mjs`): boots the built
+  bundle in headless Chromium and drives boot → stage select → race → finish →
+  results → retry with real DOM clicks and keyboard input. It fails on any uncaught
+  page/console error or missing transition and records a Playwright trace + the
+  results screenshot. Run it after `bun run build`.
+- **Performance smoke** (`bun run perf:smoke`, `scripts/perf-smoke.ts`): times every
+  fixed simulation step of the seeded #APEX-9 harness on each stage and fails when the
+  p95 step cost exceeds the frame budget (`src/engine/frame-budget.ts`, half of the
+  60 fps frame). It is deterministic — no GPU, network or wall clock in the
+  simulation — so the gate does not chase noise.
+
+```bash
+bun run build && bun run test:e2e   # -> docs/evidence/APEX-16-{e2e.json,results.png,trace.zip}
+bun run perf:smoke                  # -> docs/evidence/APEX-16-perf-smoke.{json,txt}
+```
+
+The journey runs on Chromium/software WebGL only; the cross-engine compatibility
+matrix stays with `smoke.yml` (#APEX-14/#APEX-26). The 60 fps *product* target is
+measured on real hardware; the CI gate covers the deterministic simulation budget.
 
 ## Pull-request previews
 
@@ -160,8 +187,10 @@ CDN that honours the contract.
 
 ## Release checklist
 
-- [ ] Required checks green on the PR (assets-budget, smoke, preview).
+- [ ] Required checks green on the PR (assets-budget, smoke, e2e, preview).
 - [ ] `bun run verify:headers` green; `docs/evidence/APEX-15-cache-headers.txt` attached.
+- [ ] `bun run test:e2e` green; `docs/evidence/APEX-16-{e2e.json,results.png,trace.zip}` attached.
+- [ ] `bun run perf:smoke` green; `docs/evidence/APEX-16-perf-smoke.{json,txt}` attached.
 - [ ] Preview URL booted and looks correct.
 - [ ] `pages.yml` green after merge; production URL serves the new bundle.
 - [ ] Evidence attached to the ticket; board moved with a note.

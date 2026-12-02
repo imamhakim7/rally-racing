@@ -80,6 +80,30 @@ function renderHeadersFile(): string                          // `_headers` for 
 6. **The performance smoke is deterministic.** It seeds the simulation harness (#APEX-16)
    so a frame-budget assertion is reproducible, not flaky.
 
+## E2E & performance smoke (#APEX-16)
+
+The epic's delivery guard: a browser-level **core journey** gate and a deterministic
+**frame-budget** gate. Both are owned by `e2e/core-journey.mjs` and
+`scripts/perf-smoke.ts`, wired by `.github/workflows/e2e.yml`; the budget math is the
+pure `src/engine/frame-budget.ts`.
+
+```
+ dist/ ──▶ e2e/serve-dist.mjs ──▶ core-journey.mjs ──▶ trace + results.png + e2e.json
+                                     (boot→select→race→finish→retry)
+ seeded stage + seed ──▶ perf-smoke.ts ──▶ summarizeFrames ──▶ perf-smoke.json/txt
+```
+
+- **Frame budget = per-frame simulation cost.** `summarizeFrames(samplesMs, budgetMs)`
+  returns the epic's `FrameStats`; the gate fails closed when p95 exceeds the 60 fps
+  budget (16.667 ms) with margin. It measures the deterministic simulation, so the
+  verdict is reproducible; the real-GPU 60 fps target is a product measurement, not a CI
+  one (#APEX-13's overlay reports the same quantity in-game).
+- **The journey is the player's path.** Every transition is a real DOM click or key, so a
+  UI regression (broken card, stuck countdown, missing results, stale retry clock) fails
+  the gate, not just a unit test.
+- **Compatibility stays #APEX-14/#APEX-26.** The journey runs on Chromium/SwiftShader for
+  determinism; the cross-engine matrix is that ticket's gate.
+
 ## Epic acceptance (inherited by tickets)
 
 - Build, typecheck and unit tests are green and required in CI.
