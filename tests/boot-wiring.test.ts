@@ -48,6 +48,24 @@ describe("src/main.ts boot wiring", () => {
     expect(main).toMatch(/motionPolicy\(/);
   });
 
+  it("keeps the dynamic audio mix wired on both scene paths (#APEX-17)", () => {
+    expect(main).toMatch(/createWebAudioPort\(/);
+    expect(main).toMatch(/audio\.setAssets\(/);
+    expect(main).toMatch(/audio\.update\(/);
+    // The `?race=` CPU scene must drive the mixer and position opponents too,
+    // not just the stage race (the #APEX-17 review found it unlocked silent).
+    expect(main).toMatch(/updateAiRaceAudio\(/);
+    expect(main).toMatch(/audio\.setOpponents\(/);
+    expect(main).toMatch(/apexRace\s*=\s*\{\s*library,\s*scene:\s*aiRace,\s*app,\s*audio:\s*audioDebug\s*\}/);
+    // One speed unit scale for both scene paths (#APEX-17 review): the `?race=`
+    // cars report m/s, the stage harness reports km/h. A raw `/ 200` on
+    // `leader.speed` is the bug that made the CPU scene ~4x too quiet.
+    expect(main).toMatch(/speed01FromKmh\(kmhFromMetresPerSecond\(leader\.speed\)\)/);
+    expect(main).toMatch(/speed01FromKmh\(telemetry\.read\(\)\.speedKmh\)/);
+    expect(main).not.toMatch(/leader\.speed\s*\/\s*200/);
+    expect(main).not.toMatch(/speedKmh\s*\/\s*200/);
+  });
+
   it("never ships conflict markers", () => {
     expect(main).not.toMatch(/^(<<<<<<<|=======|>>>>>>>)/m);
   });

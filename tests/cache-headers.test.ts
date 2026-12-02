@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,6 +59,9 @@ describe("cache policy (#APEX-15)", () => {
     expect(headers).toContain(`  Cache-Control: ${NO_STORE}`);
     expect(headers).toContain("/assets/*");
     expect(headers).toContain(`  Cache-Control: ${IMMUTABLE}`);
+    // The manifest pointer is the one mutable file under /assets; a CDN must
+    // revalidate it or a player is pinned to the old hashed names.
+    expect(headers).toContain(`/assets/manifest.json\n  Cache-Control: ${REVALIDATE}`);
   });
 
   it("keeps the committed public/_headers in lockstep with the policy", () => {
@@ -128,9 +131,17 @@ describe("production build conforms to the cache contract (#APEX-15)", () => {
   itWhenBuilt("emits only content-hashed files under dist/assets and a no-store index", () => {
     const assetsDir = join(dist, "assets");
     if (existsSync(assetsDir)) {
-      const files = readdirSync(assetsDir, { recursive: true }) as string[];
+      const entries = readdirSync(assetsDir, { recursive: true }) as string[];
+      const files = entries.filter((entry) => !statSync(join(assetsDir, String(entry))).isDirectory());
       for (const file of files) {
         const url = `/assets/${String(file).split(/[\\/]/).join("/")}`;
+        // The asset manifest is the one mutable file under /assets: it is the
+        // pointer to the current hashed names, so caching it forever would pin a
+        // player to an old set. Everything else must be content-addressed.
+        if (url === "/assets/manifest.json") {
+          expect(cacheControlFor(url)).toBe(REVALIDATE);
+          continue;
+        }
         expect(isHashedAsset(url), `${url} must be content-hashed`).toBe(true);
         expect(cacheControlFor(url)).toBe(IMMUTABLE);
       }

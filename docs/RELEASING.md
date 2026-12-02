@@ -43,6 +43,7 @@ disposable and are never promoted.
 | --- | --- | --- |
 | `index.html` | **never** (`no-store`) | names the current bundle; a stale copy would pin a player to an old build |
 | `assets/<name>-<hash>.js` (+ `.map`) | **immutable** (1 year) | content-addressed: a changed byte changes the URL |
+| `assets/manifest.json` | **revalidate** (`max-age=0`) | the mutable index of the current hashed names; caching it forever would pin a player to an old bundle |
 | `_headers` | n/a | the header contract for a CDN that honours it |
 | `.vite/manifest.json` | n/a | build manifest; lets the cache gate enumerate the real emitted names |
 
