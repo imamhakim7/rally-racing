@@ -6,14 +6,19 @@
 # merge. The build reuses the production base (`base: "./"`), so the same artefact
 # resolves its assets correctly under the preview subpath — no rebuild.
 #
+# ONE GitHub Pages source: the `gh-pages` branch (see docs/RELEASING.md). This
+# workflow writes ONLY `pr-preview/pr-<n>/`; pages.yml writes the root. Both go
+# through scripts/publish-pages.sh, which pushes without --force and retries from
+# the branch's new tip, so previews and releases cannot clobber each other. The
+# third-party pr-preview action is gone: it force-pushed a stale branch and wiped
+# the root that production is served from.
+#
 # Uses only the default GITHUB_TOKEN: no new secrets, nothing to configure per dev.
 #
-# Prerequisite (one-time repo setting, see docs/RELEASING.md): GitHub Pages must be
-# served from the `gh-pages` branch, which this action manages. GitHub Pages cannot
-# set custom cache headers, so on Pages a preview (and production) serves the
-# platform's own HTML TTL; the cache contract in public/_headers applies on a
-# CDN-backed host (Cloudflare Pages / Netlify) that honours it. Preview builds are
-# disposable by design — never the release artifact.
+# GitHub Pages cannot set custom cache headers, so on Pages a preview (and
+# production) serves the platform's own HTML TTL; the cache contract in
+# public/_headers applies on a CDN-backed host (Cloudflare Pages / Netlify) that
+# honours it. Preview builds are disposable by design — never the release artifact.
 name: preview
 
 on:
@@ -28,8 +33,14 @@ concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+env:
+  PAGES_URL: https://imamhakim7.github.io/rally-racing
+  PREVIEW_MARKER: "<!-- apex-preview -->"
+
 jobs:
   preview:
+    # Fork PRs get a read-only token; only same-repo branches can publish.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,12 +68,56 @@ jobs:
       - name: Verify the cache contract on the preview build
         run: bun run verify:headers
 
-      # Publishes dist/ to gh-pages under pr-preview/pr-<n>/ and comments the URL.
-      # On pull_request closed it removes the preview directory again.
-      - name: Deploy preview / update PR comment
-        uses: rossjrw/pr-preview-action@v1
-        with:
-          source-dir: dist
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
-          action: auto
+      - name: Publish the preview to pr-preview/pr-<n>
+        if: github.event.action != 'closed'
+        run: bash scripts/publish-pages.sh preview "${{ github.event.pull_request.number }}" dist
+
+      - name: Remove the preview on close
+        if: github.event.action == 'closed'
+        run: bash scripts/publish-pages.sh remove-preview "${{ github.event.pull_request.number }}"
+
+      # The acceptance is a LIVE URL: wait for the Pages build and fail if the
+      # preview does not answer 200. A local server would pass even when GitHub
+      # serves an Actions artifact and 404s every preview.
+      - name: Verify the live preview URL
+        if: github.event.action != 'closed'
+        run: |
+          url="$PAGES_URL/pr-preview/pr-${{ github.event.pull_request.number }}/"
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+            if [ "$code" = "200" ]; then
+              echo "preview: $url -> HTTP 200"
+              curl -sI "$url" | grep -i '^cache-control:' || true
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "preview did not answer 200 (last: ${code:-no response}): $url" >&2
+          exit 1
+
+      - name: Comment the preview URL (sticky)
+        if: github.event.action != 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body="$PREVIEW_MARKER
+          Preview this PR live at $PAGES_URL/pr-preview/pr-${{ github.event.pull_request.number }}/"
+          id=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" \
+            --paginate --jq ".[] | select(.body | startswith(\"$PREVIEW_MARKER\")) | .id" | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" \
+              -f body="$body" >/dev/null
+          fi
+
+      - name: Remove the preview comment on close
+        if: github.event.action == 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ids=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" \
+            --paginate --jq ".[] | select(.body | startswith(\"$PREVIEW_MARKER\")) | .id")
+          for id in $ids; do
+            gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$id" >/dev/null || true
+          done

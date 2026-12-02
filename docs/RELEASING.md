@@ -86,8 +86,8 @@ same artifact serves under any path.
 ## Pull-request previews
 
 `preview.yml` builds the PR head, runs the cheap gates, and publishes `dist/` to
-`gh-pages` under `pr-preview/pr-<n>/` via `rossjrw/pr-preview-action`, commenting the
-URL on the PR. It closes by removing the preview directory.
+`gh-pages` under `pr-preview/pr-<n>/`, commenting the live URL on the PR. It closes
+by removing the preview directory and its comment.
 
 - **One Pages source: Settings → Pages → Deploy from a branch: `gh-pages` /(root).**
   `pages.yml` owns the root and `preview.yml` owns `pr-preview/` on that same branch.
@@ -95,6 +95,16 @@ URL on the PR. It closes by removing the preview directory.
   Actions artifact and **ignore the branch**, which is why every preview URL used to
   404 while the production root stayed 200. This is a repository setting; it is the
   hosting model, not a code toggle.
+- **One writer implementation: `scripts/publish-pages.sh`.** Both workflows call it
+  (`root dist`, `preview <n> dist`, `remove-preview <n>`). It replaces only the
+  caller's paths (a root publish preserves `pr-preview/`; a preview publish preserves
+  the root and the other previews), writes `.nojekyll` so the legacy Pages build does
+  not run Jekyll, and pushes **without `--force`**, retrying from the branch's new tip
+  if the other workflow landed first. The third-party preview action is gone: it
+  force-pushed a stale checkout, which rewound `gh-pages` and removed the root
+  production is served from. A stale force push is data loss, not a deploy.
+- Both workflows verify the **live** URL (`curl` until HTTP 200) and fail if Pages
+  does not serve it, so a preview can never be "green" while 404ing.
 - No new secrets: it uses the default `GITHUB_TOKEN`.
 
 ### Enabling the preview without downtime (bootstrap)
@@ -105,8 +115,7 @@ matters:
 1. Publish the current `main` build to the `gh-pages` root first (preserving
    `pr-preview/`). `pages.yml` does this once the new workflow is on `main`; for the
    first switch, do it from a checkout of `main`:
-   `bun run build`, then `rsync -a --delete --exclude pr-preview/ dist/ <gh-pages worktree>/`
-   and commit/push `gh-pages`.
+   `bun run build && bash scripts/publish-pages.sh root dist`.
 2. Switch Settings → Pages to **Deploy from a branch: `gh-pages` /(root)**.
 3. Verify both live URLs (never a local server):
 

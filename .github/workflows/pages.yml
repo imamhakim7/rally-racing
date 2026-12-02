@@ -8,11 +8,13 @@
 #
 # Why not `actions/deploy-pages` (an Actions artifact)? That mode makes GitHub
 # ignore the gh-pages branch, so every `pr-preview/pr-<n>/` URL 404s — the exact
-# review finding on #APEX-15. A branch source can serve both the root and the
+# review finding on #APEX-15. A branch source serves both the root and the
 # preview subpaths, which is why the two workflows share this one branch.
 #
-# The root publish uses `rsync --delete` with an explicit Exclude so a merge
-# removes stale hashed assets but NEVER deletes an open PR's preview.
+# scripts/publish-pages.sh owns the branch mechanics: it replaces only the root
+# (pr-preview/ is preserved), pushes without --force and retries from the branch's
+# new tip if a preview deploy lands first, so the two writers cannot clobber one
+# another.
 name: pages
 
 on:
@@ -40,29 +42,21 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
 
-      # Publish dist/ to the gh-pages ROOT, preserving pr-preview/ (owned by
-      # preview.yml). The branch is the single source served by Pages.
-      - name: Publish production build to gh-pages
+      - name: Publish the production build to the gh-pages root
+        run: bash scripts/publish-pages.sh root dist
+
+      # The acceptance is a LIVE URL, not a local server: wait for the Pages
+      # build and fail the release if the site does not answer 200.
+      - name: Verify the live production URL
         run: |
-          set -euo pipefail
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch origin gh-pages; then
-            git worktree add ../site origin/gh-pages
-          else
-            # First publish: no gh-pages branch yet, create an orphan worktree.
-            git worktree add --detach ../site
-            cd ../site
-            git checkout --orphan gh-pages
-            git rm -rf . >/dev/null 2>&1 || true
-            cd -
-          fi
-          rsync -a --delete --exclude 'pr-preview/' dist/ ../site/
-          cd ../site
-          git add -A
-          if git diff --cached --quiet; then
-            echo "production build unchanged; nothing to publish"
-          else
-            git commit -m "deploy: ${GITHUB_SHA}"
-            git push origin HEAD:gh-pages
-          fi
+          url="https://imamhakim7.github.io/rally-racing/"
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+            if [ "$code" = "200" ]; then
+              echo "production: $url -> HTTP 200"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "production did not answer 200 (last: ${code:-no response})" >&2
+          exit 1
