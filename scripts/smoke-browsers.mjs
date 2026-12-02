@@ -45,6 +45,9 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".ktx2": "application/octet-stream",
   ".glb": "model/gltf-binary",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
 };
 
 const server = createServer(async (req, res) => {
@@ -195,6 +198,7 @@ async function checkWiring() {
         hud: Boolean(api?.race?.hud),
         minimap: typeof api?.race?.hud?.setMinimap === "function",
         menu: Boolean(api?.menu),
+        audio: Boolean(api?.audio?.port),
         stageCards: cards.length,
         firstStage: cards[0]?.dataset?.stageId ?? null,
       };
@@ -207,6 +211,7 @@ async function checkWiring() {
       stage.hud &&
       stage.minimap &&
       stage.menu &&
+      stage.audio &&
       stage.stageCards >= 6;
     if (!stageOk) problems.push(`stage wiring incomplete: ${JSON.stringify(stage)}`);
 
@@ -218,10 +223,35 @@ async function checkWiring() {
       race: Boolean(window.apexRace),
       scene: Boolean(window.apexRace?.scene),
       app: Boolean(window.apexRace?.app),
+      audio: Boolean(window.apexRace?.audio?.port),
       stageScene: Boolean(window.apexStage),
     }));
-    const raceOk = race.race && race.scene && race.app && !race.stageScene;
+    const raceOk = race.race && race.scene && race.app && race.audio && !race.stageScene;
     if (!raceOk) problems.push(`?race= wiring incomplete: ${JSON.stringify(race)}`);
+
+    // #APEX-17: the ?race= scene must DRIVE the audio mixer, not merely expose it.
+    // After a user gesture the port unlocks and update() runs every tick; without
+    // the fix all bus loops started at the node default gain (an unmixed wall).
+    if (race.audio) {
+      await page.mouse.click(20, 20).catch(() => {});
+      await page.waitForTimeout(600);
+      const raceAudio = await page.evaluate(() => {
+        const port = window.apexRace?.audio?.port;
+        if (!port) return null;
+        const stats = port.stats();
+        return {
+          available: stats.available,
+          unlocked: port.unlocked,
+          updates: stats.updates,
+          activeVoices: stats.activeVoices,
+          updateCostMs: stats.updateCostMs,
+        };
+      });
+      if (raceAudio && raceAudio.available && (!raceAudio.unlocked || raceAudio.updates <= 0)) {
+        problems.push(`?race= audio not driven by the mixer: ${JSON.stringify(raceAudio)}`);
+      }
+      race.audioStats = raceAudio;
+    }
 
     const report = { ok: stageOk && raceOk && problems.length === 0, raceId, stage, race, problems };
     await writeFile(wiringFile, `${JSON.stringify(report, null, 2)}\n`);
@@ -230,6 +260,7 @@ async function checkWiring() {
     await browser.close();
   }
 }
+
 
 async function runEngine(name, type) {
   const browser = await type.launch(launchOptions(name));

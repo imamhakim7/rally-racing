@@ -12,7 +12,7 @@ import {
   type GainNodeLike,
   type PannerNodeLike,
 } from "../src/audio/graph";
-import { computeAudioMix } from "../src/audio/mix-model";
+import { computeAudioMix, AudioMixer } from "../src/audio/mix-model";
 
 class FakeParam implements AudioParamLike {
   value = 1;
@@ -243,6 +243,61 @@ describe("createWebAudioPort — applying the mix (AC1/AC2/AC3)", () => {
     expect(stats.updates).toBe(1);
     expect(stats.activeVoices).toBeLessThanOrEqual(5 + 4);
     expect(ctx.resumeCalls).toBe(1);
+  });
+});
+
+describe("createWebAudioPort — silence and opponent fallback", () => {
+  it("keeps every bus silent until update() writes the mix", () => {
+    const ctx = new FakeContext();
+    const port = createWebAudioPort({ AudioContext: sourceFor(ctx).AudioContext }, { assets: assets() });
+    port.unlock();
+    // master is index 0; the five bus gains start at 0 so a scene that unlocks
+    // audio but never drives the mixer stays silent, not full-volume.
+    for (const bus of ctx.createdGains.slice(1, 6)) {
+      expect(bus.gain.value).toBe(0);
+    }
+    port.update(computeAudioMix({ load01: 1, slip01: 1 }, null), { x: 0, y: 0, z: 0, yaw: 0 });
+    expect(ctx.createdGains[1]!.gain.value).toBeGreaterThan(0);
+  });
+
+  it("plays opponent voices from the engine loop when no opponent loop ships", () => {
+    const ctx = new FakeContext();
+    const ENGINE: AudioBufferLike = { duration: 2 };
+    const TYRES: AudioBufferLike = { duration: 3 };
+    const port = createWebAudioPort(
+      { AudioContext: sourceFor(ctx).AudioContext },
+      { assets: { engine: ENGINE, tyres: TYRES }, maxOpponents: 2 },
+    );
+    port.unlock();
+    // engine, tyres, then the two opponent voices all share the engine loop.
+    expect(ctx.createdSources).toHaveLength(4);
+    expect(ctx.createdSources[0]!.buffer).toBe(ENGINE);
+    expect(ctx.createdSources[2]!.buffer).toBe(ENGINE);
+    expect(ctx.createdSources[3]!.buffer).toBe(ENGINE);
+  });
+
+  it("drives a full ?race= frame: mixer writes the buses and opponents attenuate", () => {
+    const ctx = new FakeContext();
+    const port = createWebAudioPort(
+      { AudioContext: sourceFor(ctx).AudioContext },
+      { assets: assets(), maxOpponents: 2 },
+    );
+    port.unlock();
+    // The ?race= regression: before the first mixer frame every bus gain is 0,
+    // not the Web Audio default of 1 (which played an unmixed wall of loops).
+    expect(ctx.createdGains.slice(1, 6).every((g) => g.gain.value === 0)).toBe(true);
+
+    const mixer = new AudioMixer();
+    const car = { rpm01: 0.5, load01: 0.8, speed01: 0.6, slip01: 0.7, surface: "gravel" as const, impact01: 0 };
+    const mix = mixer.step(car, { wind01: 0.4, rain01: 0.2 }, 1 / 60);
+    port.setOpponents([{ id: "a", x: 10, z: 0 }, { id: "b", x: 0, z: 200 }]);
+    port.update(mix, { x: 0, y: 0, z: 0, yaw: 0 });
+
+    expect(ctx.createdGains[1]!.gain.value).toBeCloseTo(mix.engine.gain);
+    expect(ctx.createdGains[2]!.gain.value).toBeCloseTo(mix.tyres.gain);
+    expect(ctx.createdGains[3]!.gain.value).toBeCloseTo(mix.ambience.wind);
+    // Opponent gains (after master + 5 buses) attenuate with distance.
+    expect(ctx.createdGains[6]!.gain.value).toBeGreaterThan(ctx.createdGains[7]!.gain.value);
   });
 });
 

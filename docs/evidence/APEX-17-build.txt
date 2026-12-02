@@ -1,3 +1,4 @@
+$ bun run build
 $ bun run gen:stages && bun run assets:dist
 $ bun scripts/generate-stage-index.ts
 stage index: 6 stage(s) -> src/stage/data/index.ts
@@ -30,14 +31,14 @@ assets: 6 files, 24301B total (budget=PASS load=PASS)
 $ tsc --noEmit && vite build
 vite v7.3.8 building client environment for production...
 transforming...
-✓ 78 modules transformed.
+✓ 85 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                  2.74 kB │ gzip:   1.01 kB
-dist/assets/index-Do8SaFa7.js  645.30 kB │ gzip: 173.49 kB │ map: 3,380.75 kB
+dist/index.html                  2.30 kB │ gzip:   0.98 kB
+dist/assets/index-DL59R2jZ.js  669.97 kB │ gzip: 181.81 kB │ map: 3,488.74 kB
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 1.17s
+✓ built in 1.47s

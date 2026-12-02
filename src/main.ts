@@ -217,6 +217,9 @@ function bootGame(assessment: SupportAssessment): void {
   const aiRace: AiRaceScene | null = aiRaceId
     ? createAiRaceScene(library.load(aiRaceId), { motion, ghost, tier: aiTier })
     : null;
+  // The AI race needs the circuit itself (not just the scene) to resolve the
+  // leader's surface for the audio mix; `StageLibrary.load` is cached.
+  const aiCircuit = aiRace ? library.load(aiRace.circuitId) : null;
   const motionBlur = aiRace ? mountMotionBlur(document.body, document) : null;
   const stageScene: StageSceneHandle | null = aiRace ? null : createStageScene(library);
   const sceneHandle: SceneHandle = aiRace ?? stageScene!;
@@ -266,8 +269,9 @@ function bootGame(assessment: SupportAssessment): void {
   // Audio mix (#APEX-17): a pure model + a Web Audio port. Master mute/volume
   // persist through localStorage; the AudioContext unlocks on the first user
   // gesture (browser autoplay policy). Sampled loops come from the shared asset
-  // pipeline (#APEX-6) — with none supplied the graph is structurally complete
-  // but silent, and the game is unaffected.
+  // pipeline (#APEX-6) and are fetched/decoded below; until they arrive (or if
+  // the fetch fails) the graph is complete but silent, and the game is
+  // unaffected. Bus gains are 0 until the mixer writes them.
   const audioStore = audioSettingsStore();
   let audioSettings: AudioSettings = loadAudioSettings(audioStore);
   const audio: AudioPort = createWebAudioPort(window as unknown as AudioContextSource, {
@@ -297,6 +301,8 @@ function bootGame(assessment: SupportAssessment): void {
     },
   };
 
+  const audioDebug: AudioDebugHandle = { port: audio, controls: audioControls, mixer: audioMixer, env: audioEnv };
+
   // Load the compiled sampled loops (#APEX-6 pipeline) and hand them to the port.
   // Non-blocking and best-effort: while it resolves (and if it ever fails) the
   // mix is silent but the race runs. Decoded buffers are started by `unlock()`
@@ -316,6 +322,49 @@ function bootGame(assessment: SupportAssessment): void {
     }
   };
   void loadGameAudio();
+
+  /**
+   * The interim car-derived mix inputs: rpm/load/slip are all derived from
+   * ground speed until in-world telemetry lands (the same pattern the stage
+   * harness uses). Shared by the stage race and the `?race=` CPU scene.
+   */
+  const carAudioState = (speed01: number, surface: CarAudioState["surface"]): CarAudioState => ({
+    rpm01: speed01,
+    load01: Math.min(1, speed01 * 1.2),
+    speed01,
+    // No slip telemetry in the harness yet; scale with speed so the tyre bus is
+    // audible and the per-surface timbre is distinguishable.
+    slip01: Math.min(1, speed01 * 0.7),
+    surface,
+    impact01: 0,
+  });
+
+  /**
+   * Audio for the `?race=` CPU scene. The race has no player car, so the leader
+   * drives the engine/tyre bus (and thus the mix `level`); every other car is an
+   * HRTF opponent positioned each frame. The listener is the chase camera facing
+   * the leader, so 3D attenuation tracks the car and the camera.
+   */
+  const updateAiRaceAudio = (dt: number): void => {
+    if (!aiRace) return;
+    const snap = aiRace.snapshot();
+    const leader = snap.cars.find((car) => car.id === aiRace.leaderId) ?? snap.cars[0];
+    if (!leader) return;
+    const speed01 = Math.min(1, Math.max(0, leader.speed / 200));
+    const surface = aiCircuit ? physicsSurfaceAt(aiCircuit, leader.progress).id : "tarmac";
+    const mix = audioMixer.step(carAudioState(speed01, surface), audioEnv, dt);
+    const camera = aiRace.camera.position;
+    const listener = listenerFromCar(
+      { x: leader.x, z: leader.z },
+      { x: camera.x, y: camera.y, z: camera.z },
+    );
+    audio.setOpponents(
+      snap.cars
+        .filter((car) => car.id !== leader.id)
+        .map((car) => ({ id: car.id, x: car.x, z: car.z })),
+    );
+    audio.update(mix, listener);
+  };
 
   const syncVoice = (): void => {
     race?.hud.setVoice({
@@ -431,21 +480,13 @@ function bootGame(assessment: SupportAssessment): void {
             stageScene && paceSpline && distance !== null
               ? physicsSurfaceAt(stageScene.current, distance / paceSpline.length).id
               : "tarmac";
-          const carState: CarAudioState = {
-            rpm01: speed01,
-            load01: Math.min(1, speed01 * 1.2),
-            speed01,
-            // No slip telemetry in the harness yet; scale with speed so the tyre
-            // bus is audible and the per-surface timbre is distinguishable.
-            slip01: Math.min(1, speed01 * 0.7),
-            surface,
-            impact01: 0,
-          };
-          const mix = audioMixer.step(carState, audioEnv, dt);
+          const mix = audioMixer.step(carAudioState(speed01, surface), audioEnv, dt);
           const carPosition = telemetry.position?.() ?? null;
           audio.update(mix, carPosition ? listenerFromCar(carPosition) : { x: 0, y: 0, z: 0, yaw: 0 });
         }
-      : undefined,
+      : aiRace
+        ? (dt) => updateAiRaceAudio(dt)
+        : undefined,
     onRender: aiRace
       ? () => {
           // Speed motion blur (#APEX-12); hidden by CSS under reduced motion.
@@ -508,10 +549,10 @@ function bootGame(assessment: SupportAssessment): void {
       get settings() { return settings; },
       startTutorial,
       get tutorial() { return tutorial; },
-      audio: { port: audio, controls: audioControls, mixer: audioMixer, env: audioEnv },
+      audio: audioDebug,
     };
   } else {
-    window.apexRace = { library, scene: aiRace, app };
+    window.apexRace = { library, scene: aiRace, app, audio: audioDebug };
   }
 
   // Vite HMR: release GPU + overlay resources before the module is replaced.
@@ -550,6 +591,17 @@ if (assessment.level === "unsupported") {
 }
 
 declare global {
+  /** Debug/evidence handle for the dynamic audio mix (#APEX-17). */
+  interface AudioDebugHandle {
+    port: AudioPort;
+    mixer: AudioMixer;
+    env: EnvironmentAudioState;
+    controls: {
+      readonly settings: AudioSettings;
+      setMuted(muted: boolean): AudioSettings;
+      setVolume(volume: number): AudioSettings;
+    };
+  }
   interface Window {
     /** Exposed for tooling, the smoke test and screenshot evidence scripts. */
     apexStage?: {
@@ -572,18 +624,9 @@ declare global {
       /** Live tutorial state (#APEX-11), exposed for evidence scripts. */
       tutorial?: TutorialModel | null;
       /** Dynamic car/environment audio mix (#APEX-17), exposed for tooling + evidence. */
-      audio?: {
-        port: AudioPort;
-        mixer: AudioMixer;
-        env: EnvironmentAudioState;
-        controls: {
-          readonly settings: AudioSettings;
-          setMuted(muted: boolean): AudioSettings;
-          setVolume(volume: number): AudioSettings;
-        };
-      };
+      audio?: AudioDebugHandle;
     };
     /** Exposed when running the visible CPU race (`?race=<id>`). */
-    apexRace?: { library: StageLibrary; scene: AiRaceScene; app: EngineApp } | null;
+    apexRace?: { library: StageLibrary; scene: AiRaceScene; app: EngineApp; audio?: AudioDebugHandle } | null;
   }
 }

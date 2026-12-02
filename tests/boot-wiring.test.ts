@@ -48,6 +48,17 @@ describe("src/main.ts boot wiring", () => {
     expect(main).toMatch(/motionPolicy\(/);
   });
 
+  it("keeps the dynamic audio mix wired on both scene paths (#APEX-17)", () => {
+    expect(main).toMatch(/createWebAudioPort\(/);
+    expect(main).toMatch(/audio\.setAssets\(/);
+    expect(main).toMatch(/audio\.update\(/);
+    // The `?race=` CPU scene must drive the mixer and position opponents too,
+    // not just the stage race (the #APEX-17 review found it unlocked silent).
+    expect(main).toMatch(/updateAiRaceAudio\(/);
+    expect(main).toMatch(/audio\.setOpponents\(/);
+    expect(main).toMatch(/apexRace\s*=\s*\{\s*library,\s*scene:\s*aiRace,\s*app,\s*audio:\s*audioDebug\s*\}/);
+  });
+
   it("never ships conflict markers", () => {
     expect(main).not.toMatch(/^(<<<<<<<|=======|>>>>>>>)/m);
   });

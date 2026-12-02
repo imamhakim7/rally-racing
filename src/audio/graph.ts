@@ -266,7 +266,14 @@ export function createWebAudioPort(
   const wind = ctx.createGain();
   const rain = ctx.createGain();
   const impacts = ctx.createGain();
-  for (const bus of [engine, tyres, wind, rain, impacts]) bus.connect(master);
+  for (const bus of [engine, tyres, wind, rain, impacts]) {
+    bus.connect(master);
+    // Bus gains start at 0 and are only raised by `update()`. A scene that
+    // unlocks audio but never drives the mixer (e.g. `?race=` before it was
+    // wired) must stay silent rather than blast every loop at the node default
+    // gain of 1.
+    bus.gain.value = 0;
+  }
   master.gain.value = 0; // silent until settings are applied
 
   const opponents: OpponentVoice[] = [];
@@ -330,7 +337,11 @@ export function createWebAudioPort(
     if (!sources.rain) sources.rain = startLoop(ctx, assets.rain, rain);
     if (!sources.impact) sources.impact = startLoop(ctx, assets.impact, impacts);
     for (const voice of opponents) {
-      if (!voice.source) voice.source = startLoop(ctx, assets.opponent, voice.panner);
+      if (!voice.source) {
+        // Opponents share the engine loop until a dedicated `opponent` loop
+        // ships, so the HRTF panner pool has something audible to place.
+        voice.source = startLoop(ctx, assets.opponent ?? assets.engine, voice.panner);
+      }
     }
   }
 
@@ -383,7 +394,8 @@ export function createWebAudioPort(
           continue;
         }
         voice.x = Number.isFinite(source.x) ? source.x : 0;
-        voice.y = Number.isFinite(source.y ?? 0) ? (source.y as number) : 0;
+        const sourceY = source.y ?? 0;
+        voice.y = Number.isFinite(sourceY) ? sourceY : 0;
         voice.z = Number.isFinite(source.z) ? source.z : 0;
         voice.positioned = true;
         if (typeof voice.panner.setPosition === "function") {

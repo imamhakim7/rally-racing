@@ -1,5 +1,5 @@
 import { cpSync, existsSync, readFileSync, statSync } from "node:fs";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, join, normalize, resolve, sep } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
 // Apex Rally — Vite app shell. The renderer, loop and scene all live under
@@ -35,8 +35,9 @@ function serveAssetDist(): (req: unknown, res: unknown, next: () => void) => voi
     const pathname = (request.url ?? "").split("?")[0] ?? "";
     if (!pathname.startsWith("/assets/")) return next();
     const candidate = normalize(join(ASSET_DIST, pathname.slice("/assets/".length)));
-    // Contain reads inside assets/dist (no path traversal).
-    if (!candidate.startsWith(ASSET_DIST)) return next();
+    // Contain reads inside assets/dist (no path traversal). Require a path
+    // separator so a sibling directory such as `dist-old` is not served.
+    if (candidate !== ASSET_DIST && !candidate.startsWith(ASSET_DIST + sep)) return next();
     try {
       if (!statSync(candidate).isFile()) return next();
     } catch {
