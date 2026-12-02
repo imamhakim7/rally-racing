@@ -12,6 +12,7 @@
 import { createServer, type Server } from "node:http";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import { readImmutableSet } from "./build-manifest.ts";
 import { cacheControlFor } from "./cache-policy.ts";
 
 const MIME: Record<string, string> = {
@@ -33,9 +34,22 @@ const MIME: Record<string, string> = {
 /**
  * Create (but do not start) a server rooted at `root` that serves with the cache
  * policy applied. Call `.listen()` on the returned server.
+ *
+ * Immutability is read from the build manifests under `root` (the exact set of
+ * content-addressed files). If no manifest is present — e.g. a hand-built fixture
+ * tree — the policy falls back to the narrow name matcher. An explicit `immutable`
+ * set overrides both (used by tests).
  */
-export function createStaticServer(root: string): Server {
+export function createStaticServer(
+  root: string,
+  immutable?: ReadonlySet<string>,
+): Server {
   const distRoot = resolve(root);
+  const immutableSet = immutable ?? readImmutableSet(distRoot);
+  const policy = (urlPath: string): string =>
+    immutableSet.size > 0
+      ? cacheControlFor(urlPath, immutableSet)
+      : cacheControlFor(urlPath);
   return createServer((req, res) => {
     try {
       const urlPath = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
@@ -61,7 +75,7 @@ export function createStaticServer(root: string): Server {
         "content-type": MIME[extname(filePath).toLowerCase()] ?? "application/octet-stream",
         // Key off the *request* path so the served headers match what a CDN would
         // send for that URL (not the resolved file name).
-        "cache-control": cacheControlFor(urlPath),
+        "cache-control": policy(urlPath),
       });
       createReadStream(filePath).pipe(res);
     } catch {

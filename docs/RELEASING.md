@@ -45,13 +45,14 @@ disposable and are never promoted.
 | Path | Cached? | Why |
 | --- | --- | --- |
 | `index.html` | **never** (`no-store`) | names the current bundle; a stale copy would pin a player to an old build |
-| `assets/<name>-<hash>.js` (+ `.map`) | **immutable** (1 year) | content-addressed: a changed byte changes the URL |
+| `assets/<name>-<hash>.js` (+ `.map`) | **immutable** (1 year) | recorded content-addressed in the build manifest: a changed byte changes the URL |
 | `assets/manifest.json` | **revalidate** (`max-age=0`) | the mutable index of the current hashed names; caching it forever would pin a player to an old bundle |
 | `_headers` | n/a | the header contract for a CDN that honours it |
-| `.vite/manifest.json` | n/a | build manifest; lets the cache gate enumerate the real emitted names |
+| `.vite/manifest.json` | n/a | build manifest; the immutable set is read from it, not guessed from names |
 
 The asset pipeline (#APEX-6) emits its runtime bundles the same way
-(`name.<sha256[:8]>.<ext>`), which is why one policy covers both.
+(`name.<sha256[:8]>.<ext>`, listed in `assets/manifest.json`), which is why one
+policy covers both.
 
 ## Cache contract
 
@@ -62,11 +63,30 @@ Single source of truth: **`src/deploy/cache-policy.ts`**. It is applied by:
 - **`scripts/serve-static.mjs`**, the local preview server, which is also what the
   cache test and `verify:headers` boot.
 
+Immutability is **read from the build, never inferred from a name** (#APEX-38).
+`src/deploy/build-manifest.ts` reads `dist/.vite/manifest.json` (every entry's
+file, recursively through imports, plus CSS, plus emitted `.map` siblings) and
+`dist/assets/manifest.json` (`assets[].url`) and returns the exact set of
+content-addressed URL paths. Only those paths are immutable; everything else
+revalidates. A missing or malformed manifest yields an empty set, so the failure
+mode is "revalidate", never "cache stale for a year".
+
 | Path | `Cache-Control` |
 | --- | --- |
 | `/`, `/index.html`, any `*.html` | `no-store` |
-| `/assets/**` with a content hash | `public, max-age=31536000, immutable` |
+| a path listed in the build manifest | `public, max-age=31536000, immutable` |
+| `/assets/manifest.json` | `public, max-age=0, must-revalidate` |
 | everything else | `public, max-age=0, must-revalidate` |
+
+`renderHeadersFile()` deliberately emits **no blanket `/assets/*` rule**: keying a
+whole directory on the assumption that everything in it is content-addressed is
+exactly the bug #APEX-38 fixed. After a build, `gen:headers --dist` emits one
+exact-path immutable rule per manifest member into `dist/_headers`. The committed
+`public/_headers` is the **conservative** no-manifest version — a host that serves
+`public/` alone revalidates every asset rather than risk caching one stale.
+
+`public/_headers` is generated, never hand-edited. `gen:headers` runs in
+`prebuild`; `gen:headers --dist` runs in `postbuild` (both via `bun run build`).
 
 Verify it (also runs in CI):
 
