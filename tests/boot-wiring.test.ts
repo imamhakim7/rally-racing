@@ -57,6 +57,13 @@ describe("src/main.ts boot wiring", () => {
     expect(main).toMatch(/updateAiRaceAudio\(/);
     expect(main).toMatch(/audio\.setOpponents\(/);
     expect(main).toMatch(/apexRace\s*=\s*\{\s*library,\s*scene:\s*aiRace,\s*app,\s*audio:\s*audioDebug\s*\}/);
+    // One speed unit scale for both scene paths (#APEX-17 review): the `?race=`
+    // cars report m/s, the stage harness reports km/h. A raw `/ 200` on
+    // `leader.speed` is the bug that made the CPU scene ~4x too quiet.
+    expect(main).toMatch(/speed01FromKmh\(kmhFromMetresPerSecond\(leader\.speed\)\)/);
+    expect(main).toMatch(/speed01FromKmh\(telemetry\.read\(\)\.speedKmh\)/);
+    expect(main).not.toMatch(/leader\.speed\s*\/\s*200/);
+    expect(main).not.toMatch(/speedKmh\s*\/\s*200/);
   });
 
   it("never ships conflict markers", () => {

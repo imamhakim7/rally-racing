@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   AudioMixer,
   computeAudioMix,
+  kmhFromMetresPerSecond,
+  MIX_REFERENCE_SPEED_KMH,
   silentMix,
+  speed01FromKmh,
   SURFACE_AUDIO,
   type CarAudioState,
 } from "../src/audio/mix-model";
@@ -151,5 +154,45 @@ describe("AudioMixer — smoothing", () => {
     expect(eased.engine.gain).toBeGreaterThan(0);
     const reset = mixer.reset();
     expect(reset).toEqual(silentMix());
+  });
+});
+
+// #APEX-17 review finding: the `?race=` scene normalised `RaceCarSample.speed`
+// (m/s) with the km/h divisor, so at 52 m/s the mix topped out around 0.26 and
+// the bus gains were ~4x too quiet. Both scene paths now share one mapping, and
+// this pins the unit conversion so it cannot drift back.
+describe("speed normalisation shares one unit scale (#APEX-17)", () => {
+  it("converts metres per second to the km/h scale the mix uses", () => {
+    expect(kmhFromMetresPerSecond(0)).toBe(0);
+    expect(kmhFromMetresPerSecond(10)).toBeCloseTo(36);
+    // 52 m/s is ~187 km/h: the reference car's top speed.
+    expect(kmhFromMetresPerSecond(52)).toBeCloseTo(187.2);
+  });
+
+  it("maps a top-speed car to (almost) full engine/tyre energy, not a quarter", () => {
+    const atTopSpeed = speed01FromKmh(kmhFromMetresPerSecond(52));
+    expect(atTopSpeed).toBeCloseTo(0.936);
+    expect(atTopSpeed).toBeGreaterThan(0.9);
+    // The old code read 52 / 200 = 0.26 — unambiguously the bug.
+    expect(atTopSpeed).not.toBeCloseTo(52 / 200);
+  });
+
+  it("clamps at the reference speed and never emits NaN", () => {
+    expect(speed01FromKmh(0)).toBe(0);
+    expect(speed01FromKmh(MIX_REFERENCE_SPEED_KMH)).toBe(1);
+    expect(speed01FromKmh(MIX_REFERENCE_SPEED_KMH * 2)).toBe(1);
+    expect(speed01FromKmh(-10)).toBe(0);
+    expect(speed01FromKmh(Number.NaN)).toBe(0);
+    // A malformed speed reads as stopped (silent), never full-loud.
+    expect(speed01FromKmh(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(kmhFromMetresPerSecond(Number.NaN)).toBe(0);
+  });
+
+  it("feeds the same normalised speed into the mix regardless of the source", () => {
+    const mps = 30; // ~108 km/h
+    const fromMs = computeAudioMix({ speed01: speed01FromKmh(kmhFromMetresPerSecond(mps)) }, null);
+    const fromKmh = computeAudioMix({ speed01: speed01FromKmh(mps * 3.6) }, null);
+    expect(fromMs).toEqual(fromKmh);
+    expect(fromMs.engine.gain).toBeGreaterThan(0);
   });
 });

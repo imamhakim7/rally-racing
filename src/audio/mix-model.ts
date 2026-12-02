@@ -109,6 +109,30 @@ const CAR_DEFAULT: CarAudioState = {
 
 const ENV_DEFAULT: EnvironmentAudioState = { wind01: 0, rain01: 0 };
 
+/**
+ * The reference top speed the mix normalises against, in **km/h**.
+ *
+ * Every telemetry source must be converted to this unit before normalising.
+ * They are not the same unit: the stage harness reports `speedKmh`, while the
+ * `?race=` CPU cars report `speed` in **m/s** (`driver.speed()`). Normalising
+ * m/s against a km/h divisor made the `?race=` mix ~4x too quiet (#APEX-17).
+ */
+export const MIX_REFERENCE_SPEED_KMH = 200;
+
+/** Metres per second -> km/h. Non-finite input reads as stopped, never NaN. */
+export function kmhFromMetresPerSecond(speedMs: number): number {
+  return Number.isFinite(speedMs) ? speedMs * 3.6 : 0;
+}
+
+/**
+ * Normalise a ground speed in **km/h** to `[0,1]` against
+ * {@link MIX_REFERENCE_SPEED_KMH}. Both scene paths call this one function, so
+ * the unit conversion cannot drift between them again.
+ */
+export function speed01FromKmh(speedKmh: number): number {
+  return clamp01(speedKmh / MIX_REFERENCE_SPEED_KMH);
+}
+
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
   if (value <= 0) return 0;

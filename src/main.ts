@@ -41,12 +41,14 @@ import {
   createLocalStorageSettingsStore,
   createMemorySettingsStore,
   createWebAudioPort,
+  kmhFromMetresPerSecond,
   listenerFromCar,
   loadAudioBusAssets,
   loadAudioSettings,
   resolveAudioUrl,
   setAudioMuted,
   setAudioVolume,
+  speed01FromKmh,
   type AudioContextSource,
   type AudioManifest,
   type AudioPort,
@@ -350,7 +352,7 @@ function bootGame(assessment: SupportAssessment): void {
     const snap = aiRace.snapshot();
     const leader = snap.cars.find((car) => car.id === aiRace.leaderId) ?? snap.cars[0];
     if (!leader) return;
-    const speed01 = Math.min(1, Math.max(0, leader.speed / 200));
+    const speed01 = speed01FromKmh(kmhFromMetresPerSecond(leader.speed));
     const surface = aiCircuit ? physicsSurfaceAt(aiCircuit, leader.progress).id : "tarmac";
     const mix = audioMixer.step(carAudioState(speed01, surface), audioEnv, dt);
     const camera = aiRace.camera.position;
@@ -475,7 +477,7 @@ function bootGame(assessment: SupportAssessment): void {
           // and the surface from the stage's surface spans at the car's
           // arc-length, until in-world telemetry lands (same interim pattern as
           // gate crossings); environment state defaults dry until #APEX-29.
-          const speed01 = Math.min(1, Math.max(0, telemetry.read().speedKmh / 200));
+          const speed01 = speed01FromKmh(telemetry.read().speedKmh);
           const surface =
             stageScene && paceSpline && distance !== null
               ? physicsSurfaceAt(stageScene.current, distance / paceSpline.length).id
