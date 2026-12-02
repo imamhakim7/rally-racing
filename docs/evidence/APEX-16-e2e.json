@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-02T22:46:53.233Z",
+  "origin": "http://127.0.0.1:38687",
+  "stage": "alpine-forest",
+  "checkpoints": 4,
+  "position": 1,
+  "finishTime": 0.6000000000000002,
+  "checks": {
+    "boot": true,
+    "stageSelect": true,
+    "countdownGatesInput": true,
+    "results": true,
+    "retry": true,
+    "deterministicHarness": true
+  },
+  "problems": []
+}

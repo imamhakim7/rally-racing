@@ -1,0 +1,140 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-02T22:55:58.256Z",
+  "seed": 7,
+  "budgetMs": 8.333333333333334,
+  "frameBudgetMs": 16.666666666666668,
+  "deterministic": true,
+  "totalSteps": 9459,
+  "totalSamples": 9459,
+  "worstStage": "alpine-forest",
+  "worstP95Ms": 0.0318,
+  "stages": [
+    {
+      "stage": "alpine-forest",
+      "steps": 1557,
+      "finishOrder": [
+        "cpu-2",
+        "cpu-1",
+        "cpu-4",
+        "cpu-3"
+      ],
+      "stats": {
+        "samples": 1557,
+        "mean": 0.02002785806037251,
+        "p50": 0.011167000000000371,
+        "p95": 0.03184140000000041,
+        "max": 5.071375,
+        "overBudget": 0,
+        "budgetMs": 8.333333333333334,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "stage": "canyon-sprint",
+      "steps": 1374,
+      "finishOrder": [
+        "cpu-1",
+        "cpu-2",
+        "cpu-4",
+        "cpu-3"
+      ],
+      "stats": {
+        "samples": 1374,
+        "mean": 0.00831201455604076,
+        "p50": 0.006000000000000227,
+        "p95": 0.009708350000002497,
+        "max": 1.002167,
+        "overBudget": 0,
+        "budgetMs": 8.333333333333334,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "stage": "coastal-cliffs",
+      "steps": 1376,
+      "finishOrder": [
+        "cpu-2",
+        "cpu-4",
+        "cpu-1",
+        "cpu-3"
+      ],
+      "stats": {
+        "samples": 1376,
+        "mean": 0.007989795784883723,
+        "p50": 0.006041000000010399,
+        "p95": 0.009760499999995176,
+        "max": 0.794667000000004,
+        "overBudget": 0,
+        "budgetMs": 8.333333333333334,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "stage": "desert-dunes",
+      "steps": 1734,
+      "finishOrder": [
+        "cpu-1",
+        "cpu-2",
+        "cpu-3",
+        "cpu-4"
+      ],
+      "stats": {
+        "samples": 1734,
+        "mean": 0.015160491349480975,
+        "p50": 0.01054200000001515,
+        "p95": 0.026043750000009414,
+        "max": 1.4437079999999867,
+        "overBudget": 0,
+        "budgetMs": 8.333333333333334,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "stage": "mountain-pass",
+      "steps": 1754,
+      "finishOrder": [
+        "cpu-2",
+        "cpu-4",
+        "cpu-1",
+        "cpu-3"
+      ],
+      "stats": {
+        "samples": 1754,
+        "mean": 0.007156641961231473,
+        "p50": 0.005707999999998492,
+        "p95": 0.007374999999996135,
+        "max": 0.8171659999999861,
+        "overBudget": 0,
+        "budgetMs": 8.333333333333334,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "stage": "valley-rally",
+      "steps": 1664,
+      "finishOrder": [
+        "cpu-2",
+        "cpu-4",
+        "cpu-1",
+        "cpu-3"
+      ],
+      "stats": {
+        "samples": 1664,
+        "mean": 0.006920923677884609,
+        "p50": 0.005708000000026914,
+        "p95": 0.007750000000015689,
+        "max": 0.7111670000000174,
+        "overBudget": 0,
+        "budgetMs": 8.333333333333334,
+        "ok": true
+      },
+      "ok": true
+    }
+  ]
+}

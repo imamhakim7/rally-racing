@@ -1,0 +1,16 @@
+# APEX-16 unit tests (2026-12-02T22:40:58Z)
+$ bun run test
+$ vitest run
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-16
+
+
+ Test Files  54 passed (54)
+      Tests  386 passed (386)
+   Start at  22:40:58
+   Duration  9.31s (tests 87%, import 8%, transform 4%, worker 1%)
+
+    Isolate  54 workers spawned · ~85ms startup each (spawn + environment, per file)
+             at least ~573ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=0

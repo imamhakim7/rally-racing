@@ -1,0 +1,4 @@
+# APEX-16 typecheck (2026-12-02T22:40:58Z)
+$ bun run typecheck
+$ tsc --noEmit
+exit=0
