@@ -1,6 +1,20 @@
-# #APEX-24: publishing the product. A merge to main IS the release event for the
-# game; this workflow builds the Vite bundle and deploys it to GitHub Pages, so
-# https://imamhakim7.github.io/rally-racing/ always serves what main contains.
+# #APEX-15 / #APEX-24: publishing the product. A merge to main IS the release event
+# for the game, so https://imamhakim7.github.io/rally-racing/ always serves what
+# main contains.
+#
+# ONE GitHub Pages source: the `gh-pages` branch.
+#   - this workflow publishes `dist/` of main to the branch ROOT;
+#   - preview.yml publishes each PR under `pr-preview/pr-<n>/`.
+#
+# Why not `actions/deploy-pages` (an Actions artifact)? That mode makes GitHub
+# ignore the gh-pages branch, so every `pr-preview/pr-<n>/` URL 404s — the exact
+# review finding on #APEX-15. A branch source serves both the root and the
+# preview subpaths, which is why the two workflows share this one branch.
+#
+# scripts/publish-pages.sh owns the branch mechanics: it replaces only the root
+# (pr-preview/ is preserved), pushes without --force and retries from the branch's
+# new tip if a preview deploy lands first, so the two writers cannot clobber one
+# another.
 name: pages
 
 on:
@@ -9,35 +23,40 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write # push the production build to the gh-pages branch
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish the production build to the gh-pages root
+        run: bash scripts/publish-pages.sh root dist
+
+      # The acceptance is a LIVE URL, not a local server: wait for the Pages
+      # build and fail the release if the site does not answer 200.
+      - name: Verify the live production URL
+        run: |
+          url="https://imamhakim7.github.io/rally-racing/"
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+            if [ "$code" = "200" ]; then
+              echo "production: $url -> HTTP 200"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "production did not answer 200 (last: ${code:-no response})" >&2
+          exit 1

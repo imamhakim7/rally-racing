@@ -1,0 +1,17 @@
+# APEX-15 — per-PR preview mechanism verified locally
+# 2026-11-28T08:49:22.801Z
+# serve: scripts/serve-static.mjs dist (cache policy applied) | boot: Chromium
+
+preview origin (local): http://127.0.0.1:42837/
+ci preview url pattern: <pages-url>/pr-preview/pr-<number>/
+
+document.title         : Apex Rally
+WebGL2                 : true
+support level          : full
+quality preset         : high
+engine running         : true
+menu mounted           : true
+stages in catalog      : 6
+console/page errors    : 0
+
+verdict: PASS — the built bundle boots from the preview server

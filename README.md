@@ -207,6 +207,28 @@ workflow — and [`docs/openspecs/APEX-6.md`](docs/openspecs/APEX-6.md) for the 
 | `docs/evidence/` | CI budget report and verification output. |
 | `src/assets/` | The pipeline implementation. |
 
+## Delivery & releases
+
+CI gates every change and the game ships as a cache-correct static bundle.
+(Ticket **#APEX-15**; see **[docs/RELEASING.md](docs/RELEASING.md)** for the runbook.)
+
+- **Gates** — `.github/workflows/assets-budget.yml` runs typecheck, unit tests, the
+  asset budget, the production build and a **cache-contract** check;
+  `smoke.yml` boots the bundle in Chromium/Firefox/WebKit (#APEX-14, #APEX-26).
+- **Previews** — every pull request gets a live build at
+  `<pages-url>/pr-preview/pr-<number>/` (`.github/workflows/preview.yml`).
+- **Production** — a merge to `main` builds and deploys to GitHub Pages (#APEX-24).
+- **Caching** — one policy (`src/deploy/cache-policy.ts`) drives both the CDN
+  `_headers` contract and the local preview server: the entry document is `no-store`,
+  content-hashed assets are `public, max-age=31536000, immutable`, everything else
+  revalidates.
+
+```bash
+bun run verify:headers   # assert the cache contract on the built dist/
+bun run verify:preview   # boot the built bundle from the policy server (Chromium)
+bun run serve:dist       # http://127.0.0.1:4174 — local preview
+```
+
 ## Stage circuits (data-driven)
 
 A rally stage is a **JSON file**, not code. A centreline spline plus checkpoint gates,

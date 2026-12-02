@@ -32,9 +32,20 @@ jobs:
       - name: Re-check budgets against the built manifest
         run: bun run assets:check
 
-      - name: Upload budget report
+      # #APEX-15: build the real app bundle (content-hashed by Vite, with the
+      # generated public/_headers) and assert the cache contract over HTTP: the
+      # entry document is `no-store`, every hashed asset is `immutable`.
+      - name: Build app (hashed assets + _headers)
+        run: bun run build
+
+      - name: Cache contract (index no-store, hashed assets immutable)
+        run: bun run verify:headers
+
+      - name: Upload budget + cache evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: apex6-budget-report
-          path: docs/evidence/APEX-6-budget-report.*
+          name: apex-ci-evidence
+          path: |
+            docs/evidence/APEX-6-budget-report.*
+            docs/evidence/APEX-15-cache-headers.txt

@@ -1,0 +1,5 @@
+# APEX-15 — typecheck
+# bun run typecheck
+
+$ tsc --noEmit
+exit=0
