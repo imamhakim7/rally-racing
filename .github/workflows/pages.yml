@@ -1,6 +1,18 @@
-# #APEX-24: publishing the product. A merge to main IS the release event for the
-# game; this workflow builds the Vite bundle and deploys it to GitHub Pages, so
-# https://imamhakim7.github.io/rally-racing/ always serves what main contains.
+# #APEX-15 / #APEX-24: publishing the product. A merge to main IS the release event
+# for the game, so https://imamhakim7.github.io/rally-racing/ always serves what
+# main contains.
+#
+# ONE GitHub Pages source: the `gh-pages` branch.
+#   - this workflow publishes `dist/` of main to the branch ROOT;
+#   - preview.yml publishes each PR under `pr-preview/pr-<n>/`.
+#
+# Why not `actions/deploy-pages` (an Actions artifact)? That mode makes GitHub
+# ignore the gh-pages branch, so every `pr-preview/pr-<n>/` URL 404s — the exact
+# review finding on #APEX-15. A branch source can serve both the root and the
+# preview subpaths, which is why the two workflows share this one branch.
+#
+# The root publish uses `rsync --delete` with an explicit Exclude so a merge
+# removes stale hashed assets but NEVER deletes an open PR's preview.
 name: pages
 
 on:
@@ -9,35 +21,48 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write # push the production build to the gh-pages branch
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # Publish dist/ to the gh-pages ROOT, preserving pr-preview/ (owned by
+      # preview.yml). The branch is the single source served by Pages.
+      - name: Publish production build to gh-pages
+        run: |
+          set -euo pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin gh-pages; then
+            git worktree add ../site origin/gh-pages
+          else
+            # First publish: no gh-pages branch yet, create an orphan worktree.
+            git worktree add --detach ../site
+            cd ../site
+            git checkout --orphan gh-pages
+            git rm -rf . >/dev/null 2>&1 || true
+            cd -
+          fi
+          rsync -a --delete --exclude 'pr-preview/' dist/ ../site/
+          cd ../site
+          git add -A
+          if git diff --cached --quiet; then
+            echo "production build unchanged; nothing to publish"
+          else
+            git commit -m "deploy: ${GITHUB_SHA}"
+            git push origin HEAD:gh-pages
+          fi

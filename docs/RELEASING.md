@@ -15,9 +15,13 @@ bun run verify:headers   # required gate: asserts the cache contract on dist/
 bun run serve:dist       # preview the built bundle locally with the cache policy applied
 ```
 
-A merge to `main` **is** the release event: `pages.yml` builds and deploys the game
-to <https://imamhakim7.github.io/rally-racing/> (#APEX-24). Every pull request gets a
-throwaway preview at `<pages-url>/pr-preview/pr-<number>/` (`preview.yml`).
+A merge to `main` **is** the release event: `pages.yml` builds the game and
+publishes `dist/` to the **root of the `gh-pages` branch**, which is the one GitHub
+Pages source, so <https://imamhakim7.github.io/rally-racing/> always serves what
+`main` contains (#APEX-24). Every pull request gets a throwaway preview at
+`<pages-url>/pr-preview/pr-<number>/`, published to the **same branch** under
+`pr-preview/` (`preview.yml`). One branch, two writers, disjoint paths: the root
+publish preserves `pr-preview/`, and closing a PR removes only its own directory.
 
 ## Pipeline
 
@@ -26,7 +30,7 @@ throwaway preview at `<pages-url>/pr-preview/pr-<number>/` (`preview.yml`).
 | `assets-budget.yml` | every push + PR | `typecheck`, unit tests, asset budget (`assets:check`), `build`, and the **cache contract** (`verify:headers`) |
 | `smoke.yml` | every push + PR | Playwright boot/WebGL smoke (Chromium/Firefox/WebKit) + entry-point wiring (#APEX-14, #APEX-26) |
 | `preview.yml` | PR opened/synced/reopened/closed | per-PR preview build + URL comment, removed when the PR closes |
-| `pages.yml` | push to `main` / manual | production build → GitHub Pages |
+| `pages.yml` | push to `main` / manual | production build → `gh-pages` root (the Pages source) |
 
 A red gate blocks the merge. Only the merge gate can reach production; previews are
 disposable and are never promoted.
@@ -85,13 +89,36 @@ same artifact serves under any path.
 `gh-pages` under `pr-preview/pr-<n>/` via `rossjrw/pr-preview-action`, commenting the
 URL on the PR. It closes by removing the preview directory.
 
-- Requires the one-time repo setting **Settings → Pages → Deploy from a branch:
-  `gh-pages` /(root)**. Without it the preview URLs are not served (Pages is instead
-  fed by the Actions artifact in `pages.yml`). This is a repository setting, not a
-  code change; record it when enabling previews.
+- **One Pages source: Settings → Pages → Deploy from a branch: `gh-pages` /(root).**
+  `pages.yml` owns the root and `preview.yml` owns `pr-preview/` on that same branch.
+  Neither workflow uses `actions/deploy-pages`: that mode makes Pages serve an
+  Actions artifact and **ignore the branch**, which is why every preview URL used to
+  404 while the production root stayed 200. This is a repository setting; it is the
+  hosting model, not a code toggle.
 - No new secrets: it uses the default `GITHUB_TOKEN`.
 
-Local equivalent:
+### Enabling the preview without downtime (bootstrap)
+
+Switching the source while `gh-pages` has no root would 404 production, so order
+matters:
+
+1. Publish the current `main` build to the `gh-pages` root first (preserving
+   `pr-preview/`). `pages.yml` does this once the new workflow is on `main`; for the
+   first switch, do it from a checkout of `main`:
+   `bun run build`, then `rsync -a --delete --exclude pr-preview/ dist/ <gh-pages worktree>/`
+   and commit/push `gh-pages`.
+2. Switch Settings → Pages to **Deploy from a branch: `gh-pages` /(root)**.
+3. Verify both live URLs (never a local server):
+
+   ```bash
+   bun run verify:preview --url https://imamhakim7.github.io/rally-racing/
+   bun run verify:preview --url https://imamhakim7.github.io/rally-racing/pr-preview/pr-<n>/
+   ```
+
+   Each writes `docs/evidence/APEX-15-preview.txt` with the real HTTP status, the
+   served hashed asset and the cache headers the host sent, plus a boot screenshot.
+
+Local equivalent (`dist/` served with the cache policy):
 
 ```bash
 bun run build && bun run serve:dist   # http://127.0.0.1:4174
@@ -100,8 +127,8 @@ bun run build && bun run serve:dist   # http://127.0.0.1:4174
 ## Production release
 
 1. Merge to `main` (squash). This is the release.
-2. `pages.yml` runs `bun install --frozen-lockfile && bun run build` and deploys
-   `dist/` to GitHub Pages.
+2. `pages.yml` runs `bun install --frozen-lockfile && bun run build` and publishes
+   `dist/` to the `gh-pages` root (`rsync --delete`, `pr-preview/` excluded).
 3. Confirm the run is green and the site boots:
    <https://imamhakim7.github.io/rally-racing/>.
 

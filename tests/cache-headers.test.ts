@@ -121,7 +121,11 @@ describe("production build conforms to the cache contract (#APEX-15)", () => {
   const hasDist = existsSync(join(dist, "index.html"));
   // `dist/` only exists after `bun run build`; the CI cache gate runs the build
   // first, then this assertion proves the real emitted names are content-hashed.
-  it.runIf(hasDist)("emits only content-hashed files under dist/assets and a no-store index", () => {
+  // `it.runIf` is Vitest-only: the platform's changed-test gate invokes the file
+  // through `bun test` too, where `it.runIf` is undefined (#PLT-608). `it.skip`
+  // exists in both runners, so the same assertion runs under either.
+  const itWhenBuilt = hasDist ? it : it.skip;
+  itWhenBuilt("emits only content-hashed files under dist/assets and a no-store index", () => {
     const assetsDir = join(dist, "assets");
     if (existsSync(assetsDir)) {
       const files = readdirSync(assetsDir, { recursive: true }) as string[];
