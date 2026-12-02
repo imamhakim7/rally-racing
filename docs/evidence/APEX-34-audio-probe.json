@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-02T23:40:35.356Z",
+  "origin": "http://127.0.0.1:36029",
+  "support": "full",
+  "manifest": [
+    {
+      "logicalName": "engine",
+      "url": "/assets/audio/engine.ab4f8d1b.mp3",
+      "contentType": "audio/mpeg",
+      "bytes": 4597
+    },
+    {
+      "logicalName": "rain",
+      "url": "/assets/audio/rain.a4996fe0.mp3",
+      "contentType": "audio/mpeg",
+      "bytes": 4597
+    },
+    {
+      "logicalName": "tyres",
+      "url": "/assets/audio/tyres.1b345026.mp3",
+      "contentType": "audio/mpeg",
+      "bytes": 4597
+    },
+    {
+      "logicalName": "wind",
+      "url": "/assets/audio/wind.6327af18.mp3",
+      "contentType": "audio/mpeg",
+      "bytes": 4597
+    }
+  ],
+  "responses": [
+    {
+      "url": "http://127.0.0.1:36029/assets/audio/engine.ab4f8d1b.mp3",
+      "status": 200,
+      "contentType": "audio/mpeg"
+    },
+    {
+      "url": "http://127.0.0.1:36029/assets/audio/rain.a4996fe0.mp3",
+      "status": 200,
+      "contentType": "audio/mpeg"
+    },
+    {
+      "url": "http://127.0.0.1:36029/assets/audio/wind.6327af18.mp3",
+      "status": 200,
+      "contentType": "audio/mpeg"
+    },
+    {
+      "url": "http://127.0.0.1:36029/assets/audio/tyres.1b345026.mp3",
+      "status": 200,
+      "contentType": "audio/mpeg"
+    }
+  ],
+  "probe": {
+    "decodes": 4,
+    "createBufferSource": 8,
+    "decodeErrors": [],
+    "fetchErrors": []
+  },
+  "stats": {
+    "available": true,
+    "unlocked": true,
+    "buses": 5,
+    "activeVoices": 4,
+    "updates": 365,
+    "updateCostMs": 0
+  },
+  "mix": {
+    "engineGain": 0.37778893753876724,
+    "enginePitch": 1.3215828789236799,
+    "tyresGain": 0.0706245282459394,
+    "ambience": {
+      "wind": 0,
+      "rain": 0
+    },
+    "impactsGain": 0,
+    "surface": "tarmac"
+  },
+  "checks": {
+    "manifest": true,
+    "fetched": true,
+    "decoded": true,
+    "playing": true,
+    "mixDriven": true
+  },
+  "problems": []
+}

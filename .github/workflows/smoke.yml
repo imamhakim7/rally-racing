@@ -4,7 +4,9 @@
 # capability gate, the stage HUD telemetry/minimap, and the `?race=<stageId>`
 # CPU scene — is only observable by booting the built bundle. A rebase once
 # dropped half of it and every other check stayed green. This job boots the
-# bundle on every push/PR and fails when a seam disappears.
+# bundle on every push/PR and fails when a seam disappears. It also runs the
+# runtime audio probe (#APEX-34): the shipped build must fetch, decode and start
+# the encoded bus loops, which no unit test can prove.
 name: smoke
 
 on:
@@ -44,6 +46,12 @@ jobs:
       - name: Browser smoke (support matrix + boot wiring)
         run: xvfb-run -a bun run smoke:browsers
 
+      # #APEX-34: the shipped build must prove it fetches, decodes and starts the
+      # encoded bus loops. Unit tests fake the AudioContext, so only a real
+      # browser over dist/ can catch a silent release.
+      - name: Audio smoke (encoded loops decoded and playing)
+        run: xvfb-run -a bun run smoke:audio
+
       - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,3 +61,4 @@ jobs:
             docs/evidence/APEX-14-smoke*
             docs/evidence/APEX-14-fallback.png
             docs/evidence/APEX-26-wiring.json
+            docs/evidence/APEX-34-audio-probe.json

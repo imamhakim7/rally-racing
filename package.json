@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "bun e2e/core-journey.mjs",
+    "smoke:audio": "bun scripts/smoke-audio.mjs",
     "perf:smoke": "bun scripts/perf-smoke.ts",
     "screenshot": "bun run build && bun scripts/screenshot.mjs",
     "assets:sample": "bun src/assets/sample.ts",
