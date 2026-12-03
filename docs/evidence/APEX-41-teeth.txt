@@ -1,0 +1,59 @@
+# APEX-41 — AC3 teeth (independent QA mutation proof)
+
+Merged tree `a91c585` (= `origin/main`). The committed suite claims the builder
+enforces the nature budget. QA reproduced that independently, then mutated the
+builder to prove the check is the thing doing the rejecting.
+
+## 1. Independent proving test (temporary, not committed)
+
+`tests/qa-apex41-teeth.test.ts` built an over-budget-but-legal fixture:
+`alpine-forest` with `foliage.density = 1.6` (schema range is 0..2).
+
+Measured by `checkNatureBudget`:
+
+```json
+{
+  "foliageTriangles": 14366,
+  "terrainTriangles": 6664,
+  "combined": { "triangles": 21030, "drawCalls": 4 },
+  "layerOnlyOk": true,
+  "natureOk": false,
+  "violations": ["nature triangles 21030 > 16000 (foliage 14366 + terrain 6664)"]
+}
+```
+
+Key points:
+
+- The fixture's foliage layer is **under its own 16,000 ceiling** (14,366), so the
+  old layer-only check (`checkFoliageBudget`) returns **true** — exactly the
+  #APEX-29 blind spot.
+- The combined predicate returns **false** with the `nature triangles` violation.
+- `buildStageWorld(dense)` throws `/exceeds the nature budget/`.
+
+Result with the check present: **1 passed**.
+
+## 2. Mutation — remove the builder check
+
+`src/stage/world.ts` builder block replaced with a no-op:
+
+```
+-  const nature = checkNatureBudget(circuit, spline, "midday");
+-  if (!nature.ok) {
+-    throw new Error(`stage ${circuit.id} exceeds the nature budget: ${nature.violations.join("; ")}`);
+-  }
++  // QA MUTATION: builder check intentionally removed for #APEX-41 teeth probe.
++  void checkNatureBudget;
+```
+
+| Suite | With check | With check removed |
+| --- | --- | --- |
+| `tests/qa-apex41-teeth.test.ts` (QA) | 1 passed | **1 failed** (`expected [Function] to throw`) — the fixture now builds |
+| `tests/stage-nature-budget.test.ts` (committed) | 6 passed | **2 failed** (behavioural + source-scan) |
+
+The mutation was reverted with `git checkout -- src/stage/world.ts`; the working
+tree was left clean (`git status --short` empty).
+
+## Verdict
+
+AC3 holds: the builder's own `checkNatureBudget` call — not just the tests — is
+what rejects an over-budget stage, and removing it makes the fixture build.

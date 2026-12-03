@@ -1,0 +1,558 @@
+{
+  "origin": "http://127.0.0.1:44049",
+  "problems": [],
+  "rows": [
+    {
+      "time": "midday",
+      "id": "alpine-forest",
+      "biome": "forest",
+      "actual": {
+        "foliage": 8978,
+        "terrain": 6664,
+        "combined": 15642,
+        "otherMeshes": 668
+      },
+      "stats": {
+        "foliage": {
+          "instances": 715,
+          "triangles": 8978,
+          "drawCalls": 3,
+          "species": 3
+        },
+        "terrain": {
+          "vertices": 3585,
+          "triangles": 6664,
+          "drawCalls": 1,
+          "corridorWidth": 72
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 6664
+        },
+        {
+          "name": "foliage:conifer:0",
+          "kind": "foliage",
+          "instances": 219,
+          "triangles": 3066
+        },
+        {
+          "name": "foliage:broadleaf:1",
+          "kind": "foliage",
+          "instances": 162,
+          "triangles": 3240
+        },
+        {
+          "name": "foliage:shrub:2",
+          "kind": "foliage",
+          "instances": 334,
+          "triangles": 2672
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "dusk",
+      "id": "alpine-forest",
+      "biome": "forest",
+      "actual": {
+        "foliage": 8978,
+        "terrain": 6664,
+        "combined": 15642,
+        "otherMeshes": 668
+      },
+      "stats": {
+        "foliage": {
+          "instances": 715,
+          "triangles": 8978,
+          "drawCalls": 3,
+          "species": 3
+        },
+        "terrain": {
+          "vertices": 3585,
+          "triangles": 6664,
+          "drawCalls": 1,
+          "corridorWidth": 72
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 6664
+        },
+        {
+          "name": "foliage:conifer:0",
+          "kind": "foliage",
+          "instances": 219,
+          "triangles": 3066
+        },
+        {
+          "name": "foliage:broadleaf:1",
+          "kind": "foliage",
+          "instances": 162,
+          "triangles": 3240
+        },
+        {
+          "name": "foliage:shrub:2",
+          "kind": "foliage",
+          "instances": 334,
+          "triangles": 2672
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "midday",
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "actual": {
+        "foliage": 4444,
+        "terrain": 4368,
+        "combined": 8812,
+        "otherMeshes": 504
+      },
+      "stats": {
+        "foliage": {
+          "instances": 230,
+          "triangles": 4444,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 2355,
+          "triangles": 4368,
+          "drawCalls": 1,
+          "corridorWidth": 80
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 4368
+        },
+        {
+          "name": "foliage:rock:0",
+          "kind": "foliage",
+          "instances": 93,
+          "triangles": 3348
+        },
+        {
+          "name": "foliage:shrub:1",
+          "kind": "foliage",
+          "instances": 137,
+          "triangles": 1096
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "dusk",
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "actual": {
+        "foliage": 4444,
+        "terrain": 4368,
+        "combined": 8812,
+        "otherMeshes": 504
+      },
+      "stats": {
+        "foliage": {
+          "instances": 230,
+          "triangles": 4444,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 2355,
+          "triangles": 4368,
+          "drawCalls": 1,
+          "corridorWidth": 80
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 4368
+        },
+        {
+          "name": "foliage:rock:0",
+          "kind": "foliage",
+          "instances": 93,
+          "triangles": 3348
+        },
+        {
+          "name": "foliage:shrub:1",
+          "kind": "foliage",
+          "instances": 137,
+          "triangles": 1096
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "midday",
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "actual": {
+        "foliage": 4616,
+        "terrain": 6076,
+        "combined": 10692,
+        "otherMeshes": 590
+      },
+      "stats": {
+        "foliage": {
+          "instances": 382,
+          "triangles": 4616,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 3270,
+          "triangles": 6076,
+          "drawCalls": 1,
+          "corridorWidth": 68
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 6076
+        },
+        {
+          "name": "foliage:broadleaf:0",
+          "kind": "foliage",
+          "instances": 130,
+          "triangles": 2600
+        },
+        {
+          "name": "foliage:shrub:1",
+          "kind": "foliage",
+          "instances": 252,
+          "triangles": 2016
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "dusk",
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "actual": {
+        "foliage": 4616,
+        "terrain": 6076,
+        "combined": 10692,
+        "otherMeshes": 590
+      },
+      "stats": {
+        "foliage": {
+          "instances": 382,
+          "triangles": 4616,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 3270,
+          "triangles": 6076,
+          "drawCalls": 1,
+          "corridorWidth": 68
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 6076
+        },
+        {
+          "name": "foliage:broadleaf:0",
+          "kind": "foliage",
+          "instances": 130,
+          "triangles": 2600
+        },
+        {
+          "name": "foliage:shrub:1",
+          "kind": "foliage",
+          "instances": 252,
+          "triangles": 2016
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "midday",
+      "id": "desert-dunes",
+      "biome": "desert",
+      "actual": {
+        "foliage": 6440,
+        "terrain": 3976,
+        "combined": 10416,
+        "otherMeshes": 724
+      },
+      "stats": {
+        "foliage": {
+          "instances": 329,
+          "triangles": 6440,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 2145,
+          "triangles": 3976,
+          "drawCalls": 1,
+          "corridorWidth": 88
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 3976
+        },
+        {
+          "name": "foliage:rock:0",
+          "kind": "foliage",
+          "instances": 136,
+          "triangles": 4896
+        },
+        {
+          "name": "foliage:shrub:1",
+          "kind": "foliage",
+          "instances": 193,
+          "triangles": 1544
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "dusk",
+      "id": "desert-dunes",
+      "biome": "desert",
+      "actual": {
+        "foliage": 6440,
+        "terrain": 3976,
+        "combined": 10416,
+        "otherMeshes": 724
+      },
+      "stats": {
+        "foliage": {
+          "instances": 329,
+          "triangles": 6440,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 2145,
+          "triangles": 3976,
+          "drawCalls": 1,
+          "corridorWidth": 88
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 3976
+        },
+        {
+          "name": "foliage:rock:0",
+          "kind": "foliage",
+          "instances": 136,
+          "triangles": 4896
+        },
+        {
+          "name": "foliage:shrub:1",
+          "kind": "foliage",
+          "instances": 193,
+          "triangles": 1544
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "midday",
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "actual": {
+        "foliage": 5860,
+        "terrain": 5684,
+        "combined": 11544,
+        "otherMeshes": 598
+      },
+      "stats": {
+        "foliage": {
+          "instances": 252,
+          "triangles": 5860,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 3060,
+          "triangles": 5684,
+          "drawCalls": 1,
+          "corridorWidth": 76
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 5684
+        },
+        {
+          "name": "foliage:conifer:0",
+          "kind": "foliage",
+          "instances": 146,
+          "triangles": 2044
+        },
+        {
+          "name": "foliage:rock:1",
+          "kind": "foliage",
+          "instances": 106,
+          "triangles": 3816
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "dusk",
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "actual": {
+        "foliage": 5860,
+        "terrain": 5684,
+        "combined": 11544,
+        "otherMeshes": 598
+      },
+      "stats": {
+        "foliage": {
+          "instances": 252,
+          "triangles": 5860,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 3060,
+          "triangles": 5684,
+          "drawCalls": 1,
+          "corridorWidth": 76
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 5684
+        },
+        {
+          "name": "foliage:conifer:0",
+          "kind": "foliage",
+          "instances": 146,
+          "triangles": 2044
+        },
+        {
+          "name": "foliage:rock:1",
+          "kind": "foliage",
+          "instances": 106,
+          "triangles": 3816
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "midday",
+      "id": "valley-rally",
+      "biome": "valley",
+      "actual": {
+        "foliage": 6504,
+        "terrain": 3528,
+        "combined": 10032,
+        "otherMeshes": 662
+      },
+      "stats": {
+        "foliage": {
+          "instances": 525,
+          "triangles": 6504,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 1905,
+          "triangles": 3528,
+          "drawCalls": 1,
+          "corridorWidth": 72
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 3528
+        },
+        {
+          "name": "foliage:broadleaf:0",
+          "kind": "foliage",
+          "instances": 192,
+          "triangles": 3840
+        },
+        {
+          "name": "foliage:shrub:1",
+          "kind": "foliage",
+          "instances": 333,
+          "triangles": 2664
+        }
+      ],
+      "hasLibrary": true
+    },
+    {
+      "time": "dusk",
+      "id": "valley-rally",
+      "biome": "valley",
+      "actual": {
+        "foliage": 6504,
+        "terrain": 3528,
+        "combined": 10032,
+        "otherMeshes": 662
+      },
+      "stats": {
+        "foliage": {
+          "instances": 525,
+          "triangles": 6504,
+          "drawCalls": 2,
+          "species": 2
+        },
+        "terrain": {
+          "vertices": 1905,
+          "triangles": 3528,
+          "drawCalls": 1,
+          "corridorWidth": 72
+        }
+      },
+      "perMesh": [
+        {
+          "name": "terrain",
+          "kind": "terrain",
+          "triangles": 3528
+        },
+        {
+          "name": "foliage:broadleaf:0",
+          "kind": "foliage",
+          "instances": 192,
+          "triangles": 3840
+        },
+        {
+          "name": "foliage:shrub:1",
+          "kind": "foliage",
+          "instances": 333,
+          "triangles": 2664
+        }
+      ],
+      "hasLibrary": true
+    }
+  ]
+}

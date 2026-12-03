@@ -1,0 +1,4 @@
+# APEX-41 — typecheck (merged tree a91c585)
+$ bun run typecheck
+$ tsc --noEmit
+exit=0
