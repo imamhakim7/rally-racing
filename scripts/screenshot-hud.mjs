@@ -14,6 +14,7 @@ import { createServer } from "node:http";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, resolve, normalize, sep } from "node:path";
 import { chromium } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 
 const distRoot = resolve(process.cwd(), "dist");
 const outDir = resolve(process.cwd(), "docs/evidence");
@@ -51,10 +52,11 @@ const { port } = server.address();
 const origin = `http://127.0.0.1:${port}`;
 
 const waitForPhase = async (page, phase, timeout = 8000) => {
-  await page.waitForFunction(
+  await waitForFunction(
+    page,
     (wanted) => document.querySelector(".apex-hud")?.dataset.phase === wanted,
+    timeout,
     phase,
-    { timeout },
   );
 };
 

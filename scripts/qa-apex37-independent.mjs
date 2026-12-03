@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { readFile, stat, writeFile, mkdir } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 
 const distRoot = resolve(process.cwd(), "dist");
 const outDir = resolve(process.cwd(), "docs/evidence");
@@ -94,19 +95,17 @@ async function measureViewport(browser, vp, targetScale) {
   await menu.getByRole("button", { name: "Play" }).click();
   await menu.locator(".apex-card").first().click();
   await menu.getByRole("button", { name: "Race" }).click();
-  await page
-    .waitForFunction(() => window.apexStage?.race?.session?.phase === "countdown", null, {
-      timeout: 20000,
-    })
-    .catch(() => {});
+  await waitForFunction(
+    page,
+    () => window.apexStage?.race?.session?.phase === "countdown",
+    20_000,
+  ).catch(() => {});
   const countdownFont = await page.evaluate(() => {
     const el = document.querySelector(".apex-countdown");
     return el ? { font: parseFloat(getComputedStyle(el).fontSize), display: getComputedStyle(el).display } : null;
   });
 
-  await page.waitForFunction(() => window.apexStage?.race?.session?.phase === "racing", null, {
-    timeout: 20000,
-  });
+  await waitForFunction(page, () => window.apexStage?.race?.session?.phase === "racing", 20_000);
   await page.keyboard.down("KeyW");
   await page.waitForTimeout(1500);
   await page.keyboard.up("KeyW");

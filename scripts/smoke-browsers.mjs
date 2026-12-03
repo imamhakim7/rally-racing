@@ -27,6 +27,7 @@ import { createServer } from "node:http";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, resolve, normalize, sep } from "node:path";
 import { chromium, firefox, webkit } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 
 const distRoot = resolve(process.cwd(), "dist");
 const outDir = resolve(process.cwd(), "docs/evidence");
@@ -129,9 +130,7 @@ async function bootEngine(page, { forceUnsupported = false } = {}) {
   const url = forceUnsupported ? `${origin}/?forceUnsupported=1` : `${origin}/`;
   await page.goto(url, { waitUntil: "load" });
   // The supported path exposes window.apexStage synchronously; wait briefly.
-  await page
-    .waitForFunction(() => Boolean(window.apexStage), { timeout: 10_000 })
-    .catch(() => {});
+  await waitForFunction(page, () => Boolean(window.apexStage), 10_000).catch(() => {});
   await page.waitForTimeout(800);
 
   const state = await page.evaluate(() => {
@@ -183,9 +182,7 @@ async function checkWiring() {
     });
 
     await page.goto(`${origin}/`, { waitUntil: "load" });
-    await page
-      .waitForFunction(() => Boolean(window.apexStage?.race), { timeout: 15_000 })
-      .catch(() => {});
+    await waitForFunction(page, () => Boolean(window.apexStage?.race), 15_000).catch(() => {});
     const stage = await page.evaluate(() => {
       const api = window.apexStage;
       const cards = [...document.querySelectorAll(".apex-card")];
@@ -217,7 +214,7 @@ async function checkWiring() {
 
     const raceId = stage.firstStage ?? "alpine-forest";
     await page.goto(`${origin}/?race=${encodeURIComponent(raceId)}`, { waitUntil: "load" });
-    await page.waitForFunction(() => Boolean(window.apexRace), { timeout: 15_000 }).catch(() => {});
+    await waitForFunction(page, () => Boolean(window.apexRace), 15_000).catch(() => {});
     await page.waitForTimeout(500);
     const race = await page.evaluate(() => ({
       race: Boolean(window.apexRace),

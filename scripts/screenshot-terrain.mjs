@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, resolve, normalize, sep } from "node:path";
 import { chromium } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 
 const distRoot = resolve(process.cwd(), "dist");
 const outDir = resolve(process.cwd(), "docs/evidence");
@@ -99,7 +100,7 @@ try {
   const stages = [];
   for (const id of SHOT_STAGES.concat(["coastal-cliffs", "mountain-pass", "valley-rally", "canyon-sprint"])) {
     await page.goto(`${origin}/?race=${id}`, { waitUntil: "load" });
-    await page.waitForFunction(() => !!window.apexRace, null, { timeout: 15000 });
+    await waitForFunction(page, () => !!window.apexRace, 15_000);
     await page.waitForTimeout(900);
     stages.push(await readTerrain(id)(page));
     if (SHOT_STAGES.includes(id)) {
@@ -110,7 +111,7 @@ try {
   // Determinism: the same stage twice must produce the same heightfield.
   const first = stages.find((s) => s.id === "alpine-forest");
   await page.goto(`${origin}/?race=alpine-forest`, { waitUntil: "load" });
-  await page.waitForFunction(() => !!window.apexRace, null, { timeout: 15000 });
+  await waitForFunction(page, () => !!window.apexRace, 15_000);
   await page.waitForTimeout(900);
   const reloaded = await readTerrain("alpine-forest")(page);
 
