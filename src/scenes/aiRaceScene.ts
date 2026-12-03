@@ -18,7 +18,8 @@ import {
 import { clamp } from "../physics/util";
 import { buildStageWorld, disposeStageWorld } from "../stage/world";
 import { sampleSpline } from "../stage/spline";
-import type { StageCircuit, StageWorld } from "../stage/types";
+import { createSkyRig, type SkyRig, type TimeOfDaySpec } from "../stage/sky";
+import type { StageCircuit, StageWorld, WeatherPreset } from "../stage/types";
 import { createRaceField, parkOffLineCar } from "../ai/race";
 import type { CpuDriver } from "../ai/driver";
 import { physicsSurfaceAt } from "../ai/surface";
@@ -36,6 +37,10 @@ export interface AiRaceSceneOptions {
   ghost?: RaceTrace;
   /** Difficulty tier for the CPU field (#APEX-8); omitted = #APEX-7 default. */
   tier?: DifficultyTier;
+  /** #APEX-29/#APEX-42: boot time of day (name or day fraction), default midday. */
+  timeOfDay?: TimeOfDaySpec;
+  /** #APEX-29/#APEX-42: boot weather preset, default the circuit's own preset. */
+  weather?: WeatherPreset;
 }
 
 /** Per-car telemetry sample for playtest/QA tooling. */
@@ -71,6 +76,12 @@ export interface AiRaceScene extends SceneHandle {
   /** Arc-length progress of the leading car, 0..1. */
   readonly leaderProgress: number;
   readonly world: StageWorld;
+  /** Sky/weather rig (#APEX-29): owns the lights, background and fog. */
+  readonly sky: SkyRig;
+  /** The weather preset the race physics is currently driving under (#APEX-42). */
+  readonly weather: WeatherPreset;
+  /** Switch weather at runtime; the grip the cars read follows on the next step. */
+  setWeather(preset: WeatherPreset): WeatherPreset;
   /** Sample every car plus camera visibility (used by the playtest harness). */
   snapshot(): RaceSnapshot;
   /** Current camera shake/blur under the active motion policy (#APEX-12). */
@@ -91,12 +102,16 @@ export function createAiRaceScene(
   scene.fog = new THREE.Fog(0x0b0e13, 90, 360);
 
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 3000);
-  scene.add(new THREE.HemisphereLight(0x9dc4ff, 0x3a3126, 0.85));
-  const sun = new THREE.DirectionalLight(0xfff0d0, 2.0);
-  sun.position.set(60, 90, 40);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  scene.add(sun);
+
+  // #APEX-29/#APEX-42: the race runs under a real sky rig instead of fixed lights,
+  // so a stage's weather preset reaches the sky AND (through `physicsSurfaceAt`)
+  // the grip the cars read. A runtime `setWeather("rain")` therefore changes the
+  // handling on the next physics step, not just the fog.
+  const sky = createSkyRig(scene, {
+    shadowMapSize: 1024,
+    timeOfDay: options.timeOfDay ?? "midday",
+    weather: options.weather ?? circuit.weather,
+  });
 
   const policy = options.motion ?? FULL_MOTION;
   const world = buildStageWorld(circuit);
@@ -261,6 +276,13 @@ export function createAiRaceScene(
     circuitId: circuit.id,
     carCount: drivers.length,
     world,
+    sky,
+    get weather() {
+      return sky.weather;
+    },
+    setWeather(preset: WeatherPreset) {
+      return sky.setWeather(preset).weather;
+    },
     ghostFinishOrder() {
       return ghost ? ghost.finishOrder : null;
     },
@@ -306,7 +328,7 @@ export function createAiRaceScene(
       const inputs = drivers.map((driver, i) => {
         if (driver.finished) return { throttle: 0, brake: 0.4, steer: 0, handbrake: false };
         const t = clamp(driver.distance / Math.max(line.length, 1), 0, 1);
-        const command = driver.control(line, physicsSurfaceAt(circuit, t), drivers);
+        const command = driver.control(line, physicsSurfaceAt(circuit, t, sky.weather), drivers);
         if (driver.distance >= line.length - 0.5) {
           driver.markFinished(simulationTime);
           parkOffLineCar(driver, line, circuit.road.width / 2, i);
@@ -318,7 +340,7 @@ export function createAiRaceScene(
       previous = current;
       current = drivers.map((driver, i) => {
         const t = clamp(driver.distance / Math.max(line.length, 1), 0, 1);
-        const surface = physicsSurfaceAt(circuit, t);
+        const surface = physicsSurfaceAt(circuit, t, sky.weather);
         driver.vehicle.step(inputs[i]!, step, surface);
         // Soft roadside barrier: a car that runs wide is pulled back onto the
         // corridor and damped instead of driving on air (#APEX-28). Finished
@@ -354,6 +376,7 @@ export function createAiRaceScene(
       if (disposed) return;
       disposed = true;
       disposeStageWorld(world);
+      sky.dispose();
       for (const car of [...carMeshes, ...ghostMeshes]) {
         car.traverse((object) => {
           const mesh = object as THREE.Mesh;
