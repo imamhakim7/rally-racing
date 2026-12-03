@@ -15,6 +15,7 @@
  */
 import * as THREE from "three";
 import type { SampledSpline } from "./spline";
+import { TERRAIN_BUDGET } from "./terrain";
 import type {
   Biome,
   FoliageBuild,
@@ -47,8 +48,10 @@ export const FOLIAGE_GEOMETRY: Record<FoliageKind, () => THREE.BufferGeometry> =
   conifer: () => unitPrimitive(new THREE.ConeGeometry(1, 1, 7, 1)),
   // A single icosahedron: 20 triangles, faceted, reads as a broad canopy.
   broadleaf: () => unitPrimitive(new THREE.IcosahedronGeometry(0.5, 0)),
-  // A dodecahedron squat enough to read as a bush.
-  shrub: () => unitPrimitive(new THREE.DodecahedronGeometry(0.5, 0).scale(1, 0.8, 1)),
+  // A squat octahedron: 8 triangles, faceted like the rest and cheap enough
+  // that the hundreds of shrubs a forest style scatters stay inside the stage
+  // triangle budget (#APEX-41).
+  shrub: () => unitPrimitive(new THREE.OctahedronGeometry(0.5, 0).scale(1, 0.8, 1)),
   // A flattened dodecahedron half-buried in the terrain.
   rock: () => unitPrimitive(new THREE.DodecahedronGeometry(0.5, 0).scale(1, 0.45, 1)),
 };
@@ -111,7 +114,21 @@ export const FOLIAGE_STYLE: Record<Biome, FoliageStyle> = {
   },
 };
 
-/** Per-stage ceilings: a stage is dressed with at most this many instances. */
+/** Triangles one instance of a kind costs (the unit primitives in `FOLIAGE_GEOMETRY`). */
+export const FOLIAGE_TRIANGLES: Record<FoliageKind, number> = {
+  conifer: 14,
+  broadleaf: 20,
+  shrub: 8,
+  rock: 36,
+};
+
+/**
+ * Per-layer foliage ceilings. The instance caps bound memory; the triangle cap is
+ * the documented per-stage frame budget (`TERRAIN_BUDGET`), read from the module
+ * that owns it so foliage and terrain cannot drift onto different budgets. Before
+ * #APEX-41 only instances/draw calls were checked and `alpine-forest` dressed
+ * 18,330 foliage triangles — over the whole stage budget — with a green suite.
+ */
 export const FOLIAGE_BUDGET = {
   /** Hard cap per species, so a corrupt/huge density cannot exhaust memory. */
   maxInstancesPerSpecies: 1200,
@@ -119,6 +136,8 @@ export const FOLIAGE_BUDGET = {
   maxInstances: 3000,
   /** One draw call per species; the styles never exceed three. */
   maxDrawCalls: 3,
+  /** Triangle ceiling for the layer (the documented per-stage frame budget). */
+  maxTriangles: TERRAIN_BUDGET.maxTriangles,
 } as const;
 
 /** The species table a biome scatters. */
@@ -144,22 +163,63 @@ function capacityFor(species: FoliageSpecies, length: number, density: number): 
   return Math.max(1, Math.min(FOLIAGE_BUDGET.maxInstancesPerSpecies, Math.round(expected)));
 }
 
-/** The stats a layer with these counts reports. */
-function statsFor(
-  style: FoliageStyle,
-  capacities: number[],
-  trianglesPerInstance: number[],
-): FoliageStats {
+/** Clamp a stage's authored density to the supported range. */
+export function foliageDensity(density: number): number {
+  return Math.max(0, Math.min(2, density));
+}
+
+/** How many instances of each species a style scatters, and what each costs. */
+export interface FoliagePlan {
+  /** Instance capacity per species, in style order. */
+  capacities: number[];
+  /** Triangles per instance per species, in style order. */
+  triangles: number[];
+}
+
+/**
+ * The ONE place an instance capacity is decided (#APEX-41): `per100m × length ×
+ * density`, capped per species and in total by `FOLIAGE_BUDGET`. `buildFoliage`
+ * allocates exactly this plan and `foliageStats` measures it without allocating,
+ * so the pre-flight budget check and the built layer cannot disagree.
+ */
+export function planFoliage(style: FoliageStyle, length: number, density: number): FoliagePlan {
+  const capacities: number[] = [];
+  let remaining = FOLIAGE_BUDGET.maxInstances;
+  for (const species of style.species) {
+    const capacity = Math.min(capacityFor(species, length, density), remaining);
+    remaining -= capacity;
+    capacities.push(capacity);
+  }
+  return {
+    capacities,
+    triangles: style.species.map((species) => FOLIAGE_TRIANGLES[species.kind] ?? 0),
+  };
+}
+
+/** The stats a layer with this plan reports. */
+function statsFor(style: FoliageStyle, plan: FoliagePlan): FoliageStats {
   let instances = 0;
   let triangles = 0;
   let drawCalls = 0;
   style.species.forEach((_, i) => {
-    const count = capacities[i]!;
+    const count = plan.capacities[i]!;
     instances += count;
-    triangles += count * (trianglesPerInstance[i] ?? 0);
+    triangles += count * (plan.triangles[i] ?? 0);
     if (count > 0) drawCalls += 1;
   });
   return { instances, triangles, drawCalls, species: style.species.length };
+}
+
+/**
+ * The layer's cost without touching GPU objects (#APEX-41): capacities derive
+ * from the style, the spline length and `density` exactly as `buildFoliage`
+ * computes them, so the budget can be checked BEFORE a failing stage allocates
+ * geometry, and a test or QA probe can measure a stage cheaply.
+ */
+export function foliageStats(circuit: StageCircuit, spline: SampledSpline): FoliageStats {
+  const style = foliageStyle(circuit.biome);
+  const length = Math.max(spline.length, 1);
+  return statsFor(style, planFoliage(style, length, foliageDensity(circuit.foliage.density)));
 }
 
 /**
@@ -176,7 +236,7 @@ export function buildFoliage(
   terrain: TerrainBuild,
 ): FoliageBuild {
   const style = foliageStyle(circuit.biome);
-  const density = Math.max(0, Math.min(2, circuit.foliage.density));
+  const density = foliageDensity(circuit.foliage.density);
   const length = Math.max(spline.length, 1);
   const roadHalf = circuit.road.width / 2;
   const corridorHalf = Math.max(circuit.terrain.corridorWidth, circuit.road.width + 4);
@@ -188,20 +248,12 @@ export function buildFoliage(
   group.name = "foliage";
 
   const rand = mulberry32((circuit.foliage.seed ^ 0x9e3779b9) >>> 0);
-  const capacities: number[] = [];
-  const trianglesPerInstance: number[] = [];
-  const totalCap = FOLIAGE_BUDGET.maxInstances;
+  const plan = planFoliage(style, length, density);
+  const capacities = plan.capacities;
 
-  let remaining = totalCap;
   style.species.forEach((species, speciesIndex) => {
     const geometry = FOLIAGE_GEOMETRY[species.kind]();
-    const perInstance = geometry.index
-      ? geometry.index.count / 3
-      : geometry.getAttribute("position").count / 3;
-    const capacity = Math.min(capacityFor(species, length, density), remaining);
-    remaining -= capacity;
-    capacities.push(capacity);
-    trianglesPerInstance.push(perInstance);
+    const capacity = capacities[speciesIndex]!;
 
     const material = new THREE.MeshStandardMaterial({
       color: species.color,
@@ -249,16 +301,17 @@ export function buildFoliage(
 
   return {
     group,
-    stats: statsFor(style, capacities, trianglesPerInstance),
+    stats: statsFor(style, plan),
     capacities,
   };
 }
 
-/** True when the layer is inside the per-stage draw/instance budget. */
+/** True when the layer is inside the per-stage instance/draw/triangle budget. */
 export function checkFoliageBudget(stats: FoliageStats): boolean {
   return (
     stats.instances <= FOLIAGE_BUDGET.maxInstances &&
     stats.drawCalls <= FOLIAGE_BUDGET.maxDrawCalls &&
-    stats.species <= FOLIAGE_BUDGET.maxDrawCalls
+    stats.species <= FOLIAGE_BUDGET.maxDrawCalls &&
+    stats.triangles <= FOLIAGE_BUDGET.maxTriangles
   );
 }

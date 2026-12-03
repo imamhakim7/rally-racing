@@ -19,6 +19,7 @@ import { buildRoadGeometry, resolveSurfaceSpans, surfaceAt } from "./road";
 import { resolveMinimapPath } from "./minimap";
 import { buildTerrain } from "./terrain";
 import { buildFoliage } from "./foliage";
+import { checkNatureBudget } from "./budget";
 import { createContainment } from "./containment";
 
 const CHECKPOINT_COLOR = 0x38bdf8;
@@ -86,6 +87,16 @@ function resolveGate(
  */
 export function buildStageWorld(circuit: StageCircuit): StageWorld {
   const spline = sampleSpline(circuit.spline, circuit.road.sampleStep);
+
+  // #APEX-41: the builder itself enforces the nature budget (foliage + terrain),
+  // fail-closed before any geometry is allocated. A content edit that blows the
+  // documented frame budget cannot ship just because the unit tests only looked
+  // at instance counts.
+  const nature = checkNatureBudget(circuit, spline, "midday");
+  if (!nature.ok) {
+    throw new Error(`stage ${circuit.id} exceeds the nature budget: ${nature.violations.join("; ")}`);
+  }
+
   const spans = resolveSurfaceSpans(circuit, spline);
   const roadBuild = buildRoadGeometry(spline, circuit.road, spans);
 
