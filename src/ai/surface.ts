@@ -66,13 +66,6 @@ function make(type: SurfaceType, grip: number): PhysicsSurface {
 }
 
 /**
- * True when the physics surface at `t` was scaled by the weather rather than the
- * authored zone grip (#APEX-42). Kept separate so a resolver test can prove the
- * weather reached the gameplay path without reaching into the weather module.
- */
-export const WEATHER_GRIP_PATH = "physicsSurfaceAt";
-
-/**
  * The physics surface active at arc-length fraction `t`, under the active weather
  * preset.
  *

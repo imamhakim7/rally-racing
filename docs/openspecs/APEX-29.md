@@ -73,7 +73,7 @@ default sky with no file change.
 
 | Module | Responsibility |
 | --- | --- |
-| `src/stage/foliage.ts` | `BIOME_FOLIAGE` style table, `FOLIAGE_GEOMETRY` kind table, deterministic scatter, `buildFoliage`, `foliageStats`, `checkFoliageBudget`, `FOLIAGE_BUDGET`. |
+| `src/stage/foliage.ts` | `FOLIAGE_STYLE` style table, `FOLIAGE_GEOMETRY` kind table, `FOLIAGE_TRIANGLES`, deterministic scatter, `buildFoliage`, `foliageStats`, `checkFoliageBudget`, `FOLIAGE_BUDGET`. |
 | `src/stage/weather.ts` | `WEATHER_PRESETS` table, `WeatherPreset`, `weatherGripMultiplier`, `applyWeatherToGrip`. |
 | `src/stage/sky.ts` | `SKY_KEYFRAMES`, `timeOfDayFraction`, `skyState(timeOfDay, weather)`, `createSkyRig(scene)` — owns hemisphere/directional lights, `scene.background`/`scene.fog`; `setTimeOfDay`/`setWeather` runtime toggles. |
 | `src/stage/terrain.ts` | `terrainLighting(timeOfDay)` now derives from `skyState` so the terrain seam and the sky agree (kept exported/back-compatible). |
@@ -92,7 +92,7 @@ For each section along the spline and each side, the builder walks lateral offse
 from just outside the road edge to the corridor edge and places an instance when a
 seeded hash passes the species density test.
 
-- **Table, not branches.** `BIOME_FOLIAGE: Record<Biome, FoliageStyle>` selects 1–2
+- **Table, not branches.** `FOLIAGE_STYLE: Record<Biome, FoliageStyle>` selects 1–2
   species per biome; each species carries a `kind` (`"conifer" | "broadleaf" |
   "shrub" | "rock"`) resolved through `FOLIAGE_GEOMETRY: Record<FoliageKind, …>`.
   The builder never `switch`es on `biome`.

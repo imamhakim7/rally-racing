@@ -44,7 +44,8 @@ function unitPrimitive(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
 
 /** Unit primitive per kind: x/z fit `[-1,1]`, y fits `[0,1]` (base at the ground). */
 export const FOLIAGE_GEOMETRY: Record<FoliageKind, () => THREE.BufferGeometry> = {
-  // A low-poly cone reads as a conifer at any distance and costs 7 triangles.
+  // A low-poly cone reads as a conifer at any distance and costs 14 triangles
+  // (7 sides + a 7-triangle base, pinned by `FOLIAGE_TRIANGLES`).
   conifer: () => unitPrimitive(new THREE.ConeGeometry(1, 1, 7, 1)),
   // A single icosahedron: 20 triangles, faceted, reads as a broad canopy.
   broadleaf: () => unitPrimitive(new THREE.IcosahedronGeometry(0.5, 0)),
