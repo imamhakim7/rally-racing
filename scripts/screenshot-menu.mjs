@@ -14,6 +14,7 @@ import { createServer } from "node:http";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, resolve, normalize, sep } from "node:path";
 import { chromium } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 
 const distRoot = resolve(process.cwd(), "dist");
 const outDir = resolve(process.cwd(), "docs/evidence");
@@ -51,20 +52,22 @@ const { port } = server.address();
 const origin = `http://127.0.0.1:${port}`;
 
 const waitForPhase = async (page, phase, timeout = 10_000) => {
-  await page.waitForFunction(
+  await waitForFunction(
+    page,
     (wanted) => document.querySelector(".apex-hud")?.dataset.phase === wanted,
+    timeout,
     phase,
-    { timeout },
   );
 };
 
 const waitMenuHome = (page, timeout = 10_000) =>
-  page.waitForFunction(
+  waitForFunction(
+    page,
     () => {
       const menu = document.querySelector("#menu .apex-menu");
       return Boolean(menu && !menu.hidden && menu.dataset.screen === "home");
     },
-    { timeout },
+    timeout,
   );
 
 const readState = (page) =>
@@ -114,7 +117,7 @@ try {
   });
 
   await page.goto(`${origin}/`, { waitUntil: "load" });
-  await page.waitForFunction(() => Boolean(window.apexStage?.menu), { timeout: 15_000 });
+  await waitForFunction(page, () => Boolean(window.apexStage?.menu), 15_000);
 
   // ---- AC1 home screen ----------------------------------------------------
   const home = await readState(page);
@@ -136,7 +139,7 @@ try {
   if (changed.settings?.accessibility?.reducedMotion !== "on") fail(`reducedMotion not saved: ${changed.settings?.accessibility?.reducedMotion}`);
 
   await page.reload({ waitUntil: "load" });
-  await page.waitForFunction(() => Boolean(window.apexStage?.settings), { timeout: 15_000 });
+  await waitForFunction(page, () => Boolean(window.apexStage?.settings), 15_000);
   const reloaded = await readState(page);
   record("settings-reloaded", { settings: reloaded.settings });
   if (reloaded.settings?.game?.volume !== 0.25 || reloaded.settings?.game?.voice !== false) {
@@ -250,10 +253,11 @@ try {
   // so poll the tutorial index instead of sleeping a fixed time (deterministic
   // under SwiftShader, where a frame can exceed 200 ms).
   const waitTutorialIndex = (target, timeout = 8_000) =>
-    page.waitForFunction(
+    waitForFunction(
+      page,
       (wanted) => (window.apexStage?.tutorial?.index ?? -1) >= wanted,
+      timeout,
       target,
-      { timeout },
     );
   const firstRunVisible = await page.evaluate(
     () => !(document.querySelector(".apex-menu__first-run")?.hidden ?? true),
@@ -292,7 +296,7 @@ try {
   await page.keyboard.up("a");
   await page.keyboard.up("w");
 
-  await page.waitForFunction(() => window.apexStage?.tutorial?.complete === true, { timeout: 6_000 });
+  await waitForFunction(page, () => window.apexStage?.tutorial?.complete === true, 6_000);
   await waitMenuHome(page, 6_000);
   const tutorialDone = await readState(page);
   const firstRunAfter = await page.evaluate(

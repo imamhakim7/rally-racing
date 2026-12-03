@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile, stat, writeFile, mkdir } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 const distRoot = resolve(process.cwd(), "dist"), outDir = resolve(process.cwd(), "docs/evidence");
 const MIME={".html":"text/html",".js":"text/javascript",".css":"text/css",".map":"application/json",".png":"image/png",".svg":"image/svg+xml"};
 const server=createServer(async(req,res)=>{try{const u=decodeURIComponent((req.url??"/").split("?")[0]);let f=normalize(join(distRoot,u==="/"?"index.html":u));if(f!==distRoot&&!f.startsWith(distRoot+sep))return void res.writeHead(403).end();const i=await stat(f);if(i.isDirectory())f=join(f,"index.html");res.writeHead(200,{"content-type":MIME[extname(f)]??"application/octet-stream"});res.end(await readFile(f));}catch{res.writeHead(404).end();}});
@@ -17,7 +18,7 @@ async function measure(vp, scale){
   await p.waitForSelector(".apex-settings__toggle",{timeout:15000});
   if(scale!==1){await p.getByRole("button",{name:"Settings"}).click();await p.$eval('#apex-settings-panel input[type="range"]',(el,v)=>{el.value=String(v);el.dispatchEvent(new Event("input",{bubbles:true}));},scale*100);await p.getByRole("button",{name:"Close"}).click();}
   const b=p.getByRole("button",{name:/start/i});if(await b.count())await b.first().click();
-  await p.waitForFunction(()=>window.apexStage?.race?.session?.phase==="racing",null,{timeout:20000});await p.keyboard.down("KeyW");await p.waitForTimeout(1200);await p.keyboard.up("KeyW");
+  await waitForFunction(p, ()=>window.apexStage?.race?.session?.phase==="racing", 20000);await p.keyboard.down("KeyW");await p.waitForTimeout(1200);await p.keyboard.up("KeyW");
   const m=await p.evaluate(()=>{
     const q=s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect();return {font:parseFloat(getComputedStyle(el).fontSize),right:Math.round(r.right),bottom:Math.round(r.bottom),overX:el.scrollWidth>el.clientWidth+1};};
     const panels=[...document.querySelectorAll(".apex-panel")].filter(el=>{const r=el.getBoundingClientRect();return r.right>window.innerWidth+1||r.bottom>window.innerHeight+1||el.scrollWidth>el.clientWidth+1;}).map(el=>el.className);

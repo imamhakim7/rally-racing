@@ -21,6 +21,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { launchChromium, startDistServer } from "./serve-dist.mjs";
+import { waitForFunction } from "./wait.ts";
 
 const outDir = resolve(process.cwd(), "docs/evidence");
 const reportFile = join(outDir, "APEX-16-e2e.json");
@@ -39,10 +40,11 @@ const phaseOf = (page) =>
   page.evaluate(() => document.querySelector(".apex-hud")?.dataset.phase ?? null);
 
 async function waitForPhase(page, phase, timeout = 10_000) {
-  await page.waitForFunction(
+  await waitForFunction(
+    page,
     (wanted) => document.querySelector(".apex-hud")?.dataset.phase === wanted,
+    timeout,
     phase,
-    { timeout },
   );
 }
 
@@ -76,7 +78,7 @@ async function run() {
   try {
     // ---- AC1: boot -----------------------------------------------------------
     await page.goto(`${origin}/`, { waitUntil: "load" });
-    await page.waitForFunction(() => Boolean(window.apexStage?.app), { timeout: 15_000 });
+    await waitForFunction(page, () => Boolean(window.apexStage?.app), 15_000);
     await waitForPhase(page, "stage_select");
     const boot = await page.evaluate(() => ({
       support: window.apexStage?.support?.level ?? null,
@@ -192,7 +194,7 @@ async function run() {
       await page.goto(`${origin}/?race=${encodeURIComponent(stageId)}&ghost=7`, {
         waitUntil: "load",
       });
-      await page.waitForFunction(() => Boolean(window.apexRace?.scene), { timeout: 15_000 });
+      await waitForFunction(page, () => Boolean(window.apexRace?.scene), 15_000);
       ghostOrders.push(await page.evaluate(() => window.apexRace?.scene?.ghostFinishOrder?.() ?? null));
     }
     checks.deterministicHarness =

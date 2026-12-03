@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 const distRoot = resolve(process.cwd(), "dist");
 const MIME={".html":"text/html",".js":"text/javascript",".css":"text/css",".map":"application/json",".png":"image/png",".svg":"image/svg+xml"};
 const server=createServer(async(req,res)=>{try{const u=decodeURIComponent((req.url??"/").split("?")[0]);let f=normalize(join(distRoot,u==="/"?"index.html":u));if(f!==distRoot&&!f.startsWith(distRoot+sep))return void res.writeHead(403).end();const i=await stat(f);if(i.isDirectory())f=join(f,"index.html");res.writeHead(200,{"content-type":MIME[extname(f)]??"application/octet-stream"});res.end(await readFile(f));}catch{res.writeHead(404).end();}});
@@ -24,7 +25,7 @@ for(const vp of [{name:"desktop",w:1280,h:800},{name:"mobile",w:390,h:844,touch:
   await menu.getByRole("button",{name:"Play"}).click();
   await menu.locator(".apex-card").first().click();
   await menu.getByRole("button",{name:"Race"}).click();
-  await p.waitForFunction(()=>window.apexStage?.race?.session?.phase==="racing",null,{timeout:20000});
+  await waitForFunction(p, ()=>window.apexStage?.race?.session?.phase==="racing", 20000);
   await p.keyboard.down("KeyW");await p.waitForTimeout(2000);await p.keyboard.up("KeyW");
   out[vp.name]=await p.evaluate((SEL)=>{
     const res={};

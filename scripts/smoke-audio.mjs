@@ -22,6 +22,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { launchChromium, startDistServer } from "../e2e/serve-dist.mjs";
+import { waitForFunction } from "../e2e/wait.ts";
 
 const outDir = resolve(process.cwd(), "docs/evidence");
 const reportFile = join(outDir, "APEX-34-audio-probe.json");
@@ -107,11 +108,11 @@ async function run() {
 
   try {
     await page.goto(`${origin}/`, { waitUntil: "load" });
-    await page.waitForFunction(() => Boolean(window.apexStage?.app), undefined, { timeout: 20_000 });
-    await page.waitForFunction(
+    await waitForFunction(page, () => Boolean(window.apexStage?.app), 20_000);
+    await waitForFunction(
+      page,
       () => document.querySelector(".apex-hud")?.dataset.phase === "stage_select",
-      undefined,
-      { timeout: 20_000 },
+      20_000,
     );
 
     // A real pointer gesture unlocks the AudioContext (browser autoplay policy).
@@ -125,10 +126,10 @@ async function run() {
     });
     await firstCard.click();
     await page.getByRole("button", { name: "Race", exact: true }).click();
-    await page.waitForFunction(
+    await waitForFunction(
+      page,
       () => document.querySelector(".apex-hud")?.dataset.phase === "racing",
-      undefined,
-      { timeout: 20_000 },
+      20_000,
     );
 
     // Drive: the engine/tyre buses are only audible with the car moving, and the

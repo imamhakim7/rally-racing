@@ -13,6 +13,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 import { createStaticServer } from "../src/deploy/static-server.ts";
 
 function argValue(name) {
@@ -90,9 +91,7 @@ page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
 page.on("console", (m) => m.type() === "error" && errors.push(`console: ${m.text()}`));
 
 await page.goto(`${origin}/`, { waitUntil: "load" });
-await page
-  .waitForFunction(() => Boolean(window.apexStage?.menu), { timeout: 15_000 })
-  .catch(() => {});
+await waitForFunction(page, () => Boolean(window.apexStage?.menu), 15_000).catch(() => {});
 await page.waitForTimeout(800);
 
 const state = await page.evaluate(() => {

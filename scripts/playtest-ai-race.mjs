@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, resolve, normalize, sep } from "node:path";
 import { chromium } from "playwright";
+import { waitForFunction } from "../e2e/wait.ts";
 
 const distRoot = resolve(process.cwd(), "dist");
 const outDir = resolve(process.cwd(), "docs/evidence");
@@ -129,7 +130,7 @@ try {
     });
 
     await page.goto(`${origin}/?race=${stage}`, { waitUntil: "load" });
-    await page.waitForFunction(() => !!window.apexRace, null, { timeout: 15000 });
+    await waitForFunction(page, () => !!window.apexRace, 15_000);
 
     // Record a snapshot every ~100 ms for the duration of the race.
     await page.evaluate(() => {
