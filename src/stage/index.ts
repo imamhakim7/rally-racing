@@ -77,10 +77,20 @@ export {
   FOLIAGE_BUDGET,
   FOLIAGE_GEOMETRY,
   FOLIAGE_STYLE,
+  FOLIAGE_TRIANGLES,
   buildFoliage,
   checkFoliageBudget,
+  foliageDensity,
+  foliageStats,
   foliageStyle,
+  planFoliage,
+  type FoliagePlan,
 } from "./foliage";
+export {
+  NATURE_BUDGET,
+  checkNatureBudget,
+  type NatureBudgetReport,
+} from "./budget";
 export {
   SKY_KEYFRAMES,
   TIME_FRACTIONS,
