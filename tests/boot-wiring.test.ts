@@ -40,6 +40,15 @@ describe("src/main.ts boot wiring", () => {
     expect(main).toMatch(/window\.apexRace\s*=/);
   });
 
+  it("boots the documented ?time=/?weather= environment (#APEX-29/#APEX-42)", () => {
+    expect(main).toMatch(/params\.get\("time"\)/);
+    expect(main).toMatch(/params\.get\("weather"\)/);
+    expect(main).toMatch(/isWeatherPreset\(weatherParam\)/);
+    expect(main).toMatch(/timeOfDay:\s*bootTime/);
+    expect(main).toMatch(/weather:\s*bootWeather/);
+    expect(main).toMatch(/stageScene\.sky\.setWeather\(/);
+  });
+
   it("keeps the input abstraction + accessibility wiring (#APEX-12)", () => {
     expect(main).toMatch(/createInputManager\(/);
     expect(main).toMatch(/createLocalStorageStore\(/);

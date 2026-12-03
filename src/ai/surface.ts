@@ -9,7 +9,8 @@
  * **from the zone data**, so the car grips exactly what the road paint shows.
  */
 import type { Surface, SurfaceId } from "../physics/surface";
-import type { StageCircuit, SurfaceType } from "../stage/types";
+import type { StageCircuit, SurfaceType, WeatherPreset } from "../stage/types";
+import { applyWeatherToGrip } from "../stage/weather";
 
 /** Nearest physics surface for a stage surface type (drives rolling resistance). */
 const PHYSICS_SURFACE: Record<SurfaceType, SurfaceId> = {
@@ -65,16 +66,33 @@ function make(type: SurfaceType, grip: number): PhysicsSurface {
 }
 
 /**
- * The physics surface active at arc-length fraction `t`.
+ * True when the physics surface at `t` was scaled by the weather rather than the
+ * authored zone grip (#APEX-42). Kept separate so a resolver test can prove the
+ * weather reached the gameplay path without reaching into the weather module.
+ */
+export const WEATHER_GRIP_PATH = "physicsSurfaceAt";
+
+/**
+ * The physics surface active at arc-length fraction `t`, under the active weather
+ * preset.
  *
  * Mirrors `stage/road.surfaceAt` but also carries the zone's grip, so a driver's
- * speed profile and the car's tyre forces read the same road.
+ * speed profile and the car's tyre forces read the same road. #APEX-42: the grip
+ * the physics step reads is the authored zone grip scaled by the weather preset
+ * (`rain` 0.65, `fog` 0.8, `dusk` 0.95, `clear` 1) through the ONE mapping in
+ * `stage/weather.ts`; before this the argument was ignored and `rain` drove like
+ * `clear`. Weather is optional and defaults to `clear`, so existing callers and
+ * the authored-grip parity tests are unchanged.
  */
-export function physicsSurfaceAt(circuit: StageCircuit, t: number): PhysicsSurface {
+export function physicsSurfaceAt(
+  circuit: StageCircuit,
+  t: number,
+  weather: WeatherPreset = "clear",
+): PhysicsSurface {
   const clamped = Math.min(Math.max(t, 0), 1);
   const zone = circuit.surfaces.find(
     (z) => clamped >= z.from && (clamped < z.to || z.to >= 1),
   );
-  if (zone) return make(zone.surface, zone.grip);
-  return make(circuit.road.surface, 0.8);
+  if (zone) return make(zone.surface, applyWeatherToGrip(zone.grip, weather));
+  return make(circuit.road.surface, applyWeatherToGrip(0.8, weather));
 }

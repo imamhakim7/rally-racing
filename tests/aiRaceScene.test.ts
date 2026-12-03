@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { StageLibrary } from "../src/stage/library";
 import { createAiRaceScene } from "../src/scenes/aiRaceScene";
+import { weatherGripMultiplier } from "../src/stage/weather";
 import { FULL_MOTION, REDUCED_MOTION } from "../src/engine/motion";
 
 const library = new StageLibrary();
@@ -76,6 +77,34 @@ describe("visible AI race scene", () => {
     expect(full.cameraEffects().shake).toBeGreaterThan(0);
     reduced.dispose();
     full.dispose();
+  });
+
+  it("switches weather at runtime and the race physics steps under it (#APEX-42)", () => {
+    const circuit = library.load(library.list()[0]!.id);
+    // Two identical seeded races: one stays dry, the other is switched to rain
+    // through the runtime API. The assertion is on the RACE's own progress — the
+    // physics step's output — not a re-derivation of the resolver, so it fails if
+    // `update()` ever stops passing `sky.weather` into `physicsSurfaceAt`.
+    const dry = createAiRaceScene(circuit, { seed: 7 });
+    const wet = createAiRaceScene(circuit, { seed: 7 });
+    expect(dry.weather).toBe("clear");
+    expect(wet.setWeather("rain")).toBe("rain");
+    expect(wet.weather).toBe("rain");
+    expect(wet.sky.weather).toBe("rain");
+    expect(wet.sky.state.gripMultiplier).toBeCloseTo(weatherGripMultiplier("rain"), 6);
+
+    for (let i = 0; i < 60 * 8; i += 1) {
+      dry.update(1 / 60);
+      wet.update(1 / 60);
+    }
+    expect(wet.simulationTime).toBeCloseTo(8, 3);
+    // Rain (grip 0.65) must cost measurable progress and speed, not just fog.
+    expect(wet.leaderProgress).toBeLessThan(dry.leaderProgress);
+    const dryLeader = dry.snapshot().cars.find((car) => car.id === dry.leaderId)!;
+    const wetLeader = wet.snapshot().cars.find((car) => car.id === wet.leaderId)!;
+    expect(wetLeader.speed).toBeLessThan(dryLeader.speed);
+    dry.dispose();
+    wet.dispose();
   });
 
   it("resizes its camera without error", () => {

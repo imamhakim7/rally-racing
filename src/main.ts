@@ -12,9 +12,11 @@ import {
 import {
   StageLibrary,
   createStageScene,
+  isWeatherPreset,
   sampleSpline,
   toStageDefinition,
   type StageSceneHandle,
+  type TimeOfDaySpec,
 } from "./stage";
 import {
   PaceNoteTracker,
@@ -209,6 +211,18 @@ function bootGame(assessment: SupportAssessment): void {
   // #APEX-9: `?race=<stage>&ghost=<seed>` records a deterministic reference run
   // in-process and replays it as a semi-transparent ghost over the live race, so a
   // recorded run can be raced against. `ghost=on`/`ghost=1` uses the default seed.
+  // #APEX-29/#APEX-42: `?time=dusk&weather=rain` configures the environment at
+  // boot (the openspec's manual test path). The same values are runtime-switchable
+  // through `window.apexRace.scene.setWeather(...)` / `.sky.setTimeOfDay(...)`.
+  const timeParam = params.get("time");
+  const bootTime: TimeOfDaySpec | undefined =
+    timeParam === "midday" || timeParam === "dusk"
+      ? timeParam
+      : timeParam !== null && timeParam.trim() !== "" && Number.isFinite(Number(timeParam))
+        ? Number(timeParam)
+        : undefined;
+  const weatherParam = params.get("weather");
+  const bootWeather = isWeatherPreset(weatherParam) ? weatherParam : undefined;
   const ghostParam = aiRaceId ? params.get("ghost") : null;
   let ghost: ReturnType<typeof captureRace>["trace"] | undefined;
   if (ghostParam && ghostParam !== "0") {
@@ -217,13 +231,23 @@ function bootGame(assessment: SupportAssessment): void {
     ghost = captureRace(library.load(aiRaceId!), { seed: ghostSeed }).trace;
   }
   const aiRace: AiRaceScene | null = aiRaceId
-    ? createAiRaceScene(library.load(aiRaceId), { motion, ghost, tier: aiTier })
+    ? createAiRaceScene(library.load(aiRaceId), {
+        motion,
+        ghost,
+        tier: aiTier,
+        timeOfDay: bootTime,
+        weather: bootWeather,
+      })
     : null;
   // The AI race needs the circuit itself (not just the scene) to resolve the
   // leader's surface for the audio mix; `StageLibrary.load` is cached.
   const aiCircuit = aiRace ? library.load(aiRace.circuitId) : null;
   const motionBlur = aiRace ? mountMotionBlur(document.body, document) : null;
   const stageScene: StageSceneHandle | null = aiRace ? null : createStageScene(library);
+  if (stageScene) {
+    if (bootTime !== undefined) stageScene.sky.setTimeOfDay(bootTime);
+    if (bootWeather) stageScene.sky.setWeather(bootWeather);
+  }
   const sceneHandle: SceneHandle = aiRace ?? stageScene!;
 
   const catalog = library.list();
