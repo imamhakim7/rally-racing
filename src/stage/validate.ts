@@ -14,8 +14,10 @@ import { StageSchema, SUPPORTED_SCHEMA_VERSION, type Schema } from "./schema";
 import {
   BIOMES,
   SURFACE_TYPES,
+  WEATHER_PRESETS,
   type Biome,
   type CheckpointSpec,
+  type FoliageDef,
   type MinimapSpec,
   type SplinePoint,
   type StageCircuit,
@@ -23,6 +25,7 @@ import {
   type SurfaceType,
   type TerrainDef,
   type Vec2,
+  type WeatherPreset,
 } from "./types";
 
 /** The shape of an unvalidated stage, after the structural walk has passed. */
@@ -40,6 +43,10 @@ interface RawStage {
   surfaces: SurfaceSpec[];
   minimap?: { color?: string; path?: "auto" | Vec2[] };
   terrain?: Partial<TerrainDef>;
+  /** #APEX-29 foliage layer; optional in the file, defaulted from the terrain seed. */
+  foliage?: Partial<FoliageDef>;
+  /** #APEX-29 default weather preset; optional, defaults to `clear`. */
+  weather?: WeatherPreset;
 }
 
 const COVERAGE_EPSILON = 1e-6;
@@ -276,11 +283,28 @@ function normaliseTerrain(stage: RawStage): TerrainDef {
   };
 }
 
+/** Fill in the foliage layer (#APEX-29). The seed defaults to the terrain seed so
+ * a stage that omits both still scatters the same vegetation on every load. */
+function normaliseFoliage(stage: RawStage, terrain: TerrainDef): FoliageDef {
+  const foliage = stage.foliage ?? {};
+  return {
+    seed: foliage.seed ?? terrain.seed,
+    density: foliage.density ?? 1,
+  };
+}
+
+/** Fill in the default weather preset (#APEX-29); an unknown preset is a validation issue. */
+function normaliseWeather(stage: RawStage): WeatherPreset {
+  const weather = stage.weather;
+  return weather && (WEATHER_PRESETS as readonly string[]).includes(weather) ? weather : "clear";
+}
+
 function normalise(stage: RawStage, source: string): StageCircuit {
   const minimap: MinimapSpec = {
     color: stage.minimap?.color ?? DEFAULT_MINIMAP_COLOR,
     path: stage.minimap?.path ?? "auto",
   };
+  const terrain = normaliseTerrain(stage);
   return {
     schemaVersion: 1,
     id: stage.id,
@@ -309,7 +333,9 @@ function normalise(stage: RawStage, source: string): StageCircuit {
     checkpoints: stage.checkpoints ?? [],
     surfaces: [...stage.surfaces].sort((a, b) => a.from - b.from),
     minimap,
-    terrain: normaliseTerrain(stage),
+    terrain,
+    foliage: normaliseFoliage(stage, terrain),
+    weather: normaliseWeather(stage),
     source,
   };
 }

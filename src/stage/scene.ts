@@ -10,6 +10,7 @@ import * as THREE from "three";
 import type { SceneHandle } from "../engine/scene";
 import type { StageLibrary } from "./library";
 import { buildStageWorld, disposeStageWorld } from "./world";
+import { createSkyRig, type SkyRig } from "./sky";
 import type { StageCircuit, StageWorld } from "./types";
 
 export interface StageSceneHandle extends SceneHandle {
@@ -17,6 +18,8 @@ export interface StageSceneHandle extends SceneHandle {
   load(id: string): StageCircuit;
   readonly current: StageCircuit;
   readonly world: StageWorld;
+  /** Sky/weather rig (#APEX-29); switching weather also updates the terrain lighting. */
+  readonly sky: SkyRig;
 }
 
 function frameCamera(camera: THREE.PerspectiveCamera, circuit: StageCircuit): void {
@@ -38,17 +41,15 @@ export function createStageScene(library: StageLibrary, initialId?: string): Sta
 
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 3000);
 
-  const hemi = new THREE.HemisphereLight(0x9dc4ff, 0x3a3126, 0.85);
-  scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0d0, 2.1);
-  sun.position.set(60, 90, 40);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  scene.add(sun);
+  // #APEX-29: the rig owns the lights, the background and the fog, and layers the
+  // circuit's weather preset on them. A stage's `weather` therefore reaches the
+  // scene instead of only existing in the document.
+  const sky = createSkyRig(scene, { shadowMapSize: 1024 });
 
   const firstId = initialId ?? library.list()[0]!.id;
   let world: StageWorld = buildStageWorld(library.load(firstId));
   scene.add(world.group);
+  sky.setWeather(world.circuit.weather);
   frameCamera(camera, world.circuit);
 
   let disposed = false;
@@ -62,6 +63,9 @@ export function createStageScene(library: StageLibrary, initialId?: string): Sta
     get world() {
       return world;
     },
+    get sky() {
+      return sky;
+    },
     load(id) {
       if (disposed) throw new Error("stage scene is disposed");
       const circuit = library.load(id);
@@ -70,6 +74,7 @@ export function createStageScene(library: StageLibrary, initialId?: string): Sta
       disposeStageWorld(world);
       world = buildStageWorld(circuit);
       scene.add(world.group);
+      sky.setWeather(circuit.weather);
       frameCamera(camera, circuit);
       return circuit;
     },
@@ -89,6 +94,7 @@ export function createStageScene(library: StageLibrary, initialId?: string): Sta
       if (disposed) return;
       disposed = true;
       disposeStageWorld(world);
+      sky.dispose();
       scene.clear();
     },
   };
