@@ -10,7 +10,7 @@
  * author tool may write fields this build does not use yet. A known key with the
  * wrong type is always an error.
  */
-import { BIOMES, SURFACE_TYPES } from "./types";
+import { BIOMES, SURFACE_TYPES, WEATHER_PRESETS } from "./types";
 
 /** A tiny schema algebra — enough for this format, nothing more. */
 export type Schema =
@@ -141,6 +141,16 @@ export const StageSchema: Schema = {
         corridorWidth: { kind: "number", min: 4, max: 400 },
       },
     },
+    // #APEX-29 foliage layer; optional, defaulted from the terrain seed.
+    foliage: {
+      kind: "object",
+      fields: {
+        seed: { kind: "number", integer: true, min: 0 },
+        density: { kind: "number", min: 0, max: 2 },
+      },
+    },
+    // #APEX-29 default weather; a closed enum, so a typo names the field.
+    weather: { kind: "string", enum: WEATHER_PRESETS },
   },
   required: ["schemaVersion", "id", "name", "biome", "spline", "road", "start", "checkpoints", "surfaces"],
 };

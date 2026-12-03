@@ -18,6 +18,7 @@ import { sampleSpline, type SampledSpline } from "./spline";
 import { buildRoadGeometry, resolveSurfaceSpans, surfaceAt } from "./road";
 import { resolveMinimapPath } from "./minimap";
 import { buildTerrain } from "./terrain";
+import { buildFoliage } from "./foliage";
 import { createContainment } from "./containment";
 
 const CHECKPOINT_COLOR = 0x38bdf8;
@@ -136,12 +137,26 @@ export function buildStageWorld(circuit: StageCircuit): StageWorld {
   group.add(finishMesh);
   gates.push(finishResolved);
 
+  const foliage = buildFoliage(circuit, spline, terrain);
+  group.add(foliage.group);
+
   group.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(group);
   const minimap = resolveMinimapPath(circuit.minimap, spline);
   const containment = createContainment(circuit, spline);
 
-  return { circuit, group, gates, surfaces: spans, road, terrain, containment, bounds, minimap };
+  return {
+    circuit,
+    group,
+    gates,
+    surfaces: spans,
+    road,
+    terrain,
+    foliage,
+    containment,
+    bounds,
+    minimap,
+  };
 }
 
 /** Release every geometry/material the world created. Idempotent. */

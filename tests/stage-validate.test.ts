@@ -115,3 +115,42 @@ describe("stage validation", () => {
     }
   });
 });
+
+describe("#APEX-29 foliage and weather defaults", () => {
+  it("defaults the foliage seed from the terrain seed and density to 1", () => {
+    const doc = clone(makeStageDocument());
+    const terrain = (doc as Record<string, unknown>).terrain as Record<string, unknown> | undefined;
+    (doc as Record<string, unknown>).terrain = { ...(terrain ?? {}), seed: 4242 };
+
+    const circuit = validateStage(doc, "foliage-default.json");
+
+    expect(circuit.foliage).toEqual({ seed: 4242, density: 1 });
+    expect(circuit.weather).toBe("clear");
+  });
+
+  it("keeps an authored foliage seed/density and weather preset", () => {
+    const doc = clone(makeStageDocument());
+    (doc as Record<string, unknown>).foliage = { seed: 7, density: 0.5 };
+    (doc as Record<string, unknown>).weather = "rain";
+
+    const circuit = validateStage(doc, "foliage-authored.json");
+
+    expect(circuit.foliage).toEqual({ seed: 7, density: 0.5 });
+    expect(circuit.weather).toBe("rain");
+  });
+
+  it("rejects an unknown weather preset, naming the field", () => {
+    const doc = clone(makeStageDocument());
+    (doc as Record<string, unknown>).weather = "snow";
+    const error = expectError(doc);
+    expect(error.has("weather")).toBe(true);
+  });
+
+  it("rejects an out-of-range foliage density, naming the field", () => {
+    const doc = clone(makeStageDocument());
+    (doc as Record<string, unknown>).foliage = { density: 3 };
+    const error = expectError(doc);
+    expect(error.has("foliage.density")).toBe(true);
+  });
+});
+

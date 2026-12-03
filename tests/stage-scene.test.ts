@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { StageLibrary } from "../src/stage/library";
 import { createStageScene } from "../src/stage/scene";
@@ -63,3 +64,40 @@ describe("stage scene handle", () => {
     expect(() => scene.load("beta")).toThrow(/disposed/);
   });
 });
+
+describe("#APEX-29 scene sky and weather", () => {
+  it("owns a sky rig and applies the stage's weather preset", () => {
+    const alpha = clone(makeStageDocument());
+    alpha.id = "alpha-weather";
+    alpha.name = "Alpha Weather";
+    const rainy = clone(makeStageDocument());
+    rainy.id = "rainy";
+    rainy.name = "Rainy Stage";
+    (rainy as Record<string, unknown>).weather = "rain";
+    const library = new StageLibrary([
+      { source: "alpha-weather.json", data: alpha },
+      { source: "rainy.json", data: rainy },
+    ]);
+
+    const scene = createStageScene(library);
+    expect(scene.sky).toBeDefined();
+    expect(scene.sky.weather).toBe("clear");
+
+    // A stage that asks for rain must reach the scene, not just the document.
+    const circuit = scene.load("rainy");
+    expect(circuit.weather).toBe("rain");
+    expect(scene.sky.weather).toBe("rain");
+    expect((scene.scene.fog as THREE.Fog).far).toBeCloseTo(scene.sky.state.fogFar, 6);
+
+    scene.dispose();
+  });
+
+  it("removes the rig's lights on dispose", () => {
+    const scene = createStageScene(twoStageLibrary());
+    const sun = scene.sky.sun;
+    expect(scene.scene.children).toContain(sun);
+    scene.dispose();
+    expect(scene.scene.children).not.toContain(sun);
+  });
+});
+

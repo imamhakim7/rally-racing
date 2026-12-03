@@ -12,6 +12,12 @@ export type {
   Containment,
   ContainmentDef,
   ContainmentResult,
+  FoliageBuild,
+  FoliageDef,
+  FoliageKind,
+  FoliageSpecies,
+  FoliageStats,
+  FoliageStyle,
   GateSpec,
   MinimapSpec,
   RaceStageShape,
@@ -31,8 +37,9 @@ export type {
   TerrainStats,
   Vec2,
   Vec3,
+  WeatherPreset,
 } from "./types";
-export { BIOMES, SURFACE_TYPES } from "./types";
+export { BIOMES, FOLIAGE_KINDS, SURFACE_TYPES, WEATHER_PRESETS } from "./types";
 
 export { StageValidationError, formatStageError, type StageIssue, type StageIssueCode } from "./errors";
 export { StageSchema, SUPPORTED_SCHEMA_VERSION, type Schema } from "./schema";
@@ -66,6 +73,34 @@ export {
   type TerrainLighting,
   type TimeOfDay,
 } from "./terrain";
+export {
+  FOLIAGE_BUDGET,
+  FOLIAGE_GEOMETRY,
+  FOLIAGE_STYLE,
+  buildFoliage,
+  checkFoliageBudget,
+  foliageStyle,
+} from "./foliage";
+export {
+  SKY_KEYFRAMES,
+  TIME_FRACTIONS,
+  createSkyRig,
+  nearestTimeOfDay,
+  skyState,
+  timeOfDayFraction,
+  type ColorTuple,
+  type SkyRig,
+  type SkyRigOptions,
+  type SkyState,
+  type TimeOfDaySpec,
+} from "./sky";
+export {
+  WEATHER,
+  applyWeatherToGrip,
+  isWeatherPreset,
+  weatherGripMultiplier,
+  type WeatherPresetState,
+} from "./weather";
 export { createContainment, DEFAULT_CONTAINMENT_SHOULDER } from "./containment";
 export { resolveMinimapPath, toSvgPath, type MinimapPath } from "./minimap";
 export { buildStageWorld, disposeStageWorld } from "./world";

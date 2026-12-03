@@ -114,3 +114,30 @@ describe("stage world", () => {
     disposeStageWorld(world);
   });
 });
+
+describe("#APEX-29 world foliage", () => {
+  it("carries the foliage layer in the world group", () => {
+    const circuit = fixtureCircuit();
+    const world = buildStageWorld(circuit);
+
+    expect(world.foliage.group.name).toBe("foliage");
+    expect(world.group.getObjectByName("foliage")).toBe(world.foliage.group);
+    expect(world.foliage.group.children.length).toBeGreaterThan(0);
+    expect(world.foliage.stats.instances).toBeGreaterThan(0);
+    expect(world.foliage.capacities.length).toBe(world.foliage.group.children.length);
+
+    disposeStageWorld(world);
+  });
+
+  it("disposes the foliage geometry with the rest of the world", () => {
+    const world = buildStageWorld(fixtureCircuit());
+    const mesh = world.foliage.group.children[0] as THREE.InstancedMesh;
+    const spy = vi.spyOn(mesh.geometry, "dispose").mockImplementation(() => {});
+
+    disposeStageWorld(world);
+
+    expect(spy).toHaveBeenCalled();
+    expect(world.group.children).toHaveLength(0);
+  });
+});
+
