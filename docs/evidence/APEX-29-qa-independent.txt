@@ -1,0 +1,53 @@
+stages=6 biomes=alpine,canyon,coastal,desert,forest,valley
+PASS  >=4 distinct biomes :: n=6
+PASS  [alpine-forest/forest] foliage is instanced only :: instancedMeshes=3 plainMeshes=0 instances=715
+PASS  [alpine-forest] draw calls == species, not trees :: stats.drawCalls=3
+PASS  [alpine-forest] StageWorld.foliage populated & stats match instances
+PASS  [alpine-forest] deterministic rebuild (identical matrices)
+PASS  [alpine-forest] nature budget midday :: tris=15642/16000 draws=4/4
+PASS  [alpine-forest] nature budget dusk == midday
+PASS  [canyon-sprint/canyon] foliage is instanced only :: instancedMeshes=2 plainMeshes=0 instances=230
+PASS  [canyon-sprint] draw calls == species, not trees :: stats.drawCalls=2
+PASS  [canyon-sprint] StageWorld.foliage populated & stats match instances
+PASS  [canyon-sprint] deterministic rebuild (identical matrices)
+PASS  [canyon-sprint] nature budget midday :: tris=8812/16000 draws=3/4
+PASS  [canyon-sprint] nature budget dusk == midday
+PASS  [coastal-cliffs/coastal] foliage is instanced only :: instancedMeshes=2 plainMeshes=0 instances=382
+PASS  [coastal-cliffs] draw calls == species, not trees :: stats.drawCalls=2
+PASS  [coastal-cliffs] StageWorld.foliage populated & stats match instances
+PASS  [coastal-cliffs] deterministic rebuild (identical matrices)
+PASS  [coastal-cliffs] nature budget midday :: tris=10692/16000 draws=3/4
+PASS  [coastal-cliffs] nature budget dusk == midday
+PASS  [desert-dunes/desert] foliage is instanced only :: instancedMeshes=2 plainMeshes=0 instances=329
+PASS  [desert-dunes] draw calls == species, not trees :: stats.drawCalls=2
+PASS  [desert-dunes] StageWorld.foliage populated & stats match instances
+PASS  [desert-dunes] deterministic rebuild (identical matrices)
+PASS  [desert-dunes] nature budget midday :: tris=10416/16000 draws=3/4
+PASS  [desert-dunes] nature budget dusk == midday
+PASS  [mountain-pass/alpine] foliage is instanced only :: instancedMeshes=2 plainMeshes=0 instances=252
+PASS  [mountain-pass] draw calls == species, not trees :: stats.drawCalls=2
+PASS  [mountain-pass] StageWorld.foliage populated & stats match instances
+PASS  [mountain-pass] deterministic rebuild (identical matrices)
+PASS  [mountain-pass] nature budget midday :: tris=11544/16000 draws=3/4
+PASS  [mountain-pass] nature budget dusk == midday
+PASS  [valley-rally/valley] foliage is instanced only :: instancedMeshes=2 plainMeshes=0 instances=525
+PASS  [valley-rally] draw calls == species, not trees :: stats.drawCalls=2
+PASS  [valley-rally] StageWorld.foliage populated & stats match instances
+PASS  [valley-rally] deterministic rebuild (identical matrices)
+PASS  [valley-rally] nature budget midday :: tris=10032/16000 draws=3/4
+PASS  [valley-rally] nature budget dusk == midday
+PASS  dusk != midday background :: #8fc4ff vs #6b4a6e
+PASS  dusk != midday sun color
+PASS  dusk dimmer sun
+PASS  dusk dimmer ambient
+PASS  rig setTimeOfDay writes scene background + lights :: bg=#6b4a6e sunI=1.35
+PASS  rig time toggle midday->dusk changed state
+PASS  rain shortens visibility :: 360->180
+PASS  fog shortens visibility :: 360->110
+PASS  rain sun dimmed
+PASS  runtime setWeather('rain') changes scene.fog :: near/far 90/360 -> 40/180
+PASS  physicsSurfaceAt grip drops in rain :: clear=0.72 rain=0.46799999999999997
+PASS  rain grip ratio == 0.65
+PASS  rig.weather drives the resolver
+
+ALL INDEPENDENT CHECKS PASS
