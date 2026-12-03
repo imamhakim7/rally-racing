@@ -1,0 +1,13 @@
+PASS  live: boot ?weather default resolves :: "clear"
+PASS  live: dusk background differs from midday :: #8fc4ff vs #6b4a6e
+PASS  live: dusk sun dimmer :: 2 -> 1.35
+PASS  live: dusk ambient dimmer
+PASS  live: setWeather('rain') sticks at runtime :: rain
+PASS  live: rain shortens scene.fog :: 360 -> 180
+PASS  live: rain dims the sun
+PASS  live: fog is the shortest visibility :: 180 -> 110
+PASS  live: ?time=dusk&weather=rain boots the environment :: rain/dusk
+PASS  live: midday and dusk screenshots differ :: bytes 122408 vs 115287
+PASS  live: no page/console errors
+
+ALL LIVE CHECKS PASS

@@ -1,0 +1,290 @@
+{
+  "budgets": {
+    "terrain": {
+      "maxTriangles": 16000,
+      "maxDrawCalls": 4
+    },
+    "foliage": {
+      "maxInstancesPerSpecies": 1200,
+      "maxInstances": 3000,
+      "maxDrawCalls": 3,
+      "maxTriangles": 16000
+    },
+    "nature": {
+      "maxTriangles": 16000,
+      "maxDrawCalls": 4
+    }
+  },
+  "stages": [
+    {
+      "id": "alpine-forest",
+      "biome": "forest",
+      "weather": "clear",
+      "foliage": {
+        "instances": 715,
+        "triangles": 8978,
+        "drawCalls": 3,
+        "species": 3,
+        "budgetOk": true
+      },
+      "terrain": {
+        "vertices": 3585,
+        "triangles": 6664,
+        "drawCalls": 1,
+        "corridorWidth": 72
+      },
+      "combined": {
+        "triangles": 15642,
+        "drawCalls": 4
+      },
+      "budgets": {
+        "maxTriangles": 16000,
+        "maxDrawCalls": 4,
+        "foliageMaxTriangles": 16000
+      },
+      "middayOk": true,
+      "duskOk": true,
+      "sameAtDusk": true,
+      "violations": []
+    },
+    {
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "weather": "clear",
+      "foliage": {
+        "instances": 230,
+        "triangles": 4444,
+        "drawCalls": 2,
+        "species": 2,
+        "budgetOk": true
+      },
+      "terrain": {
+        "vertices": 2355,
+        "triangles": 4368,
+        "drawCalls": 1,
+        "corridorWidth": 80
+      },
+      "combined": {
+        "triangles": 8812,
+        "drawCalls": 3
+      },
+      "budgets": {
+        "maxTriangles": 16000,
+        "maxDrawCalls": 4,
+        "foliageMaxTriangles": 16000
+      },
+      "middayOk": true,
+      "duskOk": true,
+      "sameAtDusk": true,
+      "violations": []
+    },
+    {
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "weather": "clear",
+      "foliage": {
+        "instances": 382,
+        "triangles": 4616,
+        "drawCalls": 2,
+        "species": 2,
+        "budgetOk": true
+      },
+      "terrain": {
+        "vertices": 3270,
+        "triangles": 6076,
+        "drawCalls": 1,
+        "corridorWidth": 68
+      },
+      "combined": {
+        "triangles": 10692,
+        "drawCalls": 3
+      },
+      "budgets": {
+        "maxTriangles": 16000,
+        "maxDrawCalls": 4,
+        "foliageMaxTriangles": 16000
+      },
+      "middayOk": true,
+      "duskOk": true,
+      "sameAtDusk": true,
+      "violations": []
+    },
+    {
+      "id": "desert-dunes",
+      "biome": "desert",
+      "weather": "clear",
+      "foliage": {
+        "instances": 329,
+        "triangles": 6440,
+        "drawCalls": 2,
+        "species": 2,
+        "budgetOk": true
+      },
+      "terrain": {
+        "vertices": 2145,
+        "triangles": 3976,
+        "drawCalls": 1,
+        "corridorWidth": 88
+      },
+      "combined": {
+        "triangles": 10416,
+        "drawCalls": 3
+      },
+      "budgets": {
+        "maxTriangles": 16000,
+        "maxDrawCalls": 4,
+        "foliageMaxTriangles": 16000
+      },
+      "middayOk": true,
+      "duskOk": true,
+      "sameAtDusk": true,
+      "violations": []
+    },
+    {
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "weather": "clear",
+      "foliage": {
+        "instances": 252,
+        "triangles": 5860,
+        "drawCalls": 2,
+        "species": 2,
+        "budgetOk": true
+      },
+      "terrain": {
+        "vertices": 3060,
+        "triangles": 5684,
+        "drawCalls": 1,
+        "corridorWidth": 76
+      },
+      "combined": {
+        "triangles": 11544,
+        "drawCalls": 3
+      },
+      "budgets": {
+        "maxTriangles": 16000,
+        "maxDrawCalls": 4,
+        "foliageMaxTriangles": 16000
+      },
+      "middayOk": true,
+      "duskOk": true,
+      "sameAtDusk": true,
+      "violations": []
+    },
+    {
+      "id": "valley-rally",
+      "biome": "valley",
+      "weather": "clear",
+      "foliage": {
+        "instances": 525,
+        "triangles": 6504,
+        "drawCalls": 2,
+        "species": 2,
+        "budgetOk": true
+      },
+      "terrain": {
+        "vertices": 1905,
+        "triangles": 3528,
+        "drawCalls": 1,
+        "corridorWidth": 72
+      },
+      "combined": {
+        "triangles": 10032,
+        "drawCalls": 3
+      },
+      "budgets": {
+        "maxTriangles": 16000,
+        "maxDrawCalls": 4,
+        "foliageMaxTriangles": 16000
+      },
+      "middayOk": true,
+      "duskOk": true,
+      "sameAtDusk": true,
+      "violations": []
+    }
+  ],
+  "sky": {
+    "midday": {
+      "timeOfDay": "midday",
+      "dayFraction": 0.5,
+      "background": 9422079,
+      "sunColor": 16773328,
+      "sunIntensity": 2,
+      "sunDirection": [
+        60,
+        90,
+        40
+      ],
+      "ambientSky": 10339583,
+      "ambientGround": 3813670,
+      "ambientIntensity": 0.85,
+      "fogColor": 724499,
+      "fogNear": 90,
+      "fogFar": 360,
+      "weather": "clear",
+      "gripMultiplier": 1
+    },
+    "dusk": {
+      "timeOfDay": "dusk",
+      "dayFraction": 0.85,
+      "background": 7031406,
+      "sunColor": 16751964,
+      "sunIntensity": 1.35,
+      "sunDirection": [
+        -70,
+        26,
+        55
+      ],
+      "ambientSky": 11565702,
+      "ambientGround": 3023926,
+      "ambientIntensity": 0.5,
+      "fogColor": 724499,
+      "fogNear": 90,
+      "fogFar": 360,
+      "weather": "clear",
+      "gripMultiplier": 1
+    },
+    "rain": {
+      "timeOfDay": "midday",
+      "dayFraction": 0.5,
+      "background": 7115711,
+      "sunColor": 16773328,
+      "sunIntensity": 1.1,
+      "sunDirection": [
+        60,
+        90,
+        40
+      ],
+      "ambientSky": 9154274,
+      "ambientGround": 3813670,
+      "ambientIntensity": 0.765,
+      "fogColor": 2764856,
+      "fogNear": 40,
+      "fogFar": 180,
+      "weather": "rain",
+      "gripMultiplier": 0.65
+    },
+    "fog": {
+      "timeOfDay": "midday",
+      "dayFraction": 0.5,
+      "background": 9940682,
+      "sunColor": 16773328,
+      "sunIntensity": 1,
+      "sunDirection": [
+        60,
+        90,
+        40
+      ],
+      "ambientSky": 10271463,
+      "ambientGround": 3813670,
+      "ambientIntensity": 0.935,
+      "fogColor": 10134701,
+      "fogNear": 18,
+      "fogFar": 110,
+      "weather": "fog",
+      "gripMultiplier": 0.8
+    }
+  }
+}
+worst combined: alpine-forest 15642/16000 triangles, 4/4 draw calls
+RESULT: all 6 stages within the nature budget (midday and dusk agree)

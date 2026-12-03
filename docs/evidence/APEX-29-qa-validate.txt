@@ -1,0 +1,7 @@
+PASS  rejects unknown weather presets (names field)
+PASS  rejects foliage.density>2 (names field)
+PASS  rejects negative foliage.seed
+PASS  defaults foliage {seed,density} and weather clear :: {"seed":55651782,"density":1}/clear
+PASS  no missing-property (foliage/weather always present)
+
+ALL VALIDATOR CHECKS PASS

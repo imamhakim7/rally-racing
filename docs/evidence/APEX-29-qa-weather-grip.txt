@@ -1,0 +1,8 @@
+stage=alpine-forest biome=forest weather=clear
+pure applyWeatherToGrip(authored, clear) = 1
+pure applyWeatherToGrip(authored, rain)  = 0.65
+physicsSurfaceAt(t, 'clear')       grip = 0.72 Gravel (gravel)
+physicsSurfaceAt(t, 'rain')        grip = 0.46799999999999997 Gravel (gravel)
+
+RESULT: gameplay grip drops in rain? YES
+weatherGripMultiplier('rain') = 0.65 (applied by the resolver)

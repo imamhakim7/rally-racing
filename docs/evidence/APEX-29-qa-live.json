@@ -1,0 +1,138 @@
+{
+  "midday": {
+    "weather": "clear",
+    "sky": {
+      "timeOfDay": "midday",
+      "dayFraction": 0.5,
+      "background": 9422079,
+      "sunColor": 16773328,
+      "sunIntensity": 2,
+      "sunDirection": [
+        60,
+        90,
+        40
+      ],
+      "ambientSky": 10339583,
+      "ambientGround": 3813670,
+      "ambientIntensity": 0.85,
+      "fogColor": 724499,
+      "fogNear": 90,
+      "fogFar": 360,
+      "weather": "clear",
+      "gripMultiplier": 1
+    },
+    "fog": {
+      "near": 90,
+      "far": 360
+    }
+  },
+  "dusk": {
+    "weather": "clear",
+    "sky": {
+      "timeOfDay": "dusk",
+      "dayFraction": 0.85,
+      "background": 7031406,
+      "sunColor": 16751964,
+      "sunIntensity": 1.35,
+      "sunDirection": [
+        -70,
+        26,
+        55
+      ],
+      "ambientSky": 11565702,
+      "ambientGround": 3023926,
+      "ambientIntensity": 0.5,
+      "fogColor": 724499,
+      "fogNear": 90,
+      "fogFar": 360,
+      "weather": "clear",
+      "gripMultiplier": 1
+    },
+    "fog": {
+      "near": 90,
+      "far": 360
+    }
+  },
+  "rain": {
+    "weather": "rain",
+    "sky": {
+      "timeOfDay": "dusk",
+      "dayFraction": 0.85,
+      "background": 5390168,
+      "sunColor": 16751964,
+      "sunIntensity": 0.7425000000000002,
+      "sunDirection": [
+        -70,
+        26,
+        55
+      ],
+      "ambientSky": 10251640,
+      "ambientGround": 3023926,
+      "ambientIntensity": 0.45,
+      "fogColor": 2764856,
+      "fogNear": 40,
+      "fogFar": 180,
+      "weather": "rain",
+      "gripMultiplier": 0.65
+    },
+    "fog": {
+      "near": 40,
+      "far": 180
+    }
+  },
+  "fog": {
+    "weather": "fog",
+    "sky": {
+      "timeOfDay": "dusk",
+      "dayFraction": 0.85,
+      "background": 9343133,
+      "sunColor": 16751964,
+      "sunIntensity": 0.675,
+      "sunDirection": [
+        -70,
+        26,
+        55
+      ],
+      "ambientSky": 11111317,
+      "ambientGround": 3023926,
+      "ambientIntensity": 0.55,
+      "fogColor": 10134701,
+      "fogNear": 18,
+      "fogFar": 110,
+      "weather": "fog",
+      "gripMultiplier": 0.8
+    },
+    "fog": {
+      "near": 18,
+      "far": 110
+    }
+  },
+  "booted": {
+    "weather": "rain",
+    "sky": {
+      "timeOfDay": "dusk",
+      "dayFraction": 0.85,
+      "background": 5390168,
+      "sunColor": 16751964,
+      "sunIntensity": 0.7425000000000002,
+      "sunDirection": [
+        -70,
+        26,
+        55
+      ],
+      "ambientSky": 10251640,
+      "ambientGround": 3023926,
+      "ambientIntensity": 0.45,
+      "fogColor": 2764856,
+      "fogNear": 40,
+      "fogFar": 180,
+      "weather": "rain",
+      "gripMultiplier": 0.65
+    },
+    "fog": {
+      "near": 40,
+      "far": 180
+    }
+  },
+  "errors": []
+}
