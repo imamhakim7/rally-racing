@@ -77,7 +77,9 @@ function terrainLighting(timeOfDay: TimeOfDay): TerrainLighting
 interface FoliageDef { seed: number; density: number }
 interface FoliageBuild { group: THREE.Group; stats: FoliageStats }
 function buildFoliage(circuit, spline, terrain): FoliageBuild
-function checkFoliageBudget(circuit, spline, timeOfDay?): FoliageBudgetReport
+function foliageStats(circuit, spline): FoliageStats            // pure, no GPU
+function checkFoliageBudget(stats: FoliageStats): boolean
+function checkNatureBudget(circuit, spline, timeOfDay?): NatureBudgetReport  // foliage + terrain
 
 type WeatherPreset = "clear" | "rain" | "fog" | "dusk"
 function weatherGripMultiplier(preset: WeatherPreset): number  // clear = 1, rain < 1
@@ -111,7 +113,7 @@ function skyState(timeOfDay: TimeOfDay | number, weather: WeatherPreset): SkySta
    velocity zeroed and speed penalised. `apply` never throws on a finite state.
 6. **Lifecycle.** Terrain geometry/materials are disposed exactly once by
    `disposeStageWorld`, like every other mesh in the world.
-7. **Foliage is instanced and baked.** `BIOME_FOLIAGE` + `FOLIAGE_GEOMETRY` are
+7. **Foliage is instanced and baked.** `FOLIAGE_STYLE` + `FOLIAGE_GEOMETRY` are
    lookup tables (never `switch` on `biome`); a stage's vegetation is a handful of
    `InstancedMesh` batches, so draw calls scale with *species*, not tree count.
    Scatter is a pure function of `(foliage.seed, spline, terrain)` and each
