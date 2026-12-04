@@ -28,8 +28,11 @@ describe("src/main.ts boot wiring", () => {
     expect(main).toMatch(/session\.startWith\(/);
   });
 
-  it("keeps the HUD telemetry/minimap loop and the race boot (#8)", () => {
-    expect(main).toMatch(/createTelemetryHarness\(/);
+  it("keeps the HUD telemetry/minimap loop and the race boot (#8, #APEX-47)", () => {
+    // #APEX-47: the HUD/minimap/pace/audio read the ONE in-world car through the
+    // telemetry port; the standalone keyboard harness is gone from the play path.
+    expect(main).toMatch(/createVehicleTelemetryFeed\(/);
+    expect(main).not.toMatch(/createTelemetryHarness\(/);
     expect(main).toMatch(/bootRace\(\s*\{/);
     expect(main).toMatch(/setMinimap\(/);
   });
@@ -99,6 +102,21 @@ describe("src/main.ts boot wiring", () => {
     expect(main).toMatch(/createInputManager\(/);
     expect(main).toMatch(/createStageScene\([\s\S]*?player:\s*\(context\)\s*=>\s*createPlayerCar\(/);
     expect(main).toMatch(/get player\(\)\s*\{/);
+  });
+
+  it("makes the in-world player car the single telemetry source (#APEX-47)", () => {
+    // The feed projects the CURRENT player car (pulled lazily, so a stage swap
+    // rebuild follows) and every consumer reads it: HUD speed, minimap progress,
+    // pace-note position and the audio surface/slip/listener.
+    expect(main).toMatch(
+      /createVehicleTelemetryFeed\([\s\S]*?\(\)\s*=>\s*\(stageScene\?\.player as PlayerCar \| null\) \?\? null/,
+    );
+    expect(main).toMatch(/telemetry\.surface\?\.\(\)\.id/);
+    expect(main).toMatch(/telemetry\.slip\?\.\(\)/);
+    expect(main).toMatch(/nearestDistanceOnSpline\(paceSpline, position\.x, position\.z\)/);
+    expect(main).toMatch(/listenerFromCar\(carPosition\)/);
+    // No second, invisible vehicle: the old harness factory must not reappear.
+    expect(main).not.toMatch(/createTelemetryHarness|TelemetryHarnessOptions/);
   });
 
   it("never ships conflict markers", () => {

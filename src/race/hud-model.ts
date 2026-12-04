@@ -11,10 +11,16 @@ import { formatDelta, formatSpeed, formatTime, splitDelta } from "./results";
 import type { PaceNoteView } from "./pace-notes";
 import type { RacePhase } from "./types";
 
-/** Per-frame telemetry the HUD needs from the vehicle (or a harness). */
+/** Per-frame telemetry the HUD needs from the single in-world vehicle. */
 export interface HudTelemetry {
   /** Ground speed in km/h. */
   speedKmh: number;
+  /**
+   * Arc-length fraction of the car along the stage centreline, `0..1` (#APEX-47).
+   * When present it places the minimap dot so the marker tracks the rendered car;
+   * absent, the dot falls back to the controller's gate-derived progress.
+   */
+  progressRatio?: number;
 }
 
 /** Which way a split delta leans, for colour + glyph (never colour alone). */
@@ -99,7 +105,11 @@ export function buildHudState(
   const totalSeconds = controller.elapsed + controller.penaltySeconds;
   const timeText = formatTime(totalSeconds);
   const nextText = controller.nextCheckpoint?.name ?? "to finish";
-  const dot = minimapDot(minimap, controller.progressRatio);
+  // #APEX-47: the in-world car's own arc-length fraction drives the minimap dot,
+  // so the marker tracks what the player sees; the controller's gate-derived
+  // ratio remains the fallback for callers without live car progress.
+  const progressRatio = telemetry?.progressRatio ?? controller.progressRatio;
+  const dot = minimapDot(minimap, progressRatio);
 
   const lastSplit = controller.lastSplit;
   const delta = lastSplit ? splitDelta(lastSplit, controller.stage?.referenceSplits) : null;

@@ -31,7 +31,12 @@ export {
   type Voice,
   type VoiceOptions,
 } from "./voice";
-export { createTelemetryHarness, type TelemetryFeed, type TelemetryHarnessOptions } from "./telemetry";
+export {
+  createVehicleTelemetryFeed,
+  slip01FromTelemetry,
+  type TelemetryFeed,
+  type VehicleTelemetrySource,
+} from "./telemetry";
 export { createDemoStage, defineStage } from "./stage";
 export {
   formatDelta,
@@ -118,7 +123,9 @@ export function bootRace(options: RaceBootOptions = {}): RaceBoot {
     session,
     hud,
     update: (dt) => {
-      options.telemetry?.update(dt);
+      // #APEX-47: the feed is a read-only projection of the in-world car; the
+      // engine's fixed step already drives the vehicle, so the race only advances
+      // its own clock here.
       session.update(dt);
       hud.render(session.controller);
     },

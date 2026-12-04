@@ -165,6 +165,34 @@ describe("minimapDot", () => {
   });
 });
 
+describe("minimap dot follows the in-world car (#APEX-47, AC2)", () => {
+  const path = [
+    { x: 0, y: 0 },
+    { x: 1, y: 1 },
+  ];
+
+  it("places the dot from the car's arc-length progress, not only the gate fraction", () => {
+    const controller = racing();
+    advance(controller, 1);
+    controller.crossGate("cp-1");
+    const gateState = buildHudState(controller, { speedKmh: 0 }, path);
+    // The gate-derived ratio is somewhere mid-route; the live car is at the line.
+    expect(gateState.progress).not.toEqual({ x: 1, y: 1 });
+
+    const carState = buildHudState(controller, { speedKmh: 0, progressRatio: 1 }, path);
+    expect(carState.progress).toEqual({ x: 1, y: 1 });
+  });
+
+  it("falls back to the controller ratio when the car reports no progress", () => {
+    const controller = racing();
+    advance(controller, 1);
+    controller.crossGate("cp-1");
+    expect(buildHudState(controller, { speedKmh: 0 }, path).progress).toEqual(
+      buildHudState(controller, { speedKmh: 0, progressRatio: undefined }, path).progress,
+    );
+  });
+});
+
 describe("screen-reader key cadence (AC5)", () => {
   it("keeps the key stable within a coarse bucket and changes on a split", () => {
     const controller = racing();
