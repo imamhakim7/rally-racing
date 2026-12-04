@@ -15,6 +15,7 @@ bun run verify:headers   # required gate: asserts the cache contract on dist/
 bun run perf:smoke       # required gate: deterministic simulation frame budget (#APEX-16)
 bun run frame:check      # required gate: in-game frame-budget policy + adaptive quality (#APEX-13)
 bun run test:e2e         # required gate: core journey in Chromium; needs `bun run build` first
+bun run test:player-car  # required gate: default route exposes a drivable car (#APEX-49); needs `bun run build` first
 bun run frame:e2e        # required gate: overlay + adaptive step-down on the built bundle (#APEX-13)
 bun run serve:dist       # preview the built bundle locally with the cache policy applied
 ```
@@ -33,7 +34,7 @@ publish preserves `pr-preview/`, and closing a PR removes only its own directory
 | --- | --- | --- |
 | `assets-budget.yml` | every push + PR | `typecheck`, unit tests, asset budget (`assets:check`), `build`, and the **cache contract** (`verify:headers`) |
 | `smoke.yml` | every push + PR | Playwright boot/WebGL smoke (Chromium/Firefox/WebKit) + entry-point wiring (#APEX-14, #APEX-26) |
-| `e2e.yml` | every push + PR | core player journey (`test:e2e`) + deterministic frame-budget performance smoke (`perf:smoke`) (#APEX-16) + in-game frame-budget policy/overlay (`frame:check`, `frame:e2e`) (#APEX-13) |
+| `e2e.yml` | every push + PR | core player journey (`test:e2e`) + drivable-car gate (`test:player-car`) (#APEX-16, #APEX-49) + deterministic frame-budget performance smoke (`perf:smoke`) (#APEX-16) + in-game frame-budget policy/overlay (`frame:check`, `frame:e2e`) (#APEX-13) |
 | `preview.yml` | PR opened/synced/reopened/closed | per-PR preview build + URL comment, removed when the PR closes |
 | `pages.yml` | push to `main` / manual | production build → `gh-pages` root (the Pages source) |
 
@@ -133,6 +134,32 @@ The journey runs on Chromium/software WebGL only; the cross-engine compatibility
 matrix stays with `smoke.yml` (#APEX-14/#APEX-26). The 60 fps *product* target is
 measured on real hardware; the CI gate covers the deterministic simulation budget.
 
+### Drivable-car gate (#APEX-49)
+
+The core journey crosses gates with the interim keyboard harness, so it can stay
+green while the default route boots **no car at all** — which is exactly what
+reached production when several integration tickets were cancelled (#APEX-1/
+#APEX-20/#APEX-22/#APEX-23/#APEX-25). `e2e/player-car-gate.mjs` (`bun run
+test:player-car`, the `player-car` job in `e2e.yml`) closes that hole on the built
+bundle:
+
+- `window.apexStage.player` exists, its `mesh` is in the stage scene, and the car
+  is on the road;
+- holding `W` moves the car's world position ≥ 3 m through the shipped fixed
+  `Vehicle` step;
+- the car is driven across at least one in-world gate (`player.progress` past the
+  gate's `t`, still inside the corridor).
+
+```bash
+bun run build && bun run test:player-car            # -> docs/evidence/APEX-49-gate.json
+bun run build && bun run test:player-car -- --stub-car  # negative control: must FAIL -> APEX-49-gate-stub.json
+```
+
+The `--stub-car` run replaces the player handles with `null` and must exit
+non-zero — the recorded proof that the gate fails when the car boot is dropped.
+The job is required, so branch-protection must list `player-car` beside `journey`
+(GitHub → Settings → Branches); that list is a repository setting, not a file.
+
 ### In-game frame budget and adaptive quality (#APEX-13)
 
 The shipped game reports the same `FrameStats` the CI gate asserts and spends the
@@ -230,6 +257,7 @@ CDN that honours the contract.
 - [ ] Required checks green on the PR (assets-budget, smoke, e2e, preview).
 - [ ] `bun run verify:headers` green; `docs/evidence/APEX-15-cache-headers.txt` attached.
 - [ ] `bun run test:e2e` green; `docs/evidence/APEX-16-{e2e.json,results.png,trace.zip}` attached.
+- [ ] `bun run test:player-car` green; `docs/evidence/APEX-49-gate.json` attached (and the `--stub-car` control fails).
 - [ ] `bun run perf:smoke` green; `docs/evidence/APEX-16-perf-smoke.{json,txt}` attached.
 - [ ] `bun run frame:check` and `bun run frame:e2e` green; `docs/evidence/APEX-13-frame-budget.json` attached.
 - [ ] Preview URL booted and looks correct.

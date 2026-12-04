@@ -1,0 +1,76 @@
+{
+  "ok": true,
+  "mode": "good",
+  "generatedAt": "2026-12-04T09:00:21.388Z",
+  "origin": "http://127.0.0.1:45859",
+  "checks": {
+    "exposed": true,
+    "throttle": true,
+    "gateCrossed": true,
+    "noErrors": true
+  },
+  "observations": {
+    "initial": {
+      "player": true,
+      "stage": "alpine-forest",
+      "carInScene": true,
+      "meshChildren": 6,
+      "x": 0,
+      "z": 0,
+      "yaw": 0.5934119456780721,
+      "vLong": 0,
+      "progress": 0,
+      "lateral": 0,
+      "halfWidth": 8.5,
+      "gates": [
+        {
+          "id": "cp-crest",
+          "t": 0.2,
+          "kind": "checkpoint"
+        },
+        {
+          "id": "cp-hairpin",
+          "t": 0.45,
+          "kind": "checkpoint"
+        },
+        {
+          "id": "cp-ford",
+          "t": 0.7,
+          "kind": "checkpoint"
+        },
+        {
+          "id": "cp-runout",
+          "t": 0.9,
+          "kind": "checkpoint"
+        },
+        {
+          "id": "finish",
+          "t": 1,
+          "kind": "finish"
+        }
+      ]
+    },
+    "travelled": 3.5513162958128,
+    "throttled": {
+      "vLong": 6.893891101789576
+    },
+    "gate": {
+      "driven": true,
+      "crossed": {
+        "id": "cp-crest",
+        "t": 0.2,
+        "progress": 0.20168067226890757,
+        "step": 293
+      },
+      "onRoadAtCross": true,
+      "maxProgress": 0.20168067226890757,
+      "steps": 293,
+      "travelled": 91.71040635929204,
+      "firstGate": {
+        "id": "cp-crest",
+        "t": 0.2
+      }
+    }
+  },
+  "problems": []
+}
