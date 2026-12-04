@@ -13,7 +13,9 @@ bun run test             # required gate (Vitest, headless)
 bun run build            # prebuild runs gen:stages + gen:headers, then tsc + vite build
 bun run verify:headers   # required gate: asserts the cache contract on dist/
 bun run perf:smoke       # required gate: deterministic simulation frame budget (#APEX-16)
+bun run frame:check      # required gate: in-game frame-budget policy + adaptive quality (#APEX-13)
 bun run test:e2e         # required gate: core journey in Chromium; needs `bun run build` first
+bun run frame:e2e        # required gate: overlay + adaptive step-down on the built bundle (#APEX-13)
 bun run serve:dist       # preview the built bundle locally with the cache policy applied
 ```
 
@@ -31,7 +33,7 @@ publish preserves `pr-preview/`, and closing a PR removes only its own directory
 | --- | --- | --- |
 | `assets-budget.yml` | every push + PR | `typecheck`, unit tests, asset budget (`assets:check`), `build`, and the **cache contract** (`verify:headers`) |
 | `smoke.yml` | every push + PR | Playwright boot/WebGL smoke (Chromium/Firefox/WebKit) + entry-point wiring (#APEX-14, #APEX-26) |
-| `e2e.yml` | every push + PR | core player journey (`test:e2e`) + deterministic frame-budget performance smoke (`perf:smoke`) (#APEX-16) |
+| `e2e.yml` | every push + PR | core player journey (`test:e2e`) + deterministic frame-budget performance smoke (`perf:smoke`) (#APEX-16) + in-game frame-budget policy/overlay (`frame:check`, `frame:e2e`) (#APEX-13) |
 | `preview.yml` | PR opened/synced/reopened/closed | per-PR preview build + URL comment, removed when the PR closes |
 | `pages.yml` | push to `main` / manual | production build → `gh-pages` root (the Pages source) |
 
@@ -131,6 +133,23 @@ The journey runs on Chromium/software WebGL only; the cross-engine compatibility
 matrix stays with `smoke.yml` (#APEX-14/#APEX-26). The 60 fps *product* target is
 measured on real hardware; the CI gate covers the deterministic simulation budget.
 
+### In-game frame budget and adaptive quality (#APEX-13)
+
+The shipped game reports the same `FrameStats` the CI gate asserts and spends the
+budget when the hardware cannot hold it:
+
+- **Overlay** (`?perf=1` or `F3`, `src/ui/frameOverlay.ts`): p50/p95 frame time,
+  the effective 60 fps budget (target + 1 ms vsync tolerance), over-budget samples
+  and the active preset. Hidden by default.
+- **Governor** (`src/engine/frame-monitor.ts`): two consecutive over-budget
+  windows step `high → medium → low` and apply the renderer's mutable preset
+  fields (pixel-ratio cap + shadow mode). It never steps back up automatically;
+  stalls/invalid samples carry no evidence.
+- **Gates:** `frame:check` is the deterministic policy probe; `frame:e2e` boots
+  the bundle, proves the overlay reports real stats, and drives sustained
+  over-budget frames until the real renderer reaches `low`.
+  `docs/evidence/APEX-13-{frame-budget.json,overlay.png}` are artifacts.
+
 ## Pull-request previews
 
 `preview.yml` builds the PR head, runs the cheap gates, and publishes `dist/` to
@@ -211,6 +230,7 @@ CDN that honours the contract.
 - [ ] `bun run verify:headers` green; `docs/evidence/APEX-15-cache-headers.txt` attached.
 - [ ] `bun run test:e2e` green; `docs/evidence/APEX-16-{e2e.json,results.png,trace.zip}` attached.
 - [ ] `bun run perf:smoke` green; `docs/evidence/APEX-16-perf-smoke.{json,txt}` attached.
+- [ ] `bun run frame:check` and `bun run frame:e2e` green; `docs/evidence/APEX-13-frame-budget.json` attached.
 - [ ] Preview URL booted and looks correct.
 - [ ] `pages.yml` green after merge; production URL serves the new bundle.
 - [ ] Evidence attached to the ticket; board moved with a note.

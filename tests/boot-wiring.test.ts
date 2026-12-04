@@ -75,6 +75,19 @@ describe("src/main.ts boot wiring", () => {
     expect(main).not.toMatch(/speedKmh\s*\/\s*200/);
   });
 
+  it("keeps the adaptive frame-budget instrument wired (#APEX-13)", () => {
+    expect(main).toMatch(/FRAME_BUDGET_MS/);
+    expect(main).toMatch(/new FrameMonitor\(/);
+    expect(main).toMatch(/mountFrameOverlay\(/);
+    expect(main).toMatch(/frameMonitor\.push\(/);
+    expect(main).toMatch(/renderer\.setQuality\?\.\(/);
+    expect(main).toMatch(/apexFrameBudget\s*=/);
+    expect(main).toMatch(/data-quality/);
+    // The overlay must not be gated behind the race scene: sampling happens on
+    // every rendered frame, including stage select.
+    expect(main).toMatch(/sampleFrame\(\);/);
+  });
+
   it("never ships conflict markers", () => {
     expect(main).not.toMatch(/^(<<<<<<<|=======|>>>>>>>)/m);
   });

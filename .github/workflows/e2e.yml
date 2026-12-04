@@ -8,7 +8,8 @@
 #     keyboard input, recording a Playwright trace + the results screenshot.
 #   - perf (scripts/perf-smoke.ts): times every fixed simulation step of the
 #     seeded #APEX-9 harness on every stage and fails when the p95 step cost
-#     exceeds the frame budget.
+#     exceeds the frame budget. The same job runs the #APEX-13 frame-budget
+#     policy probe (in-game instrumentation + adaptive quality).
 #
 # Both are required on push/PR and upload their evidence as artifacts, so a red
 # journey or a blown budget blocks the merge. The journey runs on Chromium only:
@@ -52,6 +53,9 @@ jobs:
       - name: Core journey (boot → select → race → finish → results → retry)
         run: xvfb-run -a bun run test:e2e
 
+      - name: Frame-budget overlay + adaptive quality (#APEX-13)
+        run: xvfb-run -a bun run frame:e2e
+
       - name: Upload journey evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -62,6 +66,8 @@ jobs:
             docs/evidence/APEX-16-results.png
             docs/evidence/APEX-16-stage-select.png
             docs/evidence/APEX-16-trace.zip
+            docs/evidence/APEX-13-frame-budget.json
+            docs/evidence/APEX-13-overlay.png
 
   perf:
     runs-on: ubuntu-latest
@@ -77,6 +83,9 @@ jobs:
 
       - name: Performance smoke (deterministic simulation frame budget)
         run: bun run perf:smoke
+
+      - name: Frame-budget policy (#APEX-13 instrumentation + adaptive quality)
+        run: bun run frame:check
 
       - name: Upload performance-smoke report
         if: always()
