@@ -28,9 +28,12 @@ built on the `FrameStats` the CI gate already uses:
 
 1. **Instrumentation.** A hidden-by-default overlay reports the same timing the
    CI smoke asserts — p50/p95 frame time, the effective budget, over-budget and
-   spike counts, the 2x-budget tail ratio — plus the draw calls and geometry/texture
-   counts the epic's acceptance criteria name. `?perf=1` (or `?debug=1`) shows it
-   at boot; `F3` toggles it; the handle is exposed for tooling/evidence.
+   spike counts, the 2x-budget tail ratio — plus the draw calls, **triangles** and
+   geometry/texture counts the epic's acceptance criteria name (`triangles` is read
+   from `renderer.info.render.triangles`, so the "triangles under budget" criterion
+   has a live observable as well as the static stage budget). `?perf=1` (or
+   `?debug=1`) shows it at boot; `F3` toggles it; the handle is exposed for
+   tooling/evidence.
 2. **Adaptive quality (the optimisation).** When the measured p95 exceeds the
    60 fps budget for **two consecutive 2-second windows**, the renderer steps
    down exactly one preset (`high → medium → low`) and applies the runtime-mutable
@@ -169,11 +172,12 @@ export function mountFrameOverlay(host: HTMLElement, doc: Document): FrameOverla
 
 1. **AC1 — instrumentation.** With `?perf=1` (or `F3`) the game shows an overlay
    containing the 60 fps budget, p50/p95 frame time, the over-budget and spike
-   counts, the spike ratio, the active preset, and the draw calls + geometry/texture
-   counts of the frame it summarises (#APEX-43), after a window closes. It is
-   hidden by default, has no per-frame DOM churn (text changes only when the
-   formatted value changes), and is exposed as `window.apexFrameBudget` for
-   tooling/evidence.
+   counts, the spike ratio, the active preset, and the draw calls, triangles and
+   geometry/texture counts of the frame it summarises (#APEX-43, #APEX-13 AC
+   "draw calls and triangles under budget"). It is hidden by default, has no
+   per-frame DOM churn (text changes only when the formatted value changes), and is
+   exposed as `window.apexFrameBudget` for tooling/evidence. It paints once per
+   closed window.
 2. **AC2 — one statistics pipeline.** The monitor calls `summarizeFrames`; neither
    the monitor, the overlay nor `main.ts` computes a percentile or `ok` itself.
    A test fails if a second percentile implementation appears.

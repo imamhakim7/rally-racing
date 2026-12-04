@@ -38,13 +38,15 @@ describe("formatFrameBudget", () => {
     expect(text).toContain("within · high");
   });
 
-  it("reports draw calls and memory, the counters the epic names (#APEX-43)", () => {
+  it("reports draw calls, triangles and memory, the counters the epic names (#APEX-13/#APEX-43)", () => {
     const text = formatFrameBudget(stats([10, 10, 10, 10]), "high", {
       drawCalls: 42,
+      triangles: 2048,
       geometries: 7,
       textures: 3,
     });
     expect(text).toContain("calls 42");
+    expect(text).toContain("tris 2048");
     expect(text).toContain("geo 7");
     expect(text).toContain("tex 3");
   });
@@ -78,13 +80,15 @@ describe("frameBudgetAttributes", () => {
     expect(attrs["data-spike-budget"]).toBe("over");
   });
 
-  it("projects the renderer counters (#APEX-43)", () => {
+  it("projects the renderer counters (#APEX-43/#APEX-13)", () => {
     const attrs = frameBudgetAttributes(stats([8, 8, 8, 8]), "high", {
       drawCalls: 120,
+      triangles: 36000,
       geometries: 34,
       textures: 12,
     });
     expect(attrs["data-draw-calls"]).toBe("120");
+    expect(attrs["data-triangles"]).toBe("36000");
     expect(attrs["data-memory-geometries"]).toBe("34");
     expect(attrs["data-memory-textures"]).toBe("12");
   });
@@ -107,14 +111,17 @@ describe("updateFrameBudgetElement", () => {
     const element = stubElement();
     updateFrameBudgetElement(element, stats([10, 10, 10, 10]), "high", {
       drawCalls: 9,
+      triangles: 512,
       geometries: 2,
       textures: 1,
     });
     expect(element.textContent).toContain("within · high");
     expect(element.textContent).toContain("calls 9");
+    expect(element.textContent).toContain("tris 512");
     expect(element.attrs.get("data-preset")).toBe("high");
     expect(element.attrs.get("data-p95-ms")).toBe("10.00");
     expect(element.attrs.get("data-draw-calls")).toBe("9");
+    expect(element.attrs.get("data-triangles")).toBe("512");
   });
 
   it("does not rewrite identical text (no per-frame DOM churn)", () => {
@@ -180,6 +187,7 @@ describe("mountFrameOverlay", () => {
 
     handle.update(stats([10, 10, 10, 10]), "high", {
       drawCalls: 5,
+      triangles: 300,
       geometries: 3,
       textures: 2,
     });
@@ -187,8 +195,10 @@ describe("mountFrameOverlay", () => {
     const text = root.children[1];
     expect(text?.textContent).toContain("within · high");
     expect(text?.textContent).toContain("calls 5");
+    expect(text?.textContent).toContain("tris 300");
     expect(root.attrs.get("data-preset")).toBe("high");
     expect(root.attrs.get("data-draw-calls")).toBe("5");
+    expect(root.attrs.get("data-triangles")).toBe("300");
   });
 
   it("toggles visibility without touching the text", () => {
