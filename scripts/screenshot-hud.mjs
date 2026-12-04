@@ -117,6 +117,24 @@ async function startRaceFromMenu(page) {
   await page.getByRole("button", { name: "Race" }).click();
 }
 
+/**
+ * #APEX-46: drive the player car through gate `index` (0-based) in the live stage
+ * so the in-world detector records a split — the HUD keyboard harness is gone.
+ */
+async function driveThroughGate(page, index = 0) {
+  const gate = await page.evaluate((i) => {
+    const g = window.apexStage?.scene?.world?.gates?.[i];
+    return g ? { x: g.position.x, z: g.position.z, heading: g.heading } : null;
+  }, index);
+  if (!gate) return;
+  const nx = Math.sin(gate.heading);
+  const nz = Math.cos(gate.heading);
+  await page.evaluate(([g, sx, sz]) => window.apexStage?.placeCar?.(g.x - sx * 3, g.z - sz * 3), [gate, nx, nz]);
+  await page.waitForTimeout(120);
+  await page.evaluate(([g, sx, sz]) => window.apexStage?.placeCar?.(g.x + sx * 3, g.z + sz * 3), [gate, nx, nz]);
+  await page.waitForTimeout(180);
+}
+
 try {
   await mkdir(outDir, { recursive: true });
   const browser = await chromium.launch({
@@ -151,8 +169,7 @@ try {
     const srBefore = await page.evaluate(
       () => document.querySelector(".apex-sr")?.textContent ?? "",
     );
-    await page.keyboard.press("1");
-    await page.waitForTimeout(150);
+    await driveThroughGate(page, 0);
     const ahead = await measure(page);
     await page.screenshot({ path: join(outDir, `APEX-10-hud-${vp.name}.png`) });
     await page.keyboard.up("KeyW");
@@ -181,8 +198,7 @@ try {
     await startRaceFromMenu(page);
     await waitForPhase(page, "racing", 8000);
     await page.waitForTimeout(12500); // cp-1 reference is 12s -> behind
-    await page.keyboard.press("1");
-    await page.waitForTimeout(150);
+    await driveThroughGate(page, 0);
     const behind = await measure(page);
 
     const legible = (ahead.timeFont ?? 0) >= 10 && (ahead.speedFont ?? 0) >= 10;

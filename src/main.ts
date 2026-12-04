@@ -17,6 +17,7 @@ import {
   createStageScene,
   isWeatherPreset,
   sampleSpline,
+  toRaceGates,
   toStageDefinition,
   type StageSceneHandle,
   type TimeOfDaySpec,
@@ -93,11 +94,12 @@ import { mountFrameOverlay, type FrameCounters, type FrameOverlayHandle } from "
  * timing stay frame-rate independent and in lockstep.
  *
  * Integration note: the vehicle (#APEX-2, `src/physics`) consumes the resolved
- * `StageWorld` (surface zones, gate transforms, spline); in-world gate detection
- * for the race loop is left to a later integration ticket, so the race HUD hosts
- * a keyboard harness for crossings (see `docs/openspecs/APEX-3.md` non-goals).
- * The `?race=` scene is the watchable CPU race from #APEX-7 (evidence/playtest),
- * built on the same `CpuDriver` + `Vehicle` logic as the headless simulator.
+ * `StageWorld` (surface zones, gate transforms, spline). In-world gate detection
+ * (#APEX-46) reads the car's position against those gate transforms and feeds the
+ * race loop, so the timer and splits follow driving — the HUD keyboard harness is
+ * gone. The `?race=` scene is the watchable CPU race from #APEX-7
+ * (evidence/playtest), built on the same `CpuDriver` + `Vehicle` logic as the
+ * headless simulator.
  */
 const canvasElement = document.getElementById("app");
 if (!(canvasElement instanceof HTMLCanvasElement)) {
@@ -275,26 +277,47 @@ function bootGame(assessment: SupportAssessment): void {
     toStageDefinition(library.load(id), catalog.find((entry) => entry.id === id)?.lengthM);
 
   // Stage race loop: countdown -> ordered checkpoints -> finish -> results. Gate
-  // crossings are injected via the HUD's keyboard harness until in-world gate
-  // detection lands (#APEX-46); the race clock rides the engine's fixed step.
-  // #APEX-47: speed, position, slip and surface all come from the ONE in-world
-  // player car (#APEX-45) through the telemetry port — the former standalone
-  // keyboard harness is gone, so the readouts cannot disagree with the car.
+  // crossings are detected from the player car's in-world position against the
+  // resolved stage gate transforms (#APEX-46), so the race is driven by driving.
+  // The in-world car (#APEX-45) is the ONE source of position and speed: both the
+  // detector (`carPosition`) and the HUD telemetry read it, so a split can only be
+  // earned by the car the player drives — never a second, hidden `Vehicle` that
+  // could drift out of sync. It starts on the stage start line, so the run is
+  // immediately playable.
+  const playerCar = (): PlayerCar | null => (stageScene?.player as PlayerCar | null) ?? null;
+  // #APEX-47: the HUD, minimap, pace notes and audio read the ONE in-world car
+  // through this read-only projection; the former standalone keyboard harness is
+  // gone from the play path, so the readouts cannot disagree with the car. The
+  // source is pulled per read, so a stage swap (a rebuilt car) is followed.
   const telemetry = createVehicleTelemetryFeed(
     () => (stageScene?.player as PlayerCar | null) ?? null,
   );
+  // #APEX-46 evidence/tooling hook: teleport the real player car to a pose (zero
+  // velocity). A gate still only counts when the car drives through the aperture.
+  const placeCar = (x: number, z: number, yaw = 0): void => {
+    playerCar()?.place(x, z, yaw);
+  };
+  const spawnAtStart = (scene: StageSceneHandle): void => {
+    (scene.player as PlayerCar | null)?.reset();
+  };
+  if (stageScene) spawnAtStart(stageScene);
   let race: ReturnType<typeof bootRace> | null = null;
   if (!aiRace) {
     race = bootRace({
       telemetry,
       stage: raceDefinitionFor(stageScene!.current.id),
       minimap: stageScene!.world.minimap,
+      // #APEX-46: the car drives the race; there is no keyboard harness.
+      gates: toRaceGates(stageScene!.world.gates),
+      carPosition: () => playerCar()?.position() ?? null,
       // #APEX-11 owns stage selection: hide the HUD's built-in select panel.
       stageSelect: false,
       onNextStage: () => {
         if (!stageScene || !race) return;
         const next = nextStageId(stageIds, stageScene.current.id);
         stageScene.load(next);
+        spawnAtStart(stageScene);
+        race.setGates(toRaceGates(stageScene.world.gates));
         race.session.startWith(raceDefinitionFor(next));
       },
     });
@@ -444,7 +467,8 @@ function bootGame(assessment: SupportAssessment): void {
     if (!voiceEnabled) voice.cancel();
   };
 
-  // Keep the minimap and pace notes in sync when the stage select swaps circuit.
+  // Keep the minimap, gate detector and car spawn in sync when stage select
+  // swaps circuit (#APEX-46: gate transforms belong to the new stage).
   let currentCircuitId = stageScene?.current.id ?? "";
   const syncMinimap = (): void => {
     if (!race || !stageScene) return;
@@ -453,6 +477,8 @@ function bootGame(assessment: SupportAssessment): void {
       paceSpline = splineFor(stageScene);
       paceTracker = new PaceNoteTracker(notesFor(stageScene));
       race.hud.setMinimap(stageScene.world.minimap);
+      race.setGates(toRaceGates(stageScene.world.gates));
+      spawnAtStart(stageScene);
     }
   };
 
@@ -636,6 +662,8 @@ function bootGame(assessment: SupportAssessment): void {
       onStageSelected: (id) => stageScene!.load(id),
       onRace: (id) => {
         stageScene!.load(id);
+        spawnAtStart(stageScene!);
+        race!.setGates(toRaceGates(stageScene!.world.gates));
         race!.session.startWith(raceDefinitionFor(id));
       },
       onSettingsChange: (next) => onSettingsChange(next),
@@ -686,6 +714,8 @@ function bootGame(assessment: SupportAssessment): void {
       startTutorial,
       get tutorial() { return tutorial; },
       audio: audioDebug,
+      /** #APEX-46: place the player car (x/z/yaw) — evidence + tooling hook. */
+      placeCar,
     };
   } else {
     window.apexRace = { library, scene: aiRace, app, audio: audioDebug };
@@ -776,6 +806,8 @@ declare global {
       tutorial?: TutorialModel | null;
       /** Dynamic car/environment audio mix (#APEX-17), exposed for tooling + evidence. */
       audio?: AudioDebugHandle;
+      /** #APEX-46: place the player car (world x/z, yaw) for tooling/evidence. */
+      placeCar?: (x: number, z: number, yaw?: number) => void;
     };
     /** Exposed when running the visible CPU race (`?race=<id>`). */
     apexRace?: { library: StageLibrary; scene: AiRaceScene; app: EngineApp; audio?: AudioDebugHandle } | null;

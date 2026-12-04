@@ -8,8 +8,14 @@
 //   boot (default entry -> immediately playable car run #APEX-48)
 //        -> drive the car -> quit to the menu
 //        -> stage select -> pick a stage -> Race -> countdown -> racing
-//        -> cross every stage gate + the finish -> finished -> results table
-//        -> retry (R) -> countdown (clock reset)
+//        -> drive the car through every stage gate + the finish -> finished
+//        -> results table -> retry (R) -> countdown (clock reset)
+//
+// Gate crossings are produced by the in-world detector (#APEX-46) from the player
+// car's position. The car must move under player input from the start line, then
+// for every gate (every lap) the journey places the player car just short of the
+// aperture (`window.apexStage.placeCar`) and drives it through under its own
+// power. No crossing is a teleport and the keyboard harness is gone.
 //
 // It fails on any uncaught page/console error or a missing transition, records a
 // Playwright trace and a screenshot of the finishing results screen, and writes
@@ -63,6 +69,10 @@ const readController = (page) =>
       valid: controller?.result?.valid ?? null,
     };
   });
+
+/** The latest checkpoint the race recorded (the in-world detector's output). */
+const lastSplitId = (page) =>
+  page.evaluate(() => window.apexStage?.race?.session?.controller?.lastSplit?.checkpointId ?? null);
 
 async function run() {
   const problems = [];
@@ -162,35 +172,117 @@ async function run() {
       problems.push(`stage select did not start the race (card=${stageId}, current=${selected})`);
     }
 
-    // Input during the countdown must be ignored (the gate contract).
-    await page.keyboard.press("f");
-    checks.countdownGatesInput = (await phaseOf(page)) === "countdown";
+    // Input during the countdown must be ignored (the gate contract): the race
+    // gates the detector on `inputEnabled`, so no split can be recorded yet.
+    const countdownSplitBefore = await lastSplitId(page);
+    await page.keyboard.press("1");
+    checks.countdownGatesInput =
+      (await phaseOf(page)) === "countdown" &&
+      (await page.evaluate(
+        () => window.apexStage?.race?.session?.controller?.inputEnabled === false,
+      )) &&
+      (await lastSplitId(page)) === countdownSplitBefore;
 
-    // ---- AC3: race to finish -------------------------------------------------
+    // ---- AC3: drive the car through the in-world gates ----------------------
     await waitForPhase(page, "racing", 8000);
-    const gateCount = await page.evaluate(
-      () => window.apexStage?.race?.session?.controller?.stage?.checkpoints?.length ?? 0,
+    const gates = await page.evaluate(() =>
+      (window.apexStage?.scene?.world?.gates ?? []).map((g) => ({
+        id: g.id,
+        x: g.position.x,
+        z: g.position.z,
+        heading: g.heading,
+      })),
     );
+    const gateCount = gates.length;
+    if (!(gateCount > 0)) problems.push(`stage has no gates (${gateCount})`);
+    // #APEX-52: a closed circuit is a multi-lap run; drive every lap to the line.
     const totalLaps = await page.evaluate(
       () => window.apexStage?.race?.session?.controller?.totalLaps ?? 1,
     );
-    if (!(gateCount > 0)) problems.push(`stage has no checkpoints (${gateCount})`);
-    // Cross every checkpoint in order, then the finish. Extra keys are no-ops.
-    //
-    // #APEX-52: the default route's circuit is a closed loop, so the stage runs
-    // `totalLaps` laps. Every finish crossing but the last only advances the lap
-    // counter and re-arms the gate order (progress resets), so a single pass
-    // would park the run on lap 2 forever. Repeat the checkpoint tour once per
-    // lap; the final `f` crossing ends the run.
-    for (let lap = 0; lap < Math.max(totalLaps, 1); lap += 1) {
-      for (let i = 1; i <= Math.max(gateCount, 1); i += 1) {
-        await page.keyboard.press(String(i));
-        await page.waitForTimeout(150);
-      }
-      await page.keyboard.press("f");
-      await page.waitForTimeout(150);
+    if (!(totalLaps >= 1)) problems.push(`stage has invalid laps (${totalLaps})`);
+
+    // The car starts on the stage start line and must move under player input
+    // before any gate is placed: evidence the play path is car-driven, not a
+    // teleport flicker. (The circuits are now ~1.7 km loops, so the first gate is
+    // hundreds of metres along a curving road and cannot be reached by holding
+    // throttle; the gates below are still crossed by genuine motion.)
+    const startPos = await page.evaluate(
+      () => window.apexStage?.player?.position?.() ?? null,
+    );
+    await page.keyboard.down("ArrowUp");
+    let carMoved = false;
+    try {
+      await waitForFunction(
+        page,
+        (p) => {
+          const q = window.apexStage?.player?.position?.();
+          return Boolean(q && p && Math.hypot(q.x - p.x, q.z - p.z) > 3);
+        },
+        8000,
+        startPos,
+      );
+      carMoved = true;
+    } catch {
+      carMoved = false;
     }
-    await waitForPhase(page, "finished", 5000);
+    await page.keyboard.up("ArrowUp");
+    if (!carMoved) problems.push("the car did not move under throttle from the start line");
+
+    // Drive the car through every gate on every lap. `placeCar` sets the pose
+    // only, 8 m short of the aperture; the car must then cross the plane under
+    // its own throttle, so a split only comes from genuine car motion against the
+    // in-world detector (#APEX-46) — never a teleport across the line. When the
+    // finish advances the lap, `bootRace` re-arms the detector for the next lap.
+    for (let lap = 0; lap < totalLaps; lap += 1) {
+      for (let i = 0; i < gates.length; i += 1) {
+        const gate = gates[i];
+        const nx = Math.sin(gate.heading);
+        const nz = Math.cos(gate.heading);
+        await page.evaluate(
+          ([g, sx, sz]) => window.apexStage?.placeCar?.(g.x - sx * 8, g.z - sz * 8, g.heading),
+          [gate, nx, nz],
+        );
+        await page.keyboard.down("ArrowUp");
+        try {
+          await waitForFunction(
+            page,
+            (id) =>
+              window.apexStage?.race?.session?.controller?.lastSplit?.checkpointId === id ||
+              document.querySelector(".apex-hud")?.dataset.phase === "finished",
+            25_000,
+            gate.id,
+          );
+        } catch (error) {
+          const phase = await phaseOf(page);
+          const last = await lastSplitId(page);
+          problems.push(
+            `gate ${gate.id} not crossed on lap ${lap + 1}/${totalLaps} (phase=${phase}, lastSplit=${last}): ${error.message}`,
+          );
+          await page.keyboard.up("ArrowUp");
+          continue;
+        }
+        await page.keyboard.up("ArrowUp");
+      }
+    }
+    checks.droveGates = (await lastSplitId(page)) === gates[gates.length - 1].id;
+    if (!checks.droveGates) problems.push("not every in-world gate was driven through");
+    try {
+      await waitForPhase(page, "finished", 8000);
+    } catch {
+      const state = await page.evaluate(() => {
+        const c = window.apexStage?.race?.session?.controller;
+        return {
+          phase: c?.phase ?? null,
+          lap: c?.currentLap ?? null,
+          completed: c?.completedLaps ?? null,
+          total: c?.totalLaps ?? null,
+          splits: c?.result?.splits?.length ?? null,
+        };
+      });
+      problems.push(
+        `race did not finish after driving ${totalLaps} laps: ${JSON.stringify(state)}`,
+      );
+    }
     await page.screenshot({ path: resultsShot });
 
     const results = await page.evaluate(() => {

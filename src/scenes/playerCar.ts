@@ -50,6 +50,13 @@ export interface PlayerCar extends StagePlayer {
   setInput(input: VehicleInput): void;
   /** Interpolated world position of the car (for tooling/HUD, #APEX-47). */
   position(): { x: number; z: number };
+  /** Current ground speed in km/h (for the race HUD telemetry, #APEX-46). */
+  speedKmh(): number;
+  /**
+   * Teleport the car to a world pose with zero velocity (#APEX-46 evidence/tooling
+   * hook). Used to set a starting pose; the car still crosses gates by driving.
+   */
+  place(x: number, z: number, yaw?: number): void;
   /** Return to the start pose (start line, zero velocity, camera attached). */
   reset(): void;
 }
@@ -134,14 +141,18 @@ export function createPlayerCar(
     applyCamera(pose);
   }
 
-  function reset(): void {
-    vehicle.reset({ x: startX, z: startZ, yaw: startYaw });
-    progress = 0;
-    currentSurface = physicsSurfaceAt(circuit, 0, weather());
+  function placeAt(x: number, z: number, yaw: number): void {
+    vehicle.reset({ x, z, yaw });
+    progress = world.containment.project(x, z).t;
+    currentSurface = physicsSurfaceAt(circuit, progress, weather());
     telemetry = vehicle.telemetry();
-    previous = { x: startX, y: roadY(0), z: startZ, yaw: startYaw };
+    previous = { x, y: roadY(progress), z, yaw };
     current = { ...previous };
     place(current);
+  }
+
+  function reset(): void {
+    placeAt(startX, startZ, startYaw);
   }
 
   reset();
@@ -163,6 +174,12 @@ export function createPlayerCar(
     },
     position() {
       return { x: current.x, z: current.z };
+    },
+    speedKmh() {
+      return telemetry.speedKmh;
+    },
+    place(x, z, yaw = 0) {
+      placeAt(x, z, yaw);
     },
     reset,
     update(dt) {

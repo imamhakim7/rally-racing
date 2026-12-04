@@ -1,9 +1,12 @@
 // Drives the built app in headless Chromium (SwiftShader WebGL2) through a full
 // stage and captures evidence screenshots:
-//   stage select -> countdown -> a run that deliberately skips checkpoint 1
-//   (penalty) -> results -> restart -> quit back to stage select.
+//   stage select -> countdown -> a car-driven run through every in-world gate
+//   -> results -> restart -> quit back to stage select.
 //
 //   bun run build && bun scripts/screenshot-race.mjs
+//
+// Gate crossings come from the in-world detector (#APEX-46); the car is driven
+// through each resolved gate transform with the `placeCar` evidence hook.
 //
 // Output: docs/evidence/APEX-3-{stage-select,countdown,results,restart}.png
 import { createServer } from "node:http";
@@ -125,14 +128,32 @@ try {
 
   await waitForPhase(page, "racing", 6000);
 
-  // Deliberately skip checkpoint 1: cross cp-2 (key "2") first, then cp-3 ("3"),
-  // then the finish ("F"). Small waits give visible splits.
-  await page.keyboard.press("2");
-  await page.waitForTimeout(600);
-  await page.keyboard.press("3");
-  await page.waitForTimeout(600);
-  await page.keyboard.press("f");
-  await waitForPhase(page, "finished", 4000);
+  // #APEX-46: drive the player car through every in-world gate in order. The
+  // detector turns each gate-transform crossing into a race split; the keyboard
+  // harness is gone. Small waits give visible splits and a clean finish.
+  const gates = await page.evaluate(() =>
+    (window.apexStage?.scene?.world?.gates ?? []).map((g) => ({
+      id: g.id,
+      x: g.position.x,
+      z: g.position.z,
+      heading: g.heading,
+    })),
+  );
+  for (const gate of gates) {
+    const nx = Math.sin(gate.heading);
+    const nz = Math.cos(gate.heading);
+    await page.evaluate(
+      ([g, sx, sz]) => window.apexStage?.placeCar?.(g.x - sx * 3, g.z - sz * 3),
+      [gate, nx, nz],
+    );
+    await page.waitForTimeout(300);
+    await page.evaluate(
+      ([g, sx, sz]) => window.apexStage?.placeCar?.(g.x + sx * 3, g.z + sz * 3),
+      [gate, nx, nz],
+    );
+    await page.waitForTimeout(400);
+  }
+  await waitForPhase(page, "finished", 5000);
   await page.screenshot({ path: shots.results });
 
   const report = await page.evaluate(() => {

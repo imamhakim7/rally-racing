@@ -31,8 +31,11 @@ describe("src/main.ts boot wiring", () => {
   it("keeps the HUD telemetry/minimap loop and the race boot (#8, #APEX-47)", () => {
     // #APEX-47: the HUD/minimap/pace/audio read the ONE in-world car through the
     // telemetry port; the standalone keyboard harness is gone from the play path.
+    // #APEX-46: the telemetry is sourced from the in-world player car, never a
+    // shadow keyboard/vehicle harness.
     expect(main).toMatch(/createVehicleTelemetryFeed\(/);
     expect(main).not.toMatch(/createTelemetryHarness\(/);
+    expect(main).not.toMatch(/new Vehicle\(/);
     expect(main).toMatch(/bootRace\(\s*\{/);
     expect(main).toMatch(/setMinimap\(/);
   });

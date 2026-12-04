@@ -63,6 +63,13 @@ circuits the player can lap**, and guarded against regression in CI.
    data, not the scene or the HUD, decides which circuits loop and how long they
    are (#APEX-52). Single-lap behaviour is the `laps = 1` case and stays the
    default for hand-built stages, so existing runs are unchanged.
+9. **Ports, not concrete coupling.** Detection consumes a small structural
+   `RaceGate` shape and a car-position source; it does not import `three.js` or
+   the scene. This keeps the detector headless-testable and lets the player-car
+   ticket (#APEX-45) land the visible car without a second rewrite.
+10. **The deterministic harness stays.** The headless `runHeadlessRace` (#APEX-9)
+    remains the CI gate for CPU-race determinism; it is not replaced by the
+    browser play path.
 
 ## System shape
 
@@ -144,6 +151,30 @@ interface TelemetryFeed {
 function createVehicleTelemetryFeed(
   source: () => VehicleTelemetrySource | null,  // pulled per read: stage swaps
 ): TelemetryFeed
+
+// src/race/gate-crossing.ts (owned by #APEX-46) — the structural detector port.
+interface RaceGate {                 // structural view of StageWorld.gates
+  id: string;
+  x: number; z: number;              // gate centre in world space
+  heading: number;                   // yaw: local +z runs along the centreline
+  width: number;                     // gate aperture
+}
+class GateCrossingDetector {
+  constructor(gates: readonly RaceGate[])
+  setGates(gates: readonly RaceGate[]): void   // reset for a new stage
+  reset(): void                                 // reset for a new run
+  update(position: { x: number; z: number } | null): string[]  // ids crossed since last call
+}
+
+// src/race/index.ts (extended by #APEX-46)
+interface RaceBootOptions {
+  gates?: readonly RaceGate[]
+  carPosition?: () => { x: number; z: number } | null
+}
+interface RaceBoot {
+  setGates(gates: readonly RaceGate[]): void
+  // ...
+}
 ```
 
 ## Invariants
@@ -194,3 +225,21 @@ function createVehicleTelemetryFeed(
 - **#APEX-50** Restore `src/main.ts` boot wiring lost in the PR #7 rebase
 - **#APEX-51** Re-land the cancelled integration and merge work
 - **#APEX-52** Extend circuit length and make it a closed loop to support laps
+
+## Epic acceptance (inherited by tickets)
+
+- The default entry point (`index.html` → `src/main.ts`) and the menu **Start Race**
+  both reach an immediately drivable car in the live stage world.
+- The car is visible with a chase camera and moves under player input.
+- Passing gates (in order) records splits and advances HUD progress; missing gates
+  applies the documented penalty and the miss limit invalidates the run; the finish
+  shows a results screen — all **driven by the car**, not a keyboard harness.
+- CI fails any build that ships without a drivable car.
+
+## Dependency note
+
+`#APEX-45` (visible car + chase camera) is a hard blocker for the *visible* play path.
+`#APEX-46` is deliberately designed so detection is decoupled from rendering: it
+consumes a car-position port and a structural gate list, so it can be implemented and
+unit-tested against the physics `Vehicle` position before the rendered car lands, and
+then composed with #APEX-45 without rework.

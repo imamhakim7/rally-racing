@@ -37,6 +37,11 @@ export {
   type TelemetryFeed,
   type VehicleTelemetrySource,
 } from "./telemetry";
+export {
+  GateCrossingDetector,
+  type RaceGate,
+  type PlanePosition,
+} from "./gate-crossing";
 export { createDemoStage, defineStage } from "./stage";
 export {
   formatDelta,
@@ -63,6 +68,7 @@ export type {
 import { RaceHud, type HudMinimap, type RaceHudHandlers } from "./hud";
 import { StageSession } from "./session";
 import { createDemoStage } from "./stage";
+import { GateCrossingDetector, type RaceGate } from "./gate-crossing";
 import type { TelemetryFeed } from "./telemetry";
 import type { StageDefinition } from "./types";
 import type { RaceControllerOptions } from "./race";
@@ -80,6 +86,14 @@ export interface RaceBootOptions extends RaceControllerOptions {
   onNextStage?: () => void;
   /** Show the HUD's built-in select panel; set false when menus own selection. */
   stageSelect?: boolean;
+  /**
+   * Resolved stage gates (#APEX-46) the car is detected against. When supplied
+   * with `carPosition`, crossings reach `RaceController.crossGate` from the car
+   * instead of the (now removed) HUD keyboard harness.
+   */
+  gates?: readonly RaceGate[];
+  /** The player car's x/z position for gate detection (#APEX-46). */
+  carPosition?: () => { x: number; z: number } | null;
 }
 
 export interface RaceBoot {
@@ -89,13 +103,17 @@ export interface RaceBoot {
   update: (dt: number) => void;
   /** Render the overlay (call every frame). */
   render: () => void;
+  /** Swap the gates detected against (a stage change re-arms the detector). */
+  setGates: (gates: readonly RaceGate[]) => void;
   dispose: () => void;
 }
 
 /**
- * Compose a playable stage: a `StageSession` plus its `RaceHud`, with keyboard
- * gate crossings. Returns `update`/`render` hooks for the engine composition
- * root and a `dispose` that tears the overlay down.
+ * Compose a playable stage: a `StageSession` plus its `RaceHud`. Gate crossings
+ * are detected from the player car's in-world position against the stage gate
+ * transforms (#APEX-46) and fed to `RaceController.crossGate`; the keyboard
+ * harness that used to simulate them is gone. Returns `update`/`render` hooks for
+ * the engine composition root and a `dispose` that tears the overlay down.
  */
 export function bootRace(options: RaceBootOptions = {}): RaceBoot {
   const session = new StageSession(options.stage ?? createDemoStage(), {
@@ -103,12 +121,21 @@ export function bootRace(options: RaceBootOptions = {}): RaceBoot {
     playerName: options.playerName,
   });
 
+  const detector = options.gates ? new GateCrossingDetector(options.gates) : null;
+
+  // A fresh run (start / startWith / restart) re-enters the countdown; re-arm the
+  // detector then so a restart can be driven to the finish again.
+  const unsubscribe = detector
+    ? session.subscribe((controller) => {
+        if (controller.phase === "countdown") detector.reset();
+      })
+    : null;
+
   const handlers: RaceHudHandlers = {
     onStart: () => session.start(),
     onRestart: () => session.restart(),
     onQuit: () => session.quit(),
     onNextStage: () => options.onNextStage?.(),
-    onCrossGate: (gateId) => session.crossGate(gateId),
   };
   const hud = new RaceHud(handlers);
   if (options.stageSelect === false) hud.setStageSelectEnabled(false);
@@ -127,10 +154,25 @@ export function bootRace(options: RaceBootOptions = {}): RaceBoot {
       // engine's fixed step already drives the vehicle, so the race only advances
       // its own clock here.
       session.update(dt);
+      // #APEX-46: the car's in-world position drives the race, not the keyboard.
+      // Only while racing: the countdown gates input, so a pre-race roll must not
+      // consume a gate. The detector re-arms on every new run (see subscribe).
+      if (detector && options.carPosition && session.controller.inputEnabled) {
+        const lapBefore = session.controller.currentLap;
+        for (const gateId of detector.update(options.carPosition())) {
+          session.crossGate(gateId);
+        }
+        // #APEX-52: the finish line of a closed loop advances the lap and resets
+        // the controller's per-lap gate order, so the in-world detector must
+        // re-arm too or the car can never cross the same gates on later laps.
+        if (session.controller.currentLap !== lapBefore) detector.reset();
+      }
       hud.render(session.controller);
     },
     render: () => hud.render(session.controller),
+    setGates: (gates) => detector?.setGates(gates),
     dispose: () => {
+      unsubscribe?.();
       options.telemetry?.dispose();
       hud.dispose();
     },
