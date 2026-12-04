@@ -1,0 +1,8 @@
+circuit=alpine-forest length=1744m laps=3
+gates: cp-crest@t0.20 cp-hairpin@t0.45 cp-ford@t0.70 cp-runout@t0.90 finish@t1.00
+steps simulated: 654 (~3 laps)
+finish-crossing steps: [218]
+controller phase=racing currentLap=2/3 completedLaps=1
+controller result=null
+
+FAIL: a car driving 3 laps crossed the finish 1x; the run can never finish.

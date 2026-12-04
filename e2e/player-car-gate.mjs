@@ -59,9 +59,17 @@ const READ_PLAYER = () => {
 
 /**
  * Deterministically advance the production fixed step while holding throttle and
- * steering toward the centreline tangent, until the car's arc-length progress
- * reaches the first gate. Uses the same `scene.update(dt)` fixed step and the
- * same `InputManager` (synthetic keyboard events) the game uses.
+ * steering with a pure-pursuit controller toward a look-ahead point on the
+ * centreline, until the car's arc-length progress reaches the first gate. Uses
+ * the same `scene.update(dt)` fixed step and the same `InputManager` (synthetic
+ * keyboard events) the game uses.
+ *
+ * #APEX-52: the circuits are now long closed loops (~1586–1751 m). Steering to
+ * the tangent at the *nearest* sample is unstable on a long loop — a small
+ * heading error drives the car wide into the soft barrier, where low speed and
+ * saturated steer leave it permanently pinned (observed stalled at lateral 8.5 m,
+ * vLong 0.8 m/s). Pure pursuit aims `look` metres ahead along the centreline, so
+ * the steering is self-correcting and the car stays on the road.
  */
 const DRIVE_TO_GATE = () => {
   const api = window.apexStage;
@@ -75,6 +83,8 @@ const DRIVE_TO_GATE = () => {
     window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code }));
   // KeyW is already held by the caller; drive the steer keys from here.
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  /** Look-ahead distance for pure pursuit: grows with speed, bounded (m). */
+  const lookAhead = (speed) => Math.min(25, Math.max(8, speed * 0.7));
   let leftDown = false;
   let rightDown = false;
   let maxProgress = player.progress;
@@ -84,9 +94,15 @@ const DRIVE_TO_GATE = () => {
   for (let i = 0; i < 12_000 && crossed === null; i += 1) {
     const state = player.vehicle.getState();
     const projection = containment.project(state.x, state.z);
-    const steer = Math.max(-1, Math.min(1, wrap(projection.heading - state.yaw) * 2.5));
-    const wantLeft = steer < -0.05;
-    const wantRight = steer > 0.05;
+    // Pure pursuit: aim at a point ahead on the centreline tangent, not at the
+    // tangent under the car — see the note on `DRIVE_TO_GATE` (#APEX-52).
+    const look = lookAhead(state.vLong);
+    const aimX = projection.position.x + Math.sin(projection.heading) * look;
+    const aimZ = projection.position.z + Math.cos(projection.heading) * look;
+    const desiredYaw = Math.atan2(aimX - state.x, aimZ - state.z);
+    const steer = Math.max(-1, Math.min(1, wrap(desiredYaw - state.yaw) * 1.8));
+    const wantLeft = steer < -0.03;
+    const wantRight = steer > 0.03;
     if (wantLeft !== leftDown) {
       press("KeyA", wantLeft);
       leftDown = wantLeft;
