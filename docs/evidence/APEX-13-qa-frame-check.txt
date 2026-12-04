@@ -1,0 +1,20 @@
+$ bun run frame:check
+$ bun scripts/qa-apex13-frame-budget.ts
+{
+  "ok": true,
+  "ticket": "APEX-13",
+  "checks": 12
+}
+PASS sample predicate: finite/positive/<=1000ms; 120-sample window
+PASS same summariser as the CI gate: budget 16.667 ms, p95 10.000 ms
+PASS within-budget frames keep the preset: 30 windows at 10 ms stay high
+PASS sustained miss steps high -> medium -> low, then stops: 2 consecutive windows per step; low terminal
+PASS an in-budget window resets the miss counter: no punishment for an old miss
+PASS stalls and invalid samples carry no evidence: 20 stalls + invalid samples: no window, no degrade
+PASS preset order: high -> medium -> low -> null
+PASS runtime quality writer (high/medium/low): ratios 2/1.5/1; soft/PCF/off; needsUpdate set
+PASS overlay projection: frame budget 16.7 ms · 100 fps · p50 10.0 ms · p95 27.0 ms · 1/4 over · 0/4 spikes (0.0%) · OVER · medium · calls 128 · tris 4096 · geo 34 · tex 12
+PASS spike tail rule (2x budget, max 1% of frames): spikes 3/100; p95 10.0 ms inside budget, tail rejected
+PASS one runtime-quality writer, wired boot + adaptation: 1 definition + boot call + setQuality call
+PASS main.ts wiring: 12 wiring seams present
+exit=0

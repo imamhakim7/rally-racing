@@ -1,0 +1,41 @@
+# Independent QA probe (seat-qa) — /tmp/opencode/qa-apex13-independent.ts
+# Reproduces the policy boundaries and stage budgets from the source of truth, without importing scripts/qa-apex13-frame-budget.ts.
+
+PASS p95 == budget is ok (<=) :: p95=17.666666666666668
+PASS exactly-at-budget is not overBudget
+PASS a hair over budget is overBudget :: over=1
+PASS exactly 1% spikes passes :: ratio=0.01
+PASS 1.1% spikes fails :: ratio=0.011
+PASS spike threshold is 2x budget
+PASS p50 of 1..100 ~50.5
+PASS p95 of 1..100 ~95.05
+PASS no window before N samples
+PASS window closes exactly at N samples
+PASS returned stats match summarizeFrames
+PASS 1 over-budget window does not degrade
+PASS a good window resets the miss counter
+PASS 2 consecutive over-budget windows -> medium
+PASS next pair -> low
+PASS low is terminal (never degrades past low)
+PASS DEGRADE_AFTER_WINDOWS is 2
+PASS invalid/stall samples never close a window
+PASS isValidFrameSample rejects 0/NaN/neg/stall
+PASS applyRuntimeQuality(high) caps pixel ratio :: dpr=2 expected=2
+PASS applyRuntimeQuality(high) shadow enable matches preset
+PASS applyRuntimeQuality(medium) caps pixel ratio :: dpr=1.5 expected=1.5
+PASS applyRuntimeQuality(medium) shadow enable matches preset
+PASS applyRuntimeQuality(low) caps pixel ratio :: dpr=1 expected=1
+PASS applyRuntimeQuality(low) shadow enable matches preset
+PASS pixel ratio never exceeds devicePixelRatio (cap down-only)
+PASS no antialias field on the mutable target
+PASS stage alpine-forest nature budget ok :: tris=15642 draws=4 
+PASS stage canyon-sprint nature budget ok :: tris=8812 draws=3 
+PASS stage coastal-cliffs nature budget ok :: tris=10692 draws=3 
+PASS stage desert-dunes nature budget ok :: tris=10416 draws=3 
+PASS stage mountain-pass nature budget ok :: tris=11544 draws=3 
+PASS stage valley-rally nature budget ok :: tris=10032 draws=3 
+INFO worst nature stage: alpine-forest 15642 tris / 4 draws (budget 16000 / 4)
+PASS no second FRAME percentile implementation in src/
+PASS no second FrameStats.ok writer :: (none)
+
+ALL INDEPENDENT CHECKS PASSED

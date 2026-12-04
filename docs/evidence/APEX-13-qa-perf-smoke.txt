@@ -1,0 +1,17 @@
+$ bun run perf:smoke
+$ bun scripts/perf-smoke.ts
+performance smoke (#APEX-16) — seed 7
+frame budget 16.667ms, simulation budget 8.333ms (p95)
+deterministic: true
+
+stage                 steps    p50ms     p95ms     maxms   over  spikes  verdict
+alpine-forest           1557    0.0090    0.0240    3.2386     0    0.00%  ok
+canyon-sprint           1374    0.0060    0.0093    1.2817     0    0.00%  ok
+coastal-cliffs          1376    0.0057    0.0070    1.2066     0    0.00%  ok
+desert-dunes            1734    0.0062    0.0118    4.5050     0    0.00%  ok
+mountain-pass           1754    0.0058    0.0068    0.6715     0    0.00%  ok
+valley-rally            1664    0.0056    0.0076    0.9552     0    0.00%  ok
+
+worst p95 0.024ms on alpine-forest across 9459 steps; max spikes 0.00% (limit 1%)
+PASS
+exit=0
