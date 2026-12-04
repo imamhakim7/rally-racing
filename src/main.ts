@@ -38,6 +38,7 @@ import { nextStageId } from "./ui/menu-model";
 import { TutorialModel } from "./ui/tutorial";
 import { mountTutorialOverlay, type TutorialOverlayHandle } from "./ui/tutorialOverlay";
 import { createAiRaceScene, type AiRaceScene } from "./scenes/aiRaceScene";
+import { createPlayerCar, type PlayerCar } from "./scenes/playerCar";
 import { captureRace } from "./ai/capture";
 import { coerceDifficultyTier } from "./ai/difficulty";
 import { physicsSurfaceAt } from "./ai";
@@ -251,7 +252,15 @@ function bootGame(assessment: SupportAssessment): void {
   // leader's surface for the audio mix; `StageLibrary.load` is cached.
   const aiCircuit = aiRace ? library.load(aiRace.circuitId) : null;
   const motionBlur = aiRace ? mountMotionBlur(document.body, document) : null;
-  const stageScene: StageSceneHandle | null = aiRace ? null : createStageScene(library);
+  const stageScene: StageSceneHandle | null = aiRace
+    ? null
+    : createStageScene(library, undefined, {
+        // #APEX-45: make the default route playable — the player car is driven by
+        // the shared input manager (#APEX-12) through the fixed Vehicle step, on
+        // the resolved StageWorld, and followed by its chase camera. The factory
+        // is re-run on every stage swap, so each stage is drivable.
+        player: (context) => createPlayerCar(context, { input: () => input.read() }),
+      });
   if (stageScene) {
     if (bootTime !== undefined) stageScene.sky.setTimeOfDay(bootTime);
     if (bootWeather) stageScene.sky.setWeather(bootWeather);
@@ -651,6 +660,10 @@ function bootGame(assessment: SupportAssessment): void {
       quality,
       /** Input abstraction (#APEX-12), exposed for tooling + evidence. */
       input,
+      /** Drivable player car (#APEX-45), exposed for tooling + evidence. */
+      get player() {
+        return (stageScene?.player as PlayerCar | null) ?? null;
+      },
       pace: { get tracker() { return paceTracker; }, voice },
       menu,
       get settings() { return settings; },
@@ -733,6 +746,8 @@ declare global {
       quality?: ReturnType<typeof resolveQualityPreset>;
       /** Input abstraction (#APEX-12), exposed for tooling + evidence. */
       input?: InputManager;
+      /** Drivable player car on the default route (#APEX-45). */
+      player?: PlayerCar | null;
       /** Co-driver pace-note state (#APEX-18), exposed for tooling + evidence. */
       pace?: { tracker: PaceNoteTracker | null; voice: Voice };
       /** Menus (#APEX-11), exposed for the smoke test + screenshot evidence. */

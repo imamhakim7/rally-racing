@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-04T08:12:03.941Z",
+  "origin": "http://127.0.0.1:45751",
+  "initial": {
+    "stage": "alpine-forest",
+    "x": 0,
+    "z": 0,
+    "vLong": 0,
+    "speed": 0,
+    "progress": 0,
+    "surface": "tarmac",
+    "lateral": 0,
+    "halfWidth": 8.5,
+    "cameraDistance": 10.965856099730654,
+    "carInScene": true,
+    "stages": [
+      "alpine-forest",
+      "canyon-sprint",
+      "coastal-cliffs",
+      "desert-dunes",
+      "mountain-pass",
+      "valley-rally"
+    ]
+  },
+  "driven": {
+    "stage": "alpine-forest",
+    "x": 2.598613520682751,
+    "z": 3.8526029780137208,
+    "vLong": 7.417516272902332,
+    "speed": 7.417516272902332,
+    "progress": 0.008403361344537815,
+    "surface": "tarmac",
+    "lateral": 0.09494762393882705,
+    "halfWidth": 8.5,
+    "cameraDistance": 10.965856099730654,
+    "carInScene": true,
+    "stages": [
+      "alpine-forest",
+      "canyon-sprint",
+      "coastal-cliffs",
+      "desert-dunes",
+      "mountain-pass",
+      "valley-rally"
+    ]
+  },
+  "defaultMoved": true,
+  "travelled": 4.65,
+  "onRoad": true,
+  "cameraAttached": true,
+  "perStage": [
+    {
+      "id": "alpine-forest",
+      "onRoad": true,
+      "carInScene": true,
+      "moved": true,
+      "vLong": 9.624,
+      "beforeZ": 5.59,
+      "afterZ": 9.13,
+      "cameraDistance": 10.97
+    },
+    {
+      "id": "canyon-sprint",
+      "onRoad": true,
+      "carInScene": true,
+      "moved": true,
+      "vLong": 5.528,
+      "beforeZ": 0,
+      "afterZ": 2.98,
+      "cameraDistance": 10.97
+    },
+    {
+      "id": "coastal-cliffs",
+      "onRoad": true,
+      "carInScene": true,
+      "moved": true,
+      "vLong": 6.529,
+      "beforeZ": 0,
+      "afterZ": 2,
+      "cameraDistance": 10.97
+    },
+    {
+      "id": "desert-dunes",
+      "onRoad": true,
+      "carInScene": true,
+      "moved": true,
+      "vLong": 5.069,
+      "beforeZ": 0,
+      "afterZ": 1.61,
+      "cameraDistance": 10.97
+    },
+    {
+      "id": "mountain-pass",
+      "onRoad": true,
+      "carInScene": true,
+      "moved": true,
+      "vLong": 5.449,
+      "beforeZ": 0,
+      "afterZ": 3.15,
+      "cameraDistance": 10.97
+    },
+    {
+      "id": "valley-rally",
+      "onRoad": true,
+      "carInScene": true,
+      "moved": true,
+      "vLong": 6.668,
+      "beforeZ": 0,
+      "afterZ": 3.32,
+      "cameraDistance": 10.97
+    }
+  ],
+  "allStagesDrivable": true,
+  "problems": []
+}

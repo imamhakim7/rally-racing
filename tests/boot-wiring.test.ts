@@ -92,6 +92,15 @@ describe("src/main.ts boot wiring", () => {
     expect(main).toMatch(/frameOverlay\.update\(window\.stats, window\.preset, rendererCounters\(\)\)/);
   });
 
+  it("wires the drivable player car onto the default route (#APEX-45)", () => {
+    // The default (`/`) scene must build a player car from the shared input
+    // manager (#APEX-12) on the resolved StageWorld, and expose it for tooling.
+    expect(main).toMatch(/createPlayerCar\(/);
+    expect(main).toMatch(/createInputManager\(/);
+    expect(main).toMatch(/createStageScene\([\s\S]*?player:\s*\(context\)\s*=>\s*createPlayerCar\(/);
+    expect(main).toMatch(/get player\(\)\s*\{/);
+  });
+
   it("never ships conflict markers", () => {
     expect(main).not.toMatch(/^(<<<<<<<|=======|>>>>>>>)/m);
   });
