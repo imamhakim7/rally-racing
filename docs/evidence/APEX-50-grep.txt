@@ -1,0 +1,12 @@
+=== grep wiring seams (evidence) ===
+134:    const context = getWebGL2Context(probe);
+149:  return assessSupport(detectBootCapabilities(), deviceHints());
+155:  mountSupportScreen(host, assessment);
+168:  const quality = resolveQualityPreset(assessment);
+208:  // separately. `bootRace()` is skipped when the AI scene owns the clock.
+224:  // through `window.apexRace.scene.setWeather(...)` / `.sky.setTimeOfDay(...)`.
+242:    ? createAiRaceScene(library.load(aiRaceId), {
+273:  const telemetry = createTelemetryHarness({ input: () => input.read() });
+276:    race = bootRace({
+440:      race.hud.setMinimap(stageScene.world.minimap);
+662:    window.apexRace = { library, scene: aiRace, app, audio: audioDebug };

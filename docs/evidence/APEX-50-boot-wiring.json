@@ -1,0 +1,39 @@
+{
+  "ticket": "APEX-50",
+  "source": "scripts/smoke-browsers.mjs (built dist, Chromium under Xvfb)",
+  "engines": ["chromium"],
+  "note": "CI (.github/workflows/smoke.yml) runs chromium + firefox + webkit; only Chromium is installed in this sandbox, so the local run narrows to it.",
+  "wiring": {
+    "ok": true,
+    "raceId": "alpine-forest",
+    "stage": {
+      "support": "full",
+      "quality": "high",
+      "scene": true,
+      "app": true,
+      "race": true,
+      "hud": true,
+      "minimap": true,
+      "menu": true,
+      "audio": true,
+      "stageCards": 6,
+      "firstStage": "alpine-forest"
+    },
+    "race": {
+      "race": true,
+      "scene": true,
+      "app": true,
+      "audio": true,
+      "stageScene": false
+    },
+    "problems": []
+  },
+  "fallback": {
+    "ok": true,
+    "outcome": "fallback",
+    "bodySupport": "unsupported",
+    "fallback": true,
+    "fallbackMissing": "WebGL2",
+    "path": "docs/evidence/APEX-14-fallback.png"
+  }
+}

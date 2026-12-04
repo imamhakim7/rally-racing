@@ -1,0 +1,13 @@
+$ vitest run
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-50
+
+
+ Test Files  67 passed (67)
+      Tests  539 passed (539)
+   Start at  07:56:48
+   Duration  10.00s (tests 75%, transform 14%, import 9%, worker 2%)
+
+    Isolate  67 workers spawned · ~80ms startup each (spawn + environment, per file)
+             at least ~686ms faster with isolate: false — reuses workers across files instead of one per file
+
