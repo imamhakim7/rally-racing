@@ -1,0 +1,70 @@
+# Independent QA browser probe (seat-qa) — boots the built dist/ in headless Chromium (SwiftShader WebGL2)
+
+PASS A overlay mounted on boot
+PASS A overlay hidden by default :: visible=false
+PASS A overlay aria-hidden
+PASS A F3 shows the overlay
+PASS A F3 hides it again
+PASS A ?perf=1 shows overlay
+PASS A overlay text has 'frame budget' :: 
+.apex-frame-budget {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left));
+  z-index: 30; pointer-events: none; padding: 6px 10px; border-radius: 8px;
+  background: rgba(9, 13, 20, .82); border: 1px solid rgba(150, 196, 255, .3);
+  color: #eaf2ff; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap; max-width: calc(100vw - 16px); overflow: hidden; text-overflow: ellipsis;
+}
+.apex-frame-budget[hidden] { display: none !important; }
+.apex-frame-budget[data-frame-budget="over"] { border-color: #ff9b6b; }
+frame budget 17.7 ms · 16 fps · p50 61.7 ms · p95 84.0 ms · 84/120 over · 66/120 spikes (55.0%) · OVER · high · calls 18 · tris 22556 · geo 15 · tex 3
+PASS A overlay text has fps :: 
+.apex-frame-budget {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left));
+  z-index: 30; pointer-events: none; padding: 6px 10px; border-radius: 8px;
+  background: rgba(9, 13, 20, .82); border: 1px solid rgba(150, 196, 255, .3);
+  color: #eaf2ff; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap; max-width: calc(100vw - 16px); overflow: hidden; text-overflow: ellipsis;
+}
+.apex-frame-budget[hidden] { display: none !important; }
+.apex-frame-budget[data-frame-budget="over"] { border-color: #ff9b6b; }
+frame budget 17.7 ms · 16 fps · p50 61.7 ms · p95 84.0 ms · 84/120 over · 66/120 spikes (55.0%) · OVER · high · calls 18 · tris 22556 · geo 15 · tex 3
+PASS A overlay text has p50/p95 frame time
+PASS A overlay text has draw calls
+PASS A overlay text has triangles
+PASS A overlay text has memory (geo/tex)
+PASS A overlay text has preset
+PASS A data attrs present
+PASS A live counters are real numbers :: calls=18 geo=15 tex=3
+PASS A in-game budget = 1000/60 + 1 :: budget=17.666666666666668
+PASS A no page errors
+PASS B desktop-1080p/alpine-forest overlay reports counters :: calls=44 tris=23956
+PASS B desktop-1080p/alpine-forest preset agrees across overlay/body/canvas/monitor :: overlay=high body=high canvas=high monitor=high
+PASS B desktop-1080p/alpine-forest no page errors
+PASS B desktop-1080p/canyon-sprint overlay reports counters :: calls=41 tris=10656
+PASS B desktop-1080p/canyon-sprint preset agrees across overlay/body/canvas/monitor :: overlay=high body=high canvas=high monitor=high
+PASS B desktop-1080p/canyon-sprint no page errors
+PASS B desktop-1080p/mountain-pass overlay reports counters :: calls=33 tris=15418
+PASS B desktop-1080p/mountain-pass preset agrees across overlay/body/canvas/monitor :: overlay=high body=high canvas=high monitor=high
+PASS B desktop-1080p/mountain-pass no page errors
+PASS B entry-phone/alpine-forest overlay reports counters :: calls=38 tris=23884
+PASS B entry-phone/alpine-forest preset agrees across overlay/body/canvas/monitor :: overlay=high body=high canvas=high monitor=high
+PASS B entry-phone/alpine-forest no page errors
+PASS B entry-phone/canyon-sprint overlay reports counters :: calls=32 tris=10548
+PASS B entry-phone/canyon-sprint preset agrees across overlay/body/canvas/monitor :: overlay=high body=high canvas=high monitor=high
+PASS B entry-phone/canyon-sprint no page errors
+PASS B entry-phone/mountain-pass overlay reports counters :: calls=36 tris=15454
+PASS B entry-phone/mountain-pass preset agrees across overlay/body/canvas/monitor :: overlay=high body=high canvas=high monitor=high
+PASS B entry-phone/mountain-pass no page errors
+PASS C sustained miss degrades the real renderer to low :: start=high end=low body=low canvas=low
+PASS C monitor preset is low :: monitor=low
+PASS C overlay state flags OVER :: state=over
+
+per-stage:
+{"viewport":"desktop-1080p","stage":"alpine-forest","p50":48.1000000089407,"p95":281.604999987781,"samples":120,"drawCalls":44,"triangles":23956,"geometries":45,"textures":3,"preset":"high","rendererQuality":null,"bodyQuality":"high","canvasQuality":"high","monitorPreset":"high","errors":[]}
+{"viewport":"desktop-1080p","stage":"canyon-sprint","p50":23.74999998509884,"p95":148.59999998807905,"samples":120,"drawCalls":41,"triangles":10656,"geometries":41,"textures":3,"preset":"high","rendererQuality":null,"bodyQuality":"high","canvasQuality":"high","monitorPreset":"high","errors":[]}
+{"viewport":"desktop-1080p","stage":"mountain-pass","p50":61.25000001490116,"p95":134.4150000065565,"samples":120,"drawCalls":33,"triangles":15418,"geometries":37,"textures":3,"preset":"high","rendererQuality":null,"bodyQuality":"high","canvasQuality":"high","monitorPreset":"high","errors":[]}
+{"viewport":"entry-phone","stage":"alpine-forest","p50":20.700000002980232,"p95":81.14499999433755,"samples":120,"drawCalls":38,"triangles":23884,"geometries":36,"textures":3,"preset":"high","rendererQuality":null,"bodyQuality":"high","canvasQuality":"high","monitorPreset":"high","errors":[]}
+{"viewport":"entry-phone","stage":"canyon-sprint","p50":19.900000005960464,"p95":77.73999999463558,"samples":120,"drawCalls":32,"triangles":10548,"geometries":32,"textures":3,"preset":"high","rendererQuality":null,"bodyQuality":"high","canvasQuality":"high","monitorPreset":"high","errors":[]}
+{"viewport":"entry-phone","stage":"mountain-pass","p50":19.94999998807907,"p95":76.06500000059604,"samples":120,"drawCalls":36,"triangles":15454,"geometries":35,"textures":3,"preset":"high","rendererQuality":null,"bodyQuality":"high","canvasQuality":"high","monitorPreset":"high","errors":[]}
+
+ALL INDEPENDENT BROWSER CHECKS PASSED

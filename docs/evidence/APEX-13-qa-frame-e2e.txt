@@ -1,0 +1,81 @@
+$ xvfb-run -a bun run frame:e2e
+$ bun e2e/frame-budget.mjs
+{
+  "ok": true,
+  "generatedAt": "2026-12-04T05:12:37.083Z",
+  "origin": "http://127.0.0.1:40893",
+  "checks": {
+    "overlayVisible": true,
+    "overlayReportsBudget": true,
+    "statsPresent": true,
+    "overlayReportsCounters": true,
+    "overlayTextReportsCounters": true,
+    "overlayReportsTriangles": true,
+    "overlayTextReportsTriangles": true,
+    "spikeMetricReported": true,
+    "budgetIsTargetPlusTolerance": true,
+    "presetAgrees": true,
+    "degradesToLow": true,
+    "rendererCarriesPreset": true,
+    "bothSurfacesAgree": true,
+    "overlayShowsOverBudget": true,
+    "spikeMetricCountsTail": true,
+    "overlayTextShowsSpikes": true,
+    "noPageErrors": true
+  },
+  "boot": {
+    "preset": "high",
+    "stats": {
+      "samples": 120,
+      "mean": 29.076666666567327,
+      "p50": 17.5,
+      "p95": 43.60499999970192,
+      "max": 289.80000001192093,
+      "overBudget": 57,
+      "spikes": 40,
+      "spikeRatio": 0.3333333333333333,
+      "budgetMs": 17.666666666666668,
+      "ok": false
+    },
+    "counters": {
+      "drawCalls": "18",
+      "triangles": "22556",
+      "geometries": "15",
+      "textures": "3"
+    }
+  },
+  "degraded": {
+    "preset": "low",
+    "rendererQuality": "low",
+    "stats": {
+      "samples": 120,
+      "mean": 30,
+      "p50": 30,
+      "p95": 30,
+      "max": 30,
+      "overBudget": 120,
+      "spikes": 0,
+      "spikeRatio": 0,
+      "budgetMs": 17.666666666666668,
+      "ok": false
+    }
+  },
+  "spiked": {
+    "spikeRatio": "1.0000",
+    "spikeState": "over",
+    "stats": {
+      "samples": 120,
+      "mean": 60,
+      "p50": 60,
+      "p95": 60,
+      "max": 60,
+      "overBudget": 120,
+      "spikes": 120,
+      "spikeRatio": 1,
+      "budgetMs": 17.666666666666668,
+      "ok": false
+    }
+  },
+  "problems": []
+}
+exit=0
