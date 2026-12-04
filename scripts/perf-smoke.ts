@@ -9,8 +9,9 @@
 // so the gate carries margin and does not chase noise.
 //
 // It fails closed when a stage's p95 step cost exceeds the frame budget (half of
-// the 60 fps frame, reserved for simulation in `src/engine/frame-budget.ts`) or
-// when two seeded runs disagree. Writes docs/evidence/APEX-16-perf-smoke.{json,txt}.
+// the 60 fps frame, reserved for simulation in `src/engine/frame-budget.ts`), when
+// more than 1% of steps cost over twice the budget (the #APEX-44 tail rule, which
+// a p95 inside budget does not bound), or when two seeded runs disagree. Writes docs/evidence/APEX-16-perf-smoke.{json,txt}.
 //
 // No GPU, no network, no wall clock in the simulation — this is the CI budget gate.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -18,7 +19,12 @@ import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { StageLibrary } from "../src/stage/library";
 import { simulateRace } from "../src/ai/race";
-import { FRAME_BUDGET_MS, summarizeFrames, type FrameStats } from "../src/engine/frame-budget";
+import {
+  FRAME_BUDGET_MS,
+  summarizeFrames,
+  withinSpikeBudget,
+  type FrameStats,
+} from "../src/engine/frame-budget";
 
 function arg(name: string): string | undefined {
   const prefix = `--${name}=`;
@@ -87,7 +93,8 @@ for (const stage of stages) {
   // The measured samples come from the first run; the second only proves the
   // seeded sim (the *work*) is deterministic.
   const stats = summarizeFrames(a.samples, SIMULATION_BUDGET_MS);
-  const ok = stats.ok && runMatches;
+  // Both bounds: the representative frame (p95) and the tail (#APEX-44).
+  const ok = stats.ok && withinSpikeBudget(stats) && runMatches;
   allOk = allOk && ok;
   report.push({
     stage: stage.id,
@@ -116,6 +123,7 @@ const summary = {
   totalSamples,
   worstStage: worst?.stage ?? null,
   worstP95Ms: worst ? Number(worst.stats.p95.toFixed(4)) : null,
+  maxSpikeRatio: report.reduce((bad, r) => Math.max(bad, r.stats.spikeRatio), 0),
   stages: report,
 };
 
@@ -124,16 +132,16 @@ lines.push(`performance smoke (#APEX-16) — seed ${seed}`);
 lines.push(`frame budget ${FRAME_BUDGET_MS.toFixed(3)}ms, simulation budget ${SIMULATION_BUDGET_MS.toFixed(3)}ms (p95)`);
 lines.push(`deterministic: ${deterministic}`);
 lines.push("");
-lines.push("stage                 steps    p50ms     p95ms     maxms   over  verdict");
+lines.push("stage                 steps    p50ms     p95ms     maxms   over  spikes  verdict");
 for (const r of report) {
   const s = r.stats;
   lines.push(
-    `${r.stage.padEnd(20)} ${String(r.steps).padStart(7)}  ${s.p50.toFixed(4).padStart(8)}  ${s.p95.toFixed(4).padStart(8)}  ${s.max.toFixed(4).padStart(8)}  ${String(s.overBudget).padStart(4)}  ${r.ok ? "ok" : "FAIL"}`,
+    `${r.stage.padEnd(20)} ${String(r.steps).padStart(7)}  ${s.p50.toFixed(4).padStart(8)}  ${s.p95.toFixed(4).padStart(8)}  ${s.max.toFixed(4).padStart(8)}  ${String(s.overBudget).padStart(4)}  ${(s.spikeRatio * 100).toFixed(2).padStart(6)}%  ${r.ok ? "ok" : "FAIL"}`,
   );
 }
 lines.push("");
 lines.push(
-  `worst p95 ${summary.worstP95Ms ?? "n/a"}ms on ${summary.worstStage ?? "n/a"} across ${totalSamples} steps`,
+  `worst p95 ${summary.worstP95Ms ?? "n/a"}ms on ${summary.worstStage ?? "n/a"} across ${totalSamples} steps; max spikes ${(summary.maxSpikeRatio * 100).toFixed(2)}% (limit 1%)`,
 );
 lines.push(ok ? "PASS" : "FAIL");
 

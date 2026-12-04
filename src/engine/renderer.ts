@@ -2,6 +2,16 @@ import * as THREE from "three";
 import { QUALITY_PRESETS, type QualityPreset } from "./capabilities";
 
 /**
+ * The draw/memory counters the in-game overlay reports (#APEX-43). Structural
+ * and readonly: three's `renderer.info` satisfies it, and a test fake can pass
+ * fixed numbers without constructing a GL context.
+ */
+export interface RendererInfoSnapshot {
+  readonly render: { readonly calls: number };
+  readonly memory: { readonly geometries: number; readonly textures: number };
+}
+
+/**
  * Minimal rendering surface the engine depends on. `createRenderer` returns the
  * real WebGL implementation; tests inject a fake so the app/scene lifecycle can
  * be verified headlessly (no GL context required).
@@ -10,6 +20,11 @@ export interface RendererHandle {
   readonly domElement: HTMLCanvasElement;
   /** The preset currently applied (diagnostics/evidence). */
   readonly quality?: QualityPreset;
+  /**
+   * Draw calls + geometry/texture counts from the last render (#APEX-43).
+   * Optional so test fakes and alternative renderers need not implement it.
+   */
+  readonly info?: RendererInfoSnapshot;
   render(scene: THREE.Scene, camera: THREE.Camera): void;
   /** Resize the drawing buffer to CSS pixels × devicePixelRatio. */
   setSize(width: number, height: number): void;
@@ -105,6 +120,9 @@ function buildRenderer(
     domElement: canvas,
     get quality() {
       return current;
+    },
+    get info() {
+      return renderer.info;
     },
     render(scene, camera) {
       renderer.render(scene, camera);

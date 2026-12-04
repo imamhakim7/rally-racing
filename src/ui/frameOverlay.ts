@@ -10,14 +10,24 @@
  * from assistive technology (a live FPS counter in a live region would be noise).
  * The text changes at most once per closed window, not once per frame.
  */
-import type { FrameStats } from "../engine/frame-budget";
+import { withinSpikeBudget, type FrameStats } from "../engine/frame-budget";
 import type { QualityPresetId } from "../engine/capabilities";
+
+/** Renderer counters reported beside the frame statistics (#APEX-43). */
+export interface FrameCounters {
+  /** Draw calls issued by the last rendered frame (`renderer.info.render.calls`). */
+  drawCalls: number;
+  /** Live geometry count (`renderer.info.memory.geometries`). */
+  geometries: number;
+  /** Live texture count (`renderer.info.memory.textures`). */
+  textures: number;
+}
 
 export interface FrameOverlayHandle {
   readonly element: HTMLElement;
   readonly visible: boolean;
   /** Paint a closed window. Cheap: a string compare plus attribute writes. */
-  update(stats: FrameStats, preset: QualityPresetId): void;
+  update(stats: FrameStats, preset: QualityPresetId, counters?: FrameCounters): void;
   setVisible(visible: boolean): void;
   dispose(): void;
 }
@@ -34,18 +44,29 @@ const STYLE = `
 .apex-frame-budget[data-frame-budget="over"] { border-color: #ff9b6b; }
 `;
 
-/** One line: budget, fps, p50/p95, over-budget samples, preset. */
-export function formatFrameBudget(stats: FrameStats, preset: QualityPresetId): string {
+/** One line: budget, fps, p50/p95, over-budget + spikes, preset, counters. */
+export function formatFrameBudget(
+  stats: FrameStats,
+  preset: QualityPresetId,
+  counters?: FrameCounters,
+): string {
   const fps = stats.p50 > 0 ? 1000 / stats.p50 : 0;
   const state = stats.ok ? "within" : "OVER";
-  return [
+  const parts = [
     `frame budget ${stats.budgetMs.toFixed(1)} ms`,
     `${fps.toFixed(0)} fps`,
     `p50 ${stats.p50.toFixed(1)} ms`,
     `p95 ${stats.p95.toFixed(1)} ms`,
     `${stats.overBudget}/${stats.samples} over`,
+    `${stats.spikes}/${stats.samples} spikes (${(stats.spikeRatio * 100).toFixed(1)}%)`,
     `${state} · ${preset}`,
-  ].join(" · ");
+  ];
+  if (counters) {
+    parts.push(
+      `calls ${counters.drawCalls} · geo ${counters.geometries} · tex ${counters.textures}`,
+    );
+  }
+  return parts.join(" · ");
 }
 
 /**
@@ -55,15 +76,23 @@ export function formatFrameBudget(stats: FrameStats, preset: QualityPresetId): s
 export function frameBudgetAttributes(
   stats: FrameStats,
   preset: QualityPresetId,
+  counters?: FrameCounters,
 ): Record<string, string> {
   return {
     "data-frame-budget": stats.ok ? "ok" : "over",
     "data-preset": preset,
     "data-p50-ms": stats.p50.toFixed(2),
     "data-p95-ms": stats.p95.toFixed(2),
+    "data-max-ms": stats.max.toFixed(2),
     "data-budget-ms": stats.budgetMs.toFixed(2),
     "data-over-budget": String(stats.overBudget),
+    "data-spikes": String(stats.spikes),
+    "data-spike-ratio": stats.spikeRatio.toFixed(4),
+    "data-spike-budget": withinSpikeBudget(stats) ? "ok" : "over",
     "data-samples": String(stats.samples),
+    "data-draw-calls": String(counters?.drawCalls ?? 0),
+    "data-memory-geometries": String(counters?.geometries ?? 0),
+    "data-memory-textures": String(counters?.textures ?? 0),
   };
 }
 
@@ -78,10 +107,11 @@ export function applyFrameBudget(
   attributeElement: HTMLElement,
   stats: FrameStats,
   preset: QualityPresetId,
+  counters?: FrameCounters,
 ): void {
-  const text = formatFrameBudget(stats, preset);
+  const text = formatFrameBudget(stats, preset, counters);
   if (textElement.textContent !== text) textElement.textContent = text;
-  for (const [name, value] of Object.entries(frameBudgetAttributes(stats, preset))) {
+  for (const [name, value] of Object.entries(frameBudgetAttributes(stats, preset, counters))) {
     attributeElement.setAttribute(name, value);
   }
 }
@@ -91,8 +121,9 @@ export function updateFrameBudgetElement(
   element: HTMLElement,
   stats: FrameStats,
   preset: QualityPresetId,
+  counters?: FrameCounters,
 ): void {
-  applyFrameBudget(element, element, stats, preset);
+  applyFrameBudget(element, element, stats, preset, counters);
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -136,8 +167,8 @@ export function mountFrameOverlay(host: HTMLElement, doc: Document): FrameOverla
     get visible() {
       return visible;
     },
-    update(stats, preset) {
-      applyFrameBudget(text, root, stats, preset);
+    update(stats, preset, counters) {
+      applyFrameBudget(text, root, stats, preset, counters);
     },
     setVisible(next) {
       visible = next;

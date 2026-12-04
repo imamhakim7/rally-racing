@@ -26,11 +26,11 @@ that boots at `high` stays at `high` even when its p95 frame time is 25 ms — t
 One in-game **frame-budget instrument** and one **adaptive quality** lever, both
 built on the `FrameStats` the CI gate already uses:
 
-1. **Instrumentation.** A hidden-by-default overlay reports the same quantity the
-   CI smoke asserts: p50/p95 frame time, the effective budget, over-budget sample
-   count and the active quality preset. It reads a `FrameBudget`, not raw counters.
-   `?perf=1` (or `?debug=1`) shows it at boot; `F3` toggles it; the handle is
-   exposed for tooling/evidence.
+1. **Instrumentation.** A hidden-by-default overlay reports the same timing the
+   CI smoke asserts — p50/p95 frame time, the effective budget, over-budget and
+   spike counts, the 2x-budget tail ratio — plus the draw calls and geometry/texture
+   counts the epic's acceptance criteria name. `?perf=1` (or `?debug=1`) shows it
+   at boot; `F3` toggles it; the handle is exposed for tooling/evidence.
 2. **Adaptive quality (the optimisation).** When the measured p95 exceeds the
    60 fps budget for **two consecutive 2-second windows**, the renderer steps
    down exactly one preset (`high → medium → low`) and applies the runtime-mutable
@@ -81,7 +81,7 @@ built on the `FrameStats` the CI gate already uses:
 | `src/engine/renderer.ts` | `applyRuntimeQuality(target, quality, devicePixelRatio)` — the single runtime-quality writer, called by both `buildRenderer` (boot) and `RendererHandle.setQuality` (adaptation). |
 | `src/ui/frameOverlay.ts` | Thin DOM projection: `formatFrameBudget` (pure text), `frameBudgetAttributes` (pure data attributes), `updateFrameBudgetElement`, `mountFrameOverlay` (element + style + visibility). Diagnostics only; hidden from assistive tech. |
 | `src/main.ts` | Wires the monitor to one rendered frame, mounts the overlay (`?perf=1`/`F3`), and applies a degraded preset to `app.renderer` + `app.resize()`. Exposes `window.apexFrameBudget`. |
-| `scripts/qa-apex13-frame-budget.ts` | The policy probe: exercises the policy sequences (good, sustained over-budget, hysteresis, at-`low`), the stall/invalid sample rules, the shared quality writer, and the boot wiring. Exits non-zero on any failure. |
+| `scripts/qa-apex13-frame-budget.ts` | The policy probe: exercises the policy sequences (good, sustained over-budget, hysteresis, at-`low`), the stall/invalid sample rules, the 2x-budget spike tail (including a passing p95 with a 3% tail), the overlay's counters, the shared quality writer, and the boot wiring. Exits non-zero on any failure. |
 | `e2e/frame-budget.mjs` | The browser gate: boots the built bundle with `?perf=1`, waits for a real `FrameStats` window, proves the overlay and the renderer agree on the preset, then drives 600 over-budget frames through the production sampling path and asserts the real renderer reaches `low`. |
 | `tests/frame-monitor.test.ts` | Window/sample/degrade truth table. |
 | `tests/frame-overlay.test.ts` | Text + attribute projection, including the over-budget state. |
@@ -168,10 +168,12 @@ export function mountFrameOverlay(host: HTMLElement, doc: Document): FrameOverla
 ## Acceptance criteria
 
 1. **AC1 — instrumentation.** With `?perf=1` (or `F3`) the game shows an overlay
-   containing the 60 fps budget, p50/p95 frame time, the over-budget sample count
-   and the active preset, after a window closes. It is hidden by default, has no
-   per-frame DOM churn (text changes only when the formatted value changes), and
-   is exposed as `window.apexFrameBudget` for tooling/evidence.
+   containing the 60 fps budget, p50/p95 frame time, the over-budget and spike
+   counts, the spike ratio, the active preset, and the draw calls + geometry/texture
+   counts of the frame it summarises (#APEX-43), after a window closes. It is
+   hidden by default, has no per-frame DOM churn (text changes only when the
+   formatted value changes), and is exposed as `window.apexFrameBudget` for
+   tooling/evidence.
 2. **AC2 — one statistics pipeline.** The monitor calls `summarizeFrames`; neither
    the monitor, the overlay nor `main.ts` computes a percentile or `ok` itself.
    A test fails if a second percentile implementation appears.
@@ -184,12 +186,19 @@ export function mountFrameOverlay(host: HTMLElement, doc: Document): FrameOverla
    and shadow type per preset, and that the runtime path touches only the mutable
    fields (no `antialias`).
 5. **AC5 — evidence and gates.** `bun run frame:check` exercises the policy and
-   exits 0; `bun run frame:e2e` proves the built bundle mounts the overlay and
-   that the production sampling path steps the **real** renderer to `low`;
-   `bun run typecheck`, `bun run test`, `bun run build` and `bun run perf:smoke`
-   stay green. The overlay's reported quantity matches the CI `FrameStats`
-   definition: budget = 1000/60 ms plus a 1 ms in-game vsync tolerance,
-   `ok` = p95 within that budget.
+   exits 0; `bun run frame:e2e` proves the built bundle mounts the overlay, reports
+   the draw/memory counters, and that the production sampling path steps the
+   **real** renderer to `low` and counts a forced spike tail; `bun run typecheck`,
+   `bun run test`, `bun run build` and `bun run perf:smoke` stay green. The
+   overlay's reported quantity matches the CI `FrameStats` definition: budget =
+   1000/60 ms plus a 1 ms in-game vsync tolerance, `ok` = p95 within that budget.
+6. **AC6 — the tail is bounded, not inferred (#APEX-44).** `FrameStats` carries
+   `spikes` (samples over **2×** the effective budget) and `spikeRatio`, computed
+   in the one `summarizeFrames`; `withinSpikeBudget` is the single 1%-of-frames
+   predicate. A window whose p95 passes can still fail the tail
+   (97×10 ms + 3×50 ms is `ok` but 3% spikes), and `bun run perf:smoke` fails a
+   stage above 1% spikes. Real-GPU certification of this bound remains a hardware
+   measurement, like AC1.
 
 ## Invariants
 

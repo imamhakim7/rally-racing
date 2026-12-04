@@ -73,7 +73,7 @@ import { motionPolicy, resolveMotionState } from "./engine/motion";
 import { mountMotionBlur } from "./ui/motionBlur";
 import { createTouchControls } from "./ui/touchControls";
 import { mountSettingsPanel, type SettingsPanelHandle } from "./ui/settingsPanel";
-import { mountFrameOverlay, type FrameOverlayHandle } from "./ui/frameOverlay";
+import { mountFrameOverlay, type FrameCounters, type FrameOverlayHandle } from "./ui/frameOverlay";
 
 /**
  * Browser entry point. Boots the engine with the stage scene and wires the
@@ -506,7 +506,7 @@ function bootGame(assessment: SupportAssessment): void {
     lastFrameAt = now;
     const window = frameMonitor.push(frameMs);
     if (!window) return;
-    frameOverlay.update(window.stats, window.preset);
+    frameOverlay.update(window.stats, window.preset, rendererCounters());
     if (!window.degraded) return;
     const preset = QUALITY_PRESETS[window.preset];
     app.renderer.setQuality?.(preset);
@@ -580,6 +580,17 @@ function bootGame(assessment: SupportAssessment): void {
           }
         : () => sampleFrame(),
   });
+  // The overlay reports the counters the epic names (#APEX-43), read from the
+  // renderer that just drew the frame. `info` is optional on the handle (test
+  // fakes), so a missing info object reads as zero rather than throwing.
+  const rendererCounters = (): FrameCounters => {
+    const info = app.renderer.info;
+    return {
+      drawCalls: info?.render.calls ?? 0,
+      geometries: info?.memory.geometries ?? 0,
+      textures: info?.memory.textures ?? 0,
+    };
+  };
   app.start();
 
   // #APEX-13: expose the frame-budget instrument for evidence scripts and the
@@ -589,6 +600,9 @@ function bootGame(assessment: SupportAssessment): void {
     overlay: frameOverlay,
     get stats() {
       return frameMonitor.stats;
+    },
+    get counters() {
+      return rendererCounters();
     },
     setVisible: (visible: boolean) => frameOverlay.setVisible(visible),
     // Evidence hook: feed a measured frame through the production sampling path
@@ -690,6 +704,8 @@ declare global {
     monitor: FrameMonitor;
     overlay: FrameOverlayHandle;
     readonly stats: import("./engine/frame-budget").FrameStats | null;
+    /** Renderer counters reported by this window (#APEX-43). */
+    readonly counters: FrameCounters;
     setVisible(visible: boolean): void;
     /** Feed a measured frame through the production sampling path (evidence). */
     sampleFrame(frameMs: number): void;

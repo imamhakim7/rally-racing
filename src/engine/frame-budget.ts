@@ -12,6 +12,18 @@
 /** The 60 fps frame target: 1000/60 ms. */
 export const FRAME_BUDGET_MS = 1000 / 60;
 
+/**
+ * A *spike* is a frame costing more than twice the effective budget (#APEX-44).
+ * A p95 inside the budget does not bound the tail: 4 frames in 100 can each cost
+ * 3× the budget and the p95 still passes. The epic's explicit tail rule — no
+ * more than 1% of frames over 2× budget — therefore gets its own sample count,
+ * its own ratio and its own predicate, all in the one summariser.
+ */
+export const SPIKE_BUDGET_FACTOR = 2;
+
+/** The share of frames allowed to exceed twice the budget: 1% (#APEX-44). */
+export const MAX_SPIKE_RATIO = 0.01;
+
 /** A frame time budget plus the slack a CI/software-rendered run is allowed. */
 export interface FrameBudget {
   /** The target cost of one frame, in milliseconds (defaults to 1000/60). */
@@ -34,9 +46,13 @@ export interface FrameStats {
   max: number;
   /** Samples strictly greater than `budgetMs`. */
   overBudget: number;
+  /** Samples strictly greater than `spikeBudgetMs(budgetMs)` (2× the budget). */
+  spikes: number;
+  /** `spikes / samples` (`0` when there are no samples). */
+  spikeRatio: number;
   /** The effective budget the samples were compared to. */
   budgetMs: number;
-  /** `true` when every sample is within `budgetMs` (`p95 <= budgetMs`). */
+  /** `true` when `p95 <= budgetMs`. */
   ok: boolean;
 }
 
@@ -65,10 +81,22 @@ export function percentile(sortedAscending: readonly number[], p: number): numbe
 export function summarizeFrames(samplesMs: readonly number[], budgetMs: number): FrameStats {
   const clean = samplesMs.filter((v) => Number.isFinite(v) && v >= 0).slice().sort((a, b) => a - b);
   if (clean.length === 0) {
-    return { samples: 0, mean: 0, p50: 0, p95: 0, max: 0, overBudget: 0, budgetMs, ok: false };
+    return {
+      samples: 0,
+      mean: 0,
+      p50: 0,
+      p95: 0,
+      max: 0,
+      overBudget: 0,
+      spikes: 0,
+      spikeRatio: 0,
+      budgetMs,
+      ok: false,
+    };
   }
   const total = clean.reduce((sum, v) => sum + v, 0);
   const p95 = percentile(clean, 95);
+  const spikes = clean.filter((v) => v > spikeBudgetMs(budgetMs)).length;
   return {
     samples: clean.length,
     mean: total / clean.length,
@@ -76,9 +104,24 @@ export function summarizeFrames(samplesMs: readonly number[], budgetMs: number):
     p95,
     max: clean[clean.length - 1]!,
     overBudget: clean.filter((v) => v > budgetMs).length,
+    spikes,
+    spikeRatio: spikes / clean.length,
     budgetMs,
     ok: p95 <= budgetMs,
   };
+}
+
+/** The threshold a frame must exceed to count as a spike: `2 × budgetMs`. */
+export function spikeBudgetMs(budgetMs: number): number {
+  return budgetMs * SPIKE_BUDGET_FACTOR;
+}
+
+/**
+ * The epic's tail rule (#APEX-44): at most `MAX_SPIKE_RATIO` of frames may be
+ * spikes. An empty window has no evidence, so it is not a violation.
+ */
+export function withinSpikeBudget(stats: FrameStats): boolean {
+  return stats.spikeRatio <= MAX_SPIKE_RATIO;
 }
 
 /** `targetMs + toleranceMs`, the effective ceiling a sample is compared to. */
