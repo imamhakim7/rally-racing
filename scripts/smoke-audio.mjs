@@ -8,7 +8,7 @@
 // — so the build could have been silent and every unit test still green.
 //
 // This boots the built bundle in headless Chromium, unlocks audio with a real
-// gesture, starts a stage race, holds the throttle, and asserts:
+// gesture, drives the auto-started stage race, and asserts:
 //
 //   * `assets/manifest.json` ships engine/tyres/wind/rain as encoded
 //     audio/mpeg|audio/ogg content-addressed files;
@@ -111,23 +111,20 @@ async function run() {
   try {
     await page.goto(`${origin}/`, { waitUntil: "load" });
     await waitForFunction(page, () => Boolean(window.apexStage?.app), 20_000);
+
+    // #APEX-48 changed the default entry to boot an immediately playable run, so
+    // the shipped build goes straight into `countdown` -> `racing` and never
+    // renders `stage_select`. Accept that auto-run (the menu path is covered by
+    // e2e/core-journey.mjs AC2) and wait for it to be under way.
     await waitForFunction(
       page,
-      () => document.querySelector(".apex-hud")?.dataset.phase === "stage_select",
+      () => ["countdown", "racing"].includes(document.querySelector(".apex-hud")?.dataset.phase ?? ""),
       20_000,
     );
 
     // A real pointer gesture unlocks the AudioContext (browser autoplay policy).
-    const firstCard = page.locator(".apex-card").first();
-    await page.evaluate(() => {
-      const menu = window.apexStage?.menu;
-      if (menu) {
-        menu.element.hidden = false;
-        menu.showScreen("stage_select");
-      }
-    });
-    await firstCard.click();
-    await page.getByRole("button", { name: "Race", exact: true }).click();
+    // The app unlocks once on the first `pointerdown`/`keydown`.
+    await page.mouse.click(640, 360);
     await waitForFunction(
       page,
       () => document.querySelector(".apex-hud")?.dataset.phase === "racing",
