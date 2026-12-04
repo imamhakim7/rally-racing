@@ -37,6 +37,14 @@ export interface StagePlayer {
   /** Apply render interpolation for `alpha` in [0,1) (no drawing). */
   interpolate(alpha: number): void;
   dispose(): void;
+  /**
+   * Interpolated world x/z position (#APEX-46). The race detector reads this, so
+   * the race is scored from the car the player actually drives — never a second,
+   * hidden `Vehicle` that can drift out of sync with it.
+   */
+  position(): { x: number; z: number };
+  /** Current ground speed in km/h (#APEX-46), for the race HUD telemetry. */
+  speedKmh(): number;
 }
 
 export interface StageSceneOptions {

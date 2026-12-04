@@ -5,7 +5,8 @@
  * both agree on a small structural shape. That keeps APEX-4 deliverable while
  * APEX-3 is still in flight, and the mapping lives next to the data it reads.
  */
-import type { RaceStageShape, StageCircuit } from "./types";
+import type { ResolvedGate, RaceStageShape, StageCircuit } from "./types";
+import type { RaceGate } from "../race/gate-crossing";
 import type { StageDefinition } from "../race/types";
 
 /**
@@ -25,6 +26,21 @@ export function toRaceStage(circuit: StageCircuit): RaceStageShape {
     finishId: "finish",
     gateCount: checkpoints.length + 1,
   };
+}
+
+/**
+ * Project the resolved stage gates (`StageWorld.gates`, #APEX-4) into the flat
+ * `RaceGate` shape the in-world detector (#APEX-46) consumes. The gates are in
+ * stage order with the finish last, so a crossing list preserves race order.
+ */
+export function toRaceGates(gates: readonly ResolvedGate[]): RaceGate[] {
+  return gates.map((gate) => ({
+    id: gate.id,
+    x: gate.position.x,
+    z: gate.position.z,
+    heading: gate.heading,
+    width: gate.width,
+  }));
 }
 
 /** Rally target pace used to synthesise a reference time for a stage. */

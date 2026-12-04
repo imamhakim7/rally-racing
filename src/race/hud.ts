@@ -9,8 +9,6 @@ export interface RaceHudHandlers {
   onQuit: () => void;
   /** Advance to the next stage from the results screen (#APEX-11). */
   onNextStage: () => void;
-  /** Simulated gate crossing from the keyboard harness (until #APEX-16 lands). */
-  onCrossGate: (gateId: string) => void;
 }
 
 /** Resolved minimap path (normalised 0..1) as supplied by `StageWorld`. */
@@ -173,10 +171,9 @@ function svg<K extends keyof SVGElementTagNameMap>(
  *
  * Pure projection — it reads the controller and a telemetry snapshot and never
  * owns race state. `buildHudState` does the formatting/projection so the
- * semantics are unit-tested headlessly; this class only paints. It also hosts
- * the keyboard harness used to simulate gate crossings until in-world gate
- * detection (#APEX-16) supplies real ones: digits `1..9` cross checkpoint N,
- * `F` crosses the finish (both only while racing), `R` restarts, `Q` quits.
+ * semantics are unit-tested headlessly; this class only paints. Gate crossings
+ * are supplied by the in-world detector (#APEX-46), so the HUD no longer hosts a
+ * keyboard harness: `R` restarts, `Q` quits and `V` toggles voice.
  */
 export class RaceHud {
   private readonly handlers: RaceHudHandlers;
@@ -205,8 +202,6 @@ export class RaceHud {
   private readonly resultsBody: HTMLTableSectionElement;
   private readonly posNode: HTMLParagraphElement;
   private readonly keyListener: (event: KeyboardEvent) => void;
-  private currentStageGateIds: string[] = [];
-  private finishId = "finish";
   private minimap: HudMinimap | null = null;
   private telemetry: (() => HudTelemetry | null) | null = null;
   private paceSource: (() => PaceNoteView | null) | null = null;
@@ -218,7 +213,7 @@ export class RaceHud {
   private lastSplitIndex = -1;
   /** When false the built-in select panel is suppressed (#APEX-11 owns the menu). */
   private stageSelectEnabled = true;
-  /** When false the keyboard harness ignores keys (menus/tutorial own input). */
+  /** When false the HUD ignores keys (menus/tutorial own input). */
   private keyboardEnabled = true;
 
   constructor(handlers: RaceHudHandlers) {
@@ -311,7 +306,7 @@ export class RaceHud {
     const help = el(
       "div",
       "apex-help",
-      "keys: W/A/S/D or arrows drive · 1..9 cross checkpoint · F finish · R restart · Q quit · V voice",
+      "keys: W/A/S/D or arrows drive · R restart · Q quit · V voice",
     );
     this.resultsPanel.append(resultsTitle, this.posNode, table, restart, nextStage, quit, help);
 
@@ -366,7 +361,7 @@ export class RaceHud {
     this.stageSelectEnabled = enabled;
   }
 
-  /** Enable/disable the keyboard harness (off while the menus or tutorial own input). */
+  /** Enable/disable the HUD's remaining keys (off while the menus or tutorial own input). */
   setKeyboardEnabled(enabled: boolean): void {
     this.keyboardEnabled = enabled;
   }
@@ -416,11 +411,6 @@ export class RaceHud {
 
   /** Project the controller's current state onto the overlay. */
   render(controller: RaceController): void {
-    const stage = controller.stage;
-    if (stage) {
-      this.currentStageGateIds = stage.checkpoints.map((cp) => cp.id);
-      this.finishId = stage.finishId;
-    }
     const phase = controller.phase;
     this.root.dataset.phase = phase;
     this.toggle(this.selectPanel, phase === "stage_select" && this.stageSelectEnabled);
@@ -515,10 +505,11 @@ export class RaceHud {
 
   private renderResults(controller: RaceController): void {
     const result = controller.result!;
+    const finishId = controller.stage?.finishId ?? "finish";
     this.resultsBody.replaceChildren();
     for (const split of result.splits) {
       const row = el("tr");
-      const name = split.checkpointId === this.finishId ? "Finish" : split.checkpointId;
+      const name = split.checkpointId === finishId ? "Finish" : split.checkpointId;
       row.append(
         el("td", undefined, name),
         el("td", undefined, formatTime(split.delta)),
@@ -575,10 +566,6 @@ export class RaceHud {
       this.handlers.onRestart();
       return;
     }
-    if (key === "f") {
-      this.handlers.onCrossGate(this.finishId);
-      return;
-    }
     if (key === "v") {
       this.toggleVoice();
       return;
@@ -589,10 +576,6 @@ export class RaceHud {
         this.handlers.onStart();
       }
       return;
-    }
-    if (/^[1-9]$/.test(key)) {
-      const gate = this.currentStageGateIds[Number(key) - 1];
-      if (gate) this.handlers.onCrossGate(gate);
     }
   }
 
