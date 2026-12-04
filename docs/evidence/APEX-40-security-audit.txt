@@ -1,0 +1,53 @@
+APEX-40 pre-merge security audit
+Diff: 9fb74fe...226fa93  (origin/main...HEAD)
+Files: .gitignore, docs/evidence/APEX-34-audio-probe.json (deleted),
+       docs/openspecs/APEX-34.md, scripts/smoke-audio.mjs, tests/audio-assets.test.ts
+
+1) Dependency manifest changes (expect none):
+   none — package.json / bun.lock / vite.config.ts / src/ are not touched.
+
+2) Risky sink scan (changed code files only):
+   tests/audio-assets.test.ts:1:  import { execFileSync } from "node:child_process";
+   tests/audio-assets.test.ts:154: execFileSync("git", ["ls-files", "--error-unmatch", PROBE], {
+   Every other changed file is documentation or a comment-only script edit.
+   The `execFileSync` call uses a fixed binary ("git"), a fixed argv array and a
+   module-constant path (`PROBE`); no shell is spawned, no interpolation, no
+   caller/user input reaches it -> not an injection sink.
+
+3) Secret-like tokens in the change:
+   none. Scanned the diff and every changed file for
+   secret|password|token|api_key|private_key|AKIA…|BEGIN …PRIVATE KEY: no matches.
+
+4) Removed artifact disclosure (the point of the fix):
+   The deleted docs/evidence/APEX-34-audio-probe.json carried
+   "origin": "http://127.0.0.1:36029" plus loopback asset URLs — a local machine's
+   run, committed as if it were CI evidence, contradicting its own openspec.
+   Deleting it from the index removes that stale internal-origin disclosure and
+   the false-attribution risk. No credentials or PII were present in the file.
+
+5) New external surface introduced:
+   none. No endpoint, network listener, DOM sink, storage key, env var or shell
+   pipeline is added. The only new import is node:child_process inside a test.
+
+6) .gitignore rule blast radius:
+   $ git check-ignore -v docs/evidence/APEX-34-audio-probe.json
+   .gitignore:24:/docs/evidence/APEX-34-audio-probe.json  docs/evidence/APEX-34-audio-probe.json
+   Other evidence paths are untouched (no over-match); the rule is root-anchored
+   and matches exactly one artifact path.
+
+7) Producer path / CI upload still aligned:
+   scripts/smoke-audio.mjs writes docs/evidence/APEX-34-audio-probe.json;
+   .github/workflows/smoke.yml uploads the same path in the apex-smoke-evidence
+   artifact (if: always()). The fix keeps the artifact, only refuses the commit.
+
+8) Dependency CVE baseline:
+   $ bun audit  ->  No vulnerabilities found (checked 145 packages)
+
+9) Test walk-through (does the new test authenticate/trust anything?):
+   The #APEX-40 test reads .gitignore and .github/workflows/smoke.yml and shells
+   out to `git ls-files --error-unmatch <constant>`. Read-only, no secrets, no
+   network, constant arguments. It fails when the probe is force-tracked (proven
+   by adding it with `git add -f` and re-running: 1 failed) and passes when it is
+   untracked.
+
+Verdict: PASS — no blocking findings. No bug ticket opened.

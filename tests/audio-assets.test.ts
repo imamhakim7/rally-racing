@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +11,12 @@ import {
   type AudioManifest,
 } from "../src/audio/assets";
 import type { AssetManifest, BudgetConfig, LoadProfile } from "../src/assets/types";
+
+// #APEX-40 — the audio probe is evidence of the run that just executed, never a
+// committed claim. It was tracked once and reported `http://127.0.0.1:36029`
+// from the author's machine, and `bun run smoke:audio` then rewrote a tracked
+// file on every local run. The path stays (the workflow uploads the artifact);
+// git refuses the file and this test fails if a copy is ever added again.
 
 // #APEX-17 — the shipped build must be audible. This is the regression test the
 // QA gate added (#APEX-34): the pipeline must emit encoded bus loops within the
@@ -130,5 +137,31 @@ describe("#APEX-17 runtime — the graph must be fed buffers", () => {
     expect(fetched).toHaveLength(4);
     expect(Object.keys(assets).sort()).toEqual(["engine", "tyres", "wind"]);
     expect(assets.rain).toBeUndefined();
+  });
+});
+
+describe("#APEX-40 the audio probe is evidence of a run, not a committed claim", () => {
+  const PROBE = "docs/evidence/APEX-34-audio-probe.json";
+
+  it("gitignores the artifact path but refuses the file itself", () => {
+    const ignore = readFileSync(join(ROOT, ".gitignore"), "utf8");
+    expect(ignore).toMatch(/^\/docs\/evidence\/APEX-34-audio-probe\.json$/m);
+
+    // `git ls-files --error-unmatch` exits 1 when the path is not tracked. On
+    // the pre-fix tree it exits 0 (the local-run JSON was committed), so this
+    // assertion is the regression's teeth.
+    expect(() =>
+      execFileSync("git", ["ls-files", "--error-unmatch", PROBE], {
+        cwd: ROOT,
+        stdio: "pipe",
+      }),
+    ).toThrow();
+  });
+
+  it("keeps the producer path and the CI artifact upload in sync", () => {
+    const script = readFileSync(join(ROOT, "scripts/smoke-audio.mjs"), "utf8");
+    expect(script).toContain('"APEX-34-audio-probe.json"');
+    const workflow = readFileSync(join(ROOT, ".github/workflows/smoke.yml"), "utf8");
+    expect(workflow).toContain(PROBE);
   });
 });

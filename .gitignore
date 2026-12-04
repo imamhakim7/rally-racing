@@ -16,3 +16,9 @@ dist/
 
 # Playwright's downloaded browsers are runtime state, not source.
 .playwright/
+
+# #APEX-40: the audio smoke probe is written by the run that just executed and
+# uploaded as a CI artifact. A committed copy reports whatever machine produced
+# it (the tracked file claimed http://127.0.0.1:36029), which is a local-run
+# claim, not evidence. Keep the path (the workflow uploads it) but never commit.
+/docs/evidence/APEX-34-audio-probe.json
