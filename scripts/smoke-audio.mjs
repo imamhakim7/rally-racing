@@ -18,7 +18,9 @@
 //   * the mix is being driven by the car (engine gain > 0 while accelerating).
 //
 // The report is a CI artifact (`docs/evidence/APEX-34-audio-probe.json`), not a
-// committed claim: the numbers must come from the run that just executed.
+// committed claim: the numbers must come from the run that just executed. The
+// path is gitignored and `tests/audio-assets.test.ts` fails if it is tracked
+// (#APEX-40 — the committed copy carried a local 127.0.0.1 origin).
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { launchChromium, startDistServer } from "../e2e/serve-dist.mjs";

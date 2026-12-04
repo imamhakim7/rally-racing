@@ -21,7 +21,8 @@ browser:
 
 `docs/evidence/APEX-34-audio-probe.json` is written by the run and uploaded as a
 CI artifact — it is deliberately **not** committed: a committed probe would be a
-claim, not evidence.
+claim, not evidence. `.gitignore` keeps the artifact path but refuses the file,
+and `tests/audio-assets.test.ts` fails if a copy is ever tracked (#APEX-40).
 
 **Local run:** `bun run build && bun run smoke:audio` (the runtime image ships
 the pinned Chromium; on a desktop `CHROME_BIN` may point at a local Chrome).
