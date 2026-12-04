@@ -1,0 +1,84 @@
+PASS  at least 6 bundled circuits — 6
+
+=== AC1/AC2/AC4: closed loop, target length, no gaps ===
+PASS  alpine-forest: spline.closed — true
+PASS  alpine-forest: length @2m >= 1500 — 1744.4
+PASS  alpine-forest: length @fine >= 1500 — 1744.4
+PASS  alpine-forest: length stable across sample rates (<5m delta) — delta=0.00
+PASS  alpine-forest: seam gap <= 1cm — 0.00000m
+PASS  alpine-forest: start on centreline — 0.0000m
+PASS  alpine-forest: distances monotonic, no NaN
+PASS  alpine-forest: max step <= 2x sampleStep — 2.000
+PASS  alpine-forest: seam tangent continuous (no cusp) — dot=0.9999
+PASS  canyon-sprint: spline.closed — true
+PASS  canyon-sprint: length @2m >= 1500 — 1586.5
+PASS  canyon-sprint: length @fine >= 1500 — 1586.5
+PASS  canyon-sprint: length stable across sample rates (<5m delta) — delta=0.00
+PASS  canyon-sprint: seam gap <= 1cm — 0.00000m
+PASS  canyon-sprint: start on centreline — 0.0000m
+PASS  canyon-sprint: distances monotonic, no NaN
+PASS  canyon-sprint: max step <= 2x sampleStep — 2.001
+PASS  canyon-sprint: seam tangent continuous (no cusp) — dot=1.0000
+PASS  coastal-cliffs: spline.closed — true
+PASS  coastal-cliffs: length @2m >= 1500 — 1687.9
+PASS  coastal-cliffs: length @fine >= 1500 — 1687.9
+PASS  coastal-cliffs: length stable across sample rates (<5m delta) — delta=0.00
+PASS  coastal-cliffs: seam gap <= 1cm — 0.00000m
+PASS  coastal-cliffs: start on centreline — 0.0000m
+PASS  coastal-cliffs: distances monotonic, no NaN
+PASS  coastal-cliffs: max step <= 2x sampleStep — 2.000
+PASS  coastal-cliffs: seam tangent continuous (no cusp) — dot=1.0000
+PASS  desert-dunes: spline.closed — true
+PASS  desert-dunes: length @2m >= 1500 — 1712.2
+PASS  desert-dunes: length @fine >= 1500 — 1712.2
+PASS  desert-dunes: length stable across sample rates (<5m delta) — delta=0.00
+PASS  desert-dunes: seam gap <= 1cm — 0.00000m
+PASS  desert-dunes: start on centreline — 0.0000m
+PASS  desert-dunes: distances monotonic, no NaN
+PASS  desert-dunes: max step <= 2x sampleStep — 2.000
+PASS  desert-dunes: seam tangent continuous (no cusp) — dot=1.0000
+PASS  mountain-pass: spline.closed — true
+PASS  mountain-pass: length @2m >= 1500 — 1751.5
+PASS  mountain-pass: length @fine >= 1500 — 1751.5
+PASS  mountain-pass: length stable across sample rates (<5m delta) — delta=0.00
+PASS  mountain-pass: seam gap <= 1cm — 0.00000m
+PASS  mountain-pass: start on centreline — 0.0000m
+PASS  mountain-pass: distances monotonic, no NaN
+PASS  mountain-pass: max step <= 2x sampleStep — 2.000
+PASS  mountain-pass: seam tangent continuous (no cusp) — dot=0.9999
+PASS  valley-rally: spline.closed — true
+PASS  valley-rally: length @2m >= 1500 — 1644.6
+PASS  valley-rally: length @fine >= 1500 — 1644.6
+PASS  valley-rally: length stable across sample rates (<5m delta) — delta=0.00
+PASS  valley-rally: seam gap <= 1cm — 0.00000m
+PASS  valley-rally: start on centreline — 0.0000m
+PASS  valley-rally: distances monotonic, no NaN
+PASS  valley-rally: max step <= 2x sampleStep — 2.001
+PASS  valley-rally: seam tangent continuous (no cusp) — dot=1.0000
+
+=== AC1: real built world — finish gate coincides with the start line ===
+PASS  alpine-forest: finish gate == start line world x/z — 0.00000m
+PASS  alpine-forest: finish.t is the seam — t=1
+PASS  canyon-sprint: finish gate == start line world x/z — 0.00000m
+PASS  canyon-sprint: finish.t is the seam — t=1
+PASS  coastal-cliffs: finish gate == start line world x/z — 0.00000m
+PASS  coastal-cliffs: finish.t is the seam — t=1
+PASS  desert-dunes: finish gate == start line world x/z — 0.00000m
+PASS  desert-dunes: finish.t is the seam — t=1
+PASS  mountain-pass: finish gate == start line world x/z — 0.00000m
+PASS  mountain-pass: finish.t is the seam — t=1
+PASS  valley-rally: finish gate == start line world x/z — 0.00000m
+PASS  valley-rally: finish.t is the seam — t=1
+
+=== AC3/AC5: RaceController lap semantics (real circuit definition) ===
+PASS  closed circuit defaults to 3 laps — 3
+PASS  starts on lap 1 / 0 completed
+PASS  first line crossing -> lap 2, 1 completed — phase=racing lap=2
+PASS  next checkpoint reset to first gate — cp-crest
+PASS  progress reset to 0 after the line — 0
+PASS  second crossing -> lap 3 (run continues)
+PASS  third crossing finishes the run — finished
+PASS  result records 3 laps + 3 lap times
+PASS  single-lap stage still finishes on first crossing — laps=1 phase=finished
+
+ALL INDEPENDENT CHECKS PASSED

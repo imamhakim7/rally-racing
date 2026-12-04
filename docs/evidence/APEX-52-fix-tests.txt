@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-52
+
+
+ Test Files  72 passed (72)
+      Tests  587 passed (587)
+   Start at  11:05:37
+   Duration  26.47s (tests 93%, import 4%, transform 1%, worker 1%)
+

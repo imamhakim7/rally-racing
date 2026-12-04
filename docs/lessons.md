@@ -104,3 +104,22 @@ because a gate nobody has seen fail is indistinguishable from a gate that cannot
 fail. When unrelated tickets are cancelled, the gate for their epic outcome is not
 cancelled with them.
 
+## L8 — Changing a shipped default invalidates the gates that pin it (#APEX-52, #APEX-56, #APEX-57)
+
+Making the circuit a closed loop turned the default route's stage into a 3-lap run
+and moved the first gate from ~92 m to ~349 m. Unit tests, `typecheck` and `build`
+stayed green, and #APEX-52's own verification declared the cross-ticket regressions
+resolved — but two **required** browser gates still encoded the old default: the
+journey crossed the finish once (a single-lap harness) and the player-car autopilot
+steered to the centreline tangent at the *nearest* sample (fine on a ~300 m sprint,
+permanently pinned against the barrier on a 1744 m loop). Both went red on `main`
+(#APEX-56, #APEX-57).
+
+**Rule:** a change to a shipped **default** — the boot route, the default stage or
+lap count, the track geometry — is not done until every required browser gate that
+exercises that default is run and its fixture assumptions (lap count, step budget,
+straight-vs-loop steering law) are re-checked in the *same* change. Green
+unit/type/build is not evidence about the built entry point (see L7). The reminder:
+run `xvfb-run -a bun run test:e2e` **and** `test:player-car` before claiming a
+route/stage default is safe.
+

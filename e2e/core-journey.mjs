@@ -171,13 +171,25 @@ async function run() {
     const gateCount = await page.evaluate(
       () => window.apexStage?.race?.session?.controller?.stage?.checkpoints?.length ?? 0,
     );
+    const totalLaps = await page.evaluate(
+      () => window.apexStage?.race?.session?.controller?.totalLaps ?? 1,
+    );
     if (!(gateCount > 0)) problems.push(`stage has no checkpoints (${gateCount})`);
     // Cross every checkpoint in order, then the finish. Extra keys are no-ops.
-    for (let i = 1; i <= Math.max(gateCount, 1); i += 1) {
-      await page.keyboard.press(String(i));
+    //
+    // #APEX-52: the default route's circuit is a closed loop, so the stage runs
+    // `totalLaps` laps. Every finish crossing but the last only advances the lap
+    // counter and re-arms the gate order (progress resets), so a single pass
+    // would park the run on lap 2 forever. Repeat the checkpoint tour once per
+    // lap; the final `f` crossing ends the run.
+    for (let lap = 0; lap < Math.max(totalLaps, 1); lap += 1) {
+      for (let i = 1; i <= Math.max(gateCount, 1); i += 1) {
+        await page.keyboard.press(String(i));
+        await page.waitForTimeout(150);
+      }
+      await page.keyboard.press("f");
       await page.waitForTimeout(150);
     }
-    await page.keyboard.press("f");
     await waitForPhase(page, "finished", 5000);
     await page.screenshot({ path: resultsShot });
 

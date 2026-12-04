@@ -1,0 +1,10 @@
+# APEX-52 QA — #APEX-16 core journey e2e (required CI job 'journey')
+
+## HEAD f4c6b45 (this branch) — FAIL
+  "ok": false,
+  "problems": [
+    "fatal: waitForFunction: Timeout 5000ms exceeded.\n    at waitForPhase (/root/sarawedi-worktrees/wt/APEX-52/e2e/core-journey.mjs:45:9)\n    at run (/root/sarawedi-worktrees/wt/APEX-52/e2e/core-journey.mjs:181:11)"
+
+## base 2e64a0b (before #APEX-52) — PASS
+  "ok": true,
+  "problems": []

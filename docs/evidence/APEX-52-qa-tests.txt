@@ -1,0 +1,19 @@
+# APEX-52 QA — full suite, typecheck, build (HEAD f4c6b45)
+$ bun run test
+
+ Test Files  72 passed (72)
+      Tests  587 passed (587)
+   Start at  10:57:24
+   Duration  25.65s (tests 96%, import 3%, transform 1%, worker 1%)
+
+
+$ bun run typecheck
+$ tsc --noEmit
+exit=0
+
+$ bun run build
+✓ built in 1.14s
+$ bun run gen:headers --dist
+$ bun scripts/gen-headers.mjs --dist
+headers: wrote dist/_headers (8 immutable paths from the manifest)
+exit=0

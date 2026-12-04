@@ -1,0 +1,10 @@
+# APEX-52 QA — #APEX-49 player-car e2e (required CI job 'player-car')
+
+## HEAD f4c6b45 — FAIL
+ok= False checks= {'exposed': True, 'throttle': True, 'gateCrossed': False, 'noErrors': False}
+problems= ['no in-world gate crossed (first={"id":"cp-crest","t":0.2}, maxProgress=0.143348623853211, steps=12000)']
+gate: None maxProgress= 0.143348623853211 steps= 12000 travelled= 233.82503077449076
+
+## base 2e64a0b — PASS
+ok= True checks= {'exposed': True, 'throttle': True, 'gateCrossed': True, 'noErrors': True}
+gate crossed= cp-crest t=0.2 progress=0.2017 step=297 (travelled ~92 m)
