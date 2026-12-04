@@ -1,0 +1,22 @@
+# APEX-50 QA — live player-journey e2e on the built bundle (seat-qa)
+$ xvfb-run -a bun run test:e2e
+$ bun e2e/core-journey.mjs
+{
+  "ok": true,
+  "generatedAt": "2026-12-04T08:19:30.842Z",
+  "origin": "http://127.0.0.1:45747",
+  "stage": "alpine-forest",
+  "checkpoints": 4,
+  "position": 1,
+  "finishTime": 0.6333333333333336,
+  "checks": {
+    "boot": true,
+    "stageSelect": true,
+    "countdownGatesInput": true,
+    "results": true,
+    "retry": true,
+    "deterministicHarness": true
+  },
+  "problems": []
+}
+exit=0

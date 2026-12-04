@@ -1,0 +1,794 @@
+# APEX-50 QA — negative/mutation check: the fast-lane guard must FAIL when a seam is dropped
+$ sed -i 's/assessSupport(/assessSupportDISABLED(/' src/main.ts
+$ vitest run tests/boot-wiring.test.ts
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-50
+
+ ❯ tests/boot-wiring.test.ts (9 tests | 1 failed) 25ms
+   ❯ src/main.ts boot wiring (9)
+     × keeps the WebGL2 capability gate and the unsupported screen (#9/#APEX-14) 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/boot-wiring.test.ts > src/main.ts boot wiring > keeps the WebGL2 capability gate and the unsupported screen (#9/#APEX-14)
+AssertionError: expected 'import { createEngine, type EngineApp…' to match /assessSupport\(/
+
+- Expected:
+/assessSupport\(/
+
++ Received:
+"import { createEngine, type EngineApp, type SceneHandle } from \"./engine\";
+import { FRAME_BUDGET_MS } from \"./engine/frame-budget\";
+import { FrameMonitor } from \"./engine/frame-monitor\";
+import { getWebGL2Context } from \"./engine/renderer\";
+import {
+  assessSupport,
+  detectCapabilities,
+  forcedUnsupportedAssessment,
+  resolveQualityPreset,
+  QUALITY_PRESETS,
+  type DeviceHints,
+  type GlCapabilities,
+  type SupportAssessment,
+} from \"./engine/capabilities\";
+import {
+  StageLibrary,
+  createStageScene,
+  isWeatherPreset,
+  sampleSpline,
+  toStageDefinition,
+  type StageSceneHandle,
+  type TimeOfDaySpec,
+} from \"./stage\";
+import {
+  PaceNoteTracker,
+  bootRace,
+  buildPaceNotes,
+  createSpeechVoice,
+  createTelemetryHarness,
+  nearestDistanceOnSpline,
+  type SpeechSource,
+  type Voice,
+} from \"./race\";
+import { createKeyboardInput, type InputSource, type KeyboardTarget } from \"./input/keyboard\";
+import { mountSupportScreen } from \"./ui/supportScreen\";
+import { mountMenu, type MenuHandle } from \"./ui/menu\";
+import { nextStageId } from \"./ui/menu-model\";
+import { TutorialModel } from \"./ui/tutorial\";
+import { mountTutorialOverlay, type TutorialOverlayHandle } from \"./ui/tutorialOverlay\";
+import { createAiRaceScene, type AiRaceScene } from \"./scenes/aiRaceScene\";
+import { captureRace } from \"./ai/capture\";
+import { coerceDifficultyTier } from \"./ai/difficulty\";
+import { physicsSurfaceAt } from \"./ai\";
+import {
+  AudioMixer,
+  createLocalStorageSettingsStore,
+  createMemorySettingsStore,
+  createWebAudioPort,
+  kmhFromMetresPerSecond,
+  listenerFromCar,
+  loadAudioBusAssets,
+  loadAudioSettings,
+  resolveAudioUrl,
+  setAudioMuted,
+  setAudioVolume,
+  speed01FromKmh,
+  type AudioContextSource,
+  type AudioManifest,
+  type AudioPort,
+  type AudioSettings,
+  type AudioSettingsStore,
+  type CarAudioState,
+  type EnvironmentAudioState,
+} from \"./audio\";
+import {
+  createInputManager,
+  createLocalStorageStore,
+  type GameSettings,
+  type InputManager,
+} from \"./input\";
+import { applySettingsToDocument, systemPrefersReducedMotion } from \"./ui/a11y\";
+import { motionPolicy, resolveMotionState } from \"./engine/motion\";
+import { mountMotionBlur } from \"./ui/motionBlur\";
+import { createTouchControls } from \"./ui/touchControls\";
+import { mountSettingsPanel, type SettingsPanelHandle } from \"./ui/settingsPanel\";
+import { mountFrameOverlay, type FrameCounters, type FrameOverlayHandle } from \"./ui/frameOverlay\";
+
+/**
+ * Browser entry point. Boots the engine with the stage scene and wires the
+ * (minimal) stage select, then layers the stage race loop on top. With
+ * `?race=<stageId>` it boots the visible CPU race scene (#APEX-7) instead.
+ *
+ * Boot order matters here: WebGL2 and the required extensions are detected
+ * *first*. A browser that cannot run the game gets an actionable unsupported
+ * screen instead of a thrown error and a black canvas (#APEX-14); a supported
+ * browser gets a capability-derived quality preset.
+ *
+ * All simulation lives in `src/engine` / `src/ai`; stage data and world building
+ * live in `src/stage`; race state lives in `src/race`. The engine's fixed-timestep
+ * loop drives everything through one clock: the scene (via `sceneHandle.update`)
+ * and, when present, the race loop (via `onUpdate`), so world physics and race
+ * timing stay frame-rate independent and in lockstep.
+ *
+ * Integration note: the vehicle (#APEX-2, `src/physics`) consumes the resolved
+ * `StageWorld` (surface zones, gate transforms, spline); in-world gate detection
+ * for the race loop is left to a later integration ticket, so the race HUD hosts
+ * a keyboard harness for crossings (see `docs/openspecs/APEX-3.md` non-goals).
+ * The `?race=` scene is the watchable CPU race from #APEX-7 (evidence/playtest),
+ * built on the same `CpuDriver` + `Vehicle` logic as the headless simulator.
+ */
+const canvasElement = document.getElementById(\"app\");
+if (!(canvasElement instanceof HTMLCanvasElement)) {
+  throw new Error(\"Apex Rally boot failed: <canvas id=\\\"app\\\"> not found.\");
+}
+const canvas: HTMLCanvasElement = canvasElement;
+
+function deviceHints(): DeviceHints {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return { deviceMemory: nav.deviceMemory, hardwareConcurrency: nav.hardwareConcurrency };
+}
+
+/**
+ * #APEX-17: persistence for the audio mute/volume. Uses `localStorage` where it
+ * is available (and not blocked), otherwise an in-memory store so the game still
+ * runs. `localStorage` access itself can throw in a sandboxed frame.
+ */
+function audioSettingsStore(): AudioSettingsStore {
+  try {
+    return createLocalStorageSettingsStore(window.localStorage);
+  } catch {
+    return createMemorySettingsStore();
+  }
+}
+
+/**
+ * Probe WebGL2 on a throwaway canvas so the app canvas context is created once,
+ * later, with the preset's `antialias` attribute. Context attributes are fixed at
+ * creation and a supplied context makes three.js ignore its own `antialias`
+ * option — probing on the app canvas would silently force antialias on.
+ */
+function detectBootCapabilities(): GlCapabilities {
+  try {
+    const probe = document.createElement(\"canvas\");
+    const context = getWebGL2Context(probe);
+    const caps = detectCapabilities(context);
+    const lose = context?.getExtension(\"WEBGL_lose_context\") as { loseContext(): void } | null;
+    lose?.loseContext();
+    return caps;
+  } catch {
+    return detectCapabilities(null);
+  }
+}
+
+/** Detect support without ever throwing (context creation can throw in the wild). */
+function resolveAssessment(): SupportAssessment {
+  if (new URLSearchParams(location.search).get(\"forceUnsupported\") === \"1\") {
+    return forcedUnsupportedAssessment();
+  }
+  return assessSupportDISABLED(detectBootCapabilities(), deviceHints());
+}
+
+function showUnsupported(assessment: SupportAssessment): void {
+  document.body.setAttribute(\"data-support\", \"unsupported\");
+  const host = document.getElementById(\"support\") ?? document.body;
+  mountSupportScreen(host, assessment);
+  window.apexStage = { support: assessment };
+}
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null; // private mode / storage disabled — the store falls back to memory
+  }
+}
+
+function bootGame(assessment: SupportAssessment): void {
+  const quality = resolveQualityPreset(assessment);
+  document.body.setAttribute(\"data-support\", assessment.level);
+  canvas.setAttribute(\"data-support\", assessment.level);
+  // #APEX-13: the active preset is observable (and changes when the frame-budget
+  // governor steps it down), so evidence scripts and the browser smoke read it.
+  document.body.setAttribute(\"data-quality\", quality.id);
+  canvas.setAttribute(\"data-quality\", quality.id);
+
+  // Input abstraction + accessibility (#APEX-12). Settings load first and are
+  // applied to the document root before anything paints; the input manager owns
+  // the live binding table and feeds the telemetry harness a single command.
+  const settingsStore = createLocalStorageStore(safeLocalStorage());
+  let settings: GameSettings = settingsStore.load();
+  const reducedMotionQuery = (): MediaQueryList | null =>
+    typeof window.matchMedia === \"function\"
+      ? window.matchMedia(\"(prefers-reduced-motion: reduce)\")
+      : null;
+  const systemReducedMotion = systemPrefersReducedMotion(reducedMotionQuery);
+  const applySettings = (next: GameSettings): void => {
+    settings = next;
+    settingsStore.save(next);
+    applySettingsToDocument(document, next, systemReducedMotion);
+    input.setBindings(next.input.bindings);
+  };
+
+  const isTouch =
+    \"ontouchstart\" in window || (navigator.maxTouchPoints ?? 0) > 0;
+  const touch = isTouch ? createTouchControls(document.body, document) : null;
+  touch?.setVisible(true);
+  const input = createInputManager({
+    bindings: settings.input.bindings,
+    deadzone: settings.input.deadzone,
+    touch,
+  });
+  applySettingsToDocument(document, settings, systemReducedMotion);
+
+  const library = new StageLibrary();
+
+  // #APEX-7: the two scenes have different shapes (stage select vs. race field);
+  // they only share the engine's `SceneHandle` contract, so keep each narrow type
+  // separately. `bootRace()` is skipped when the AI scene owns the clock.
+  const params = new URLSearchParams(window.location.search);
+  const raceParam = params.get(\"race\");
+  const aiRaceId = raceParam && library.has(raceParam) ? raceParam : null;
+  // #APEX-8: `?difficulty=<tier>` tunes the visible CPU field; unknown ⇒ normal.
+  const difficultyParam = new URLSearchParams(window.location.search).get(\"difficulty\");
+  const aiTier = coerceDifficultyTier(difficultyParam);
+  // Camera motion policy (#APEX-12): reduced motion zeroes shake/blur in the scene.
+  const motion = motionPolicy(
+    resolveMotionState(settings.accessibility.reducedMotion, systemReducedMotion),
+  );
+  // #APEX-9: `?race=<stage>&ghost=<seed>` records a deterministic reference run
+  // in-process and replays it as a semi-transparent ghost over the live race, so a
+  // recorded run can be raced against. `ghost=on`/`ghost=1` uses the default seed.
+  // #APEX-29/#APEX-42: `?time=dusk&weather=rain` configures the environment at
+  // boot (the openspec's manual test path). The same values are runtime-switchable
+  // through `window.apexRace.scene.setWeather(...)` / `.sky.setTimeOfDay(...)`.
+  const timeParam = params.get(\"time\");
+  const bootTime: TimeOfDaySpec | undefined =
+    timeParam === \"midday\" || timeParam === \"dusk\"
+      ? timeParam
+      : timeParam !== null && timeParam.trim() !== \"\" && Number.isFinite(Number(timeParam))
+        ? Number(timeParam)
+        : undefined;
+  const weatherParam = params.get(\"weather\");
+  const bootWeather = isWeatherPreset(weatherParam) ? weatherParam : undefined;
+  const ghostParam = aiRaceId ? params.get(\"ghost\") : null;
+  let ghost: ReturnType<typeof captureRace>[\"trace\"] | undefined;
+  if (ghostParam && ghostParam !== \"0\") {
+    const parsed = Number.parseInt(ghostParam, 10);
+    const ghostSeed = Number.isFinite(parsed) ? parsed : 7;
+    ghost = captureRace(library.load(aiRaceId!), { seed: ghostSeed }).trace;
+  }
+  const aiRace: AiRaceScene | null = aiRaceId
+    ? createAiRaceScene(library.load(aiRaceId), {
+        motion,
+        ghost,
+        tier: aiTier,
+        timeOfDay: bootTime,
+        weather: bootWeather,
+      })
+    : null;
+  // The AI race needs the circuit itself (not just the scene) to resolve the
+  // leader's surface for the audio mix; `StageLibrary.load` is cached.
+  const aiCircuit = aiRace ? library.load(aiRace.circuitId) : null;
+  const motionBlur = aiRace ? mountMotionBlur(document.body, document) : null;
+  const stageScene: StageSceneHandle | null = aiRace ? null : createStageScene(library);
+  if (stageScene) {
+    if (bootTime !== undefined) stageScene.sky.setTimeOfDay(bootTime);
+    if (bootWeather) stageScene.sky.setWeather(bootWeather);
+  }
+  const sceneHandle: SceneHandle = aiRace ?? stageScene!;
+
+  const catalog = library.list();
+  const stageIds = catalog.map((entry) => entry.id);
+  // #APEX-11: the selected stage drives the race definition (gates, reference
+  // pace, opponents), so the run matches the card the player chose.
+  const raceDefinitionFor = (id: string) =>
+    toStageDefinition(library.load(id), catalog.find((entry) => entry.id === id)?.lengthM);
+
+  // Stage race loop: countdown -> ordered checkpoints -> finish -> results. Gate
+  // crossings are injected via the HUD's keyboard harness until in-world gate
+  // detection lands; the race clock rides the engine's fixed step. Speed comes
+  // from the shared input manager (#APEX-12) through the telemetry harness and
+  // the minimap from the resolved stage world.
+  const telemetry = createTelemetryHarness({ input: () => input.read() });
+  let race: ReturnType<typeof bootRace> | null = null;
+  if (!aiRace) {
+    race = bootRace({
+      telemetry,
+      stage: raceDefinitionFor(stageScene!.current.id),
+      minimap: stageScene!.world.minimap,
+      // #APEX-11 owns stage selection: hide the HUD's built-in select panel.
+      stageSelect: false,
+      onNextStage: () => {
+        if (!stageScene || !race) return;
+        const next = nextStageId(stageIds, stageScene.current.id);
+        stageScene.load(next);
+        race.session.startWith(raceDefinitionFor(next));
+      },
+    });
+  }
+
+  // Co-driver pace notes (#APEX-18): derive once per stage from the sampled
+  // centreline and advance the scheduler from the car harness position. The
+  // optional voice reads the next note as it enters the lead window.
+  const splineFor = (scene: StageSceneHandle) =>
+    sampleSpline(scene.current.spline, scene.current.road.sampleStep);
+  const notesFor = (scene: StageSceneHandle) =>
+    buildPaceNotes(splineFor(scene), { checkpoints: scene.current.checkpoints });
+  let paceSpline = stageScene ? splineFor(stageScene) : null;
+  let paceTracker = stageScene ? new PaceNoteTracker(notesFor(stageScene)) : null;
+  const voice = createSpeechVoice(window as unknown as SpeechSource);
+  let voiceEnabled = settings.game.voice && voice.available;
+
+  // Audio mix (#APEX-17): a pure model + a Web Audio port. Master mute/volume
+  // persist through localStorage; the AudioContext unlocks on the first user
+  // gesture (browser autoplay policy). Sampled loops come from the shared asset
+  // pipeline (#APEX-6) and are fetched/decoded below; until they arrive (or if
+  // the fetch fails) the graph is complete but silent, and the game is
+  // unaffected. Bus gains are 0 until the mixer writes them.
+  const audioStore = audioSettingsStore();
+  let audioSettings: AudioSettings = loadAudioSettings(audioStore);
+  const audio: AudioPort = createWebAudioPort(window as unknown as AudioContextSource, {
+    maxOpponents: aiRace ? aiRace.carCount : 4,
+  });
+  audio.setSettings(audioSettings);
+  const audioMixer = new AudioMixer();
+  const audioEnv: EnvironmentAudioState = { wind01: 0, rain01: 0 };
+  const unlockAudio = (): void => audio.unlock();
+  window.addEventListener(\"pointerdown\", unlockAudio, { once: true });
+  window.addEventListener(\"keydown\", unlockAudio, { once: true });
+
+  /** Settings mutations the menus (#APEX-11) call; each persists and re-applies. */
+  const audioControls = {
+    get settings(): AudioSettings {
+      return audioSettings;
+    },
+    setMuted(muted: boolean): AudioSettings {
+      audioSettings = setAudioMuted(audioStore, audioSettings, muted);
+      audio.setSettings(audioSettings);
+      return audioSettings;
+    },
+    setVolume(volume: number): AudioSettings {
+      audioSettings = setAudioVolume(audioStore, audioSettings, volume);
+      audio.setSettings(audioSettings);
+      return audioSettings;
+    },
+  };
+
+  const audioDebug: AudioDebugHandle = { port: audio, controls: audioControls, mixer: audioMixer, env: audioEnv };
+
+  // Load the compiled sampled loops (#APEX-6 pipeline) and hand them to the port.
+  // Non-blocking and best-effort: while it resolves (and if it ever fails) the
+  // mix is silent but the race runs. Decoded buffers are started by `unlock()`
+  // (or immediately if the player already gestured).
+  const loadGameAudio = async (): Promise<void> => {
+    try {
+      const manifestUrl = resolveAudioUrl(\"assets/manifest.json\", document.baseURI);
+      const response = await fetch(manifestUrl);
+      if (!response.ok) return;
+      const manifest = (await response.json()) as AudioManifest;
+      const busAssets = await loadAudioBusAssets(manifest, (data) => audio.decode(data), {
+        base: document.baseURI,
+      });
+      audio.setAssets(busAssets);
+    } catch {
+      // No manifest/assets or offline: stay silent, never break the boot.
+    }
+  };
+  void loadGameAudio();
+
+  /**
+   * The interim car-derived mix inputs: rpm/load/slip are all derived from
+   * ground speed until in-world telemetry lands (the same pattern the stage
+   * harness uses). Shared by the stage race and the `?race=` CPU scene.
+   */
+  const carAudioState = (speed01: number, surface: CarAudioState[\"surface\"]): CarAudioState => ({
+    rpm01: speed01,
+    load01: Math.min(1, speed01 * 1.2),
+    speed01,
+    // No slip telemetry in the harness yet; scale with speed so the tyre bus is
+    // audible and the per-surface timbre is distinguishable.
+    slip01: Math.min(1, speed01 * 0.7),
+    surface,
+    impact01: 0,
+  });
+
+  /**
+   * Audio for the `?race=` CPU scene. The race has no player car, so the leader
+   * drives the engine/tyre bus (and thus the mix `level`); every other car is an
+   * HRTF opponent positioned each frame. The listener is the chase camera facing
+   * the leader, so 3D attenuation tracks the car and the camera.
+   */
+  const updateAiRaceAudio = (dt: number): void => {
+    if (!aiRace) return;
+    const snap = aiRace.snapshot();
+    const leader = snap.cars.find((car) => car.id === aiRace.leaderId) ?? snap.cars[0];
+    if (!leader) return;
+    const speed01 = speed01FromKmh(kmhFromMetresPerSecond(leader.speed));
+    const surface = aiCircuit ? physicsSurfaceAt(aiCircuit, leader.progress).id : \"tarmac\";
+    const mix = audioMixer.step(carAudioState(speed01, surface), audioEnv, dt);
+    const camera = aiRace.camera.position;
+    const listener = listenerFromCar(
+      { x: leader.x, z: leader.z },
+      { x: camera.x, y: camera.y, z: camera.z },
+    );
+    audio.setOpponents(
+      snap.cars
+        .filter((car) => car.id !== leader.id)
+        .map((car) => ({ id: car.id, x: car.x, z: car.z })),
+    );
+    audio.update(mix, listener);
+  };
+
+  const syncVoice = (): void => {
+    race?.hud.setVoice({
+      available: voice.available,
+      enabled: voiceEnabled,
+      onToggle: (enabled) => {
+        voiceEnabled = enabled;
+        if (!enabled) voice.cancel();
+      },
+    });
+  };
+  if (race && paceTracker) {
+    race.hud.setPaceNotes(() => paceTracker!.view());
+    syncVoice();
+  }
+
+  // Settings surfaces: #APEX-12's panel (bindings/a11y) and #APEX-11's menu
+  // (game prefs). Both write the ONE shared store; this fans a change out to
+  // every consumer (document, bindings, menu, panel, co-driver voice).
+  let menu: MenuHandle | null = null;
+  let settingsPanel: SettingsPanelHandle | null = null;
+  const onSettingsChange = (next: GameSettings): void => {
+    applySettings(next);
+    menu?.setSettings(next);
+    settingsPanel?.update(next);
+    voiceEnabled = next.game.voice && voice.available;
+    syncVoice();
+    if (!voiceEnabled) voice.cancel();
+  };
+
+  // Keep the minimap and pace notes in sync when the stage select swaps circuit.
+  let currentCircuitId = stageScene?.current.id ?? \"\";
+  const syncMinimap = (): void => {
+    if (!race || !stageScene) return;
+    if (stageScene.current.id !== currentCircuitId) {
+      currentCircuitId = stageScene.current.id;
+      paceSpline = splineFor(stageScene);
+      paceTracker = new PaceNoteTracker(notesFor(stageScene));
+      race.hud.setMinimap(stageScene.world.minimap);
+    }
+  };
+
+  // First-run tutorial (#APEX-11): optional driving lessons gated on the player
+  // performing each action. Pure `TutorialModel` + a thin DOM overlay.
+  let tutorial: TutorialModel | null = null;
+  let tutorialOverlay: TutorialOverlayHandle | null = null;
+  let tutorialInput: InputSource | null = null;
+  let tutorialActive = false;
+  let tutorialFinishing = false;
+
+  function endTutorial(markSeen = true): void {
+    if (!tutorialActive && !tutorialFinishing) return;
+    tutorialActive = false;
+    tutorialFinishing = false;
+    tutorialInput?.dispose();
+    tutorialInput = null;
+    tutorialOverlay?.dispose();
+    tutorialOverlay = null;
+    if (markSeen) {
+      onSettingsChange({
+        ...settings,
+        game: { ...settings.game, tutorialSeen: true },
+      });
+    }
+    if (menu) {
+      menu.element.hidden = false;
+      menu.showScreen(\"home\");
+    }
+  }
+
+  function startTutorial(): void {
+    if (aiRace || !menu) return;
+    tutorial = new TutorialModel();
+    tutorialOverlay = mountTutorialOverlay(document.body, () => endTutorial());
+    tutorialInput = createKeyboardInput(window as unknown as KeyboardTarget);
+    tutorialActive = true;
+    tutorialFinishing = false;
+    menu.element.hidden = true;
+    tutorialOverlay.update(tutorial);
+    tutorialOverlay.focus();
+  }
+
+  // #APEX-13: in-game frame-budget instrument + adaptive quality. The monitor
+  // summarises the same `FrameStats` the CI perf smoke asserts; the overlay
+  // reports it, and a sustained miss spends the renderer's mutable preset fields
+  // (pixel-ratio cap + shadow mode) instead of staying at a preset the hardware
+  // cannot hold.
+  const frameMonitor = new FrameMonitor({
+    // 1 ms of tolerance absorbs 60 Hz vsync quantisation: rAF deltas regularly
+    // land a hair over 16.667 ms, and degrading a display that IS holding 60 fps
+    // is a false positive. A real dropped frame (~33 ms) still trips the policy.
+    budget: { targetMs: FRAME_BUDGET_MS, toleranceMs: 1 },
+    initialPreset: quality.id,
+  });
+  const frameOverlay = mountFrameOverlay(document.body, document);
+  frameOverlay.setVisible(
+    params.get(\"perf\") === \"1\" || params.get(\"perf\") === \"on\" || params.get(\"debug\") === \"1\",
+  );
+  const frameClock = (): number =>
+    typeof performance !== \"undefined\" ? performance.now() : Date.now();
+  let lastFrameAt = frameClock();
+  const sampleFrame = (elapsedMs?: number): void => {
+    const now = frameClock();
+    const frameMs = elapsedMs ?? now - lastFrameAt;
+    lastFrameAt = now;
+    const window = frameMonitor.push(frameMs);
+    if (!window) return;
+    frameOverlay.update(window.stats, window.preset, rendererCounters());
+    if (!window.degraded) return;
+    const preset = QUALITY_PRESETS[window.preset];
+    app.renderer.setQuality?.(preset);
+    // The pixel ratio changed, so the drawing buffer must be re-measured.
+    app.resize();
+    document.body.setAttribute(\"data-quality\", preset.id);
+    canvas.setAttribute(\"data-quality\", preset.id);
+  };
+  const toggleFrameOverlay = (event: KeyboardEvent): void => {
+    if (event.code !== \"F3\") return;
+    event.preventDefault();
+    frameOverlay.setVisible(!frameOverlay.visible);
+  };
+  window.addEventListener(\"keydown\", toggleFrameOverlay);
+
+  const app: EngineApp = createEngine(canvas, {
+    sceneHandle,
+    renderer: { quality, maxPixelRatio: quality.maxPixelRatio },
+    onUpdate: race
+      ? (dt) => {
+          race.update(dt);
+          if (tutorialActive && tutorial && tutorialInput && tutorialOverlay) {
+            const advanced = tutorial.observe(tutorialInput.read(), telemetry.read().speedKmh);
+            if (advanced) {
+              tutorialOverlay.update(tutorial);
+              // Let the \"Tutorial complete\" state paint before closing.
+              if (tutorial.complete && !tutorialFinishing) {
+                tutorialFinishing = true;
+                window.setTimeout(() => endTutorial(), 1200);
+              }
+            }
+          }
+          if (paceTracker && race.session.phase === \"countdown\") paceTracker.reset();
+          let distance: number | null = null;
+          if (paceTracker && paceSpline && telemetry.position) {
+            const position = telemetry.position();
+            distance = nearestDistanceOnSpline(paceSpline, position.x, position.z);
+            paceTracker.setDistance(distance);
+          }
+          // Drive the mix from the car harness. rpm/load are derived from speed
+          // and the surface from the stage's surface spans at the car's
+          // arc-length, until in-world telemetry lands (same interim pattern as
+          // gate crossings); environment state defaults dry until #APEX-29.
+          const speed01 = speed01FromKmh(telemetry.read().speedKmh);
+          const surface =
+            stageScene && paceSpline && distance !== null
+              ? physicsSurfaceAt(stageScene.current, distance / paceSpline.length).id
+              : \"tarmac\";
+          const mix = audioMixer.step(carAudioState(speed01, surface), audioEnv, dt);
+          const carPosition = telemetry.position?.() ?? null;
+          audio.update(mix, carPosition ? listenerFromCar(carPosition) : { x: 0, y: 0, z: 0, yaw: 0 });
+        }
+      : aiRace
+        ? (dt) => updateAiRaceAudio(dt)
+        : undefined,
+    onRender: aiRace
+      ? () => {
+          // Speed motion blur (#APEX-12); hidden by CSS under reduced motion.
+          motionBlur?.setStrength(aiRace.cameraEffects().blur);
+          sampleFrame();
+        }
+      : race
+        ? () => {
+            syncMinimap();
+            race.render();
+            if (voiceEnabled && race.session.phase === \"racing\") {
+              const note = paceTracker?.pollAnnouncement();
+              if (note) voice.speak(note.call);
+            }
+            sampleFrame();
+          }
+        : () => sampleFrame(),
+  });
+  // The overlay reports the counters the epic names (#APEX-43), read from the
+  // renderer that just drew the frame. `info` is optional on the handle (test
+  // fakes), so a missing info object reads as zero rather than throwing.
+  const rendererCounters = (): FrameCounters => {
+    const info = app.renderer.info;
+    return {
+      drawCalls: info?.render.calls ?? 0,
+      triangles: info?.render.triangles ?? 0,
+      geometries: info?.memory.geometries ?? 0,
+      textures: info?.memory.textures ?? 0,
+    };
+  };
+  app.start();
+
+  // #APEX-13: expose the frame-budget instrument for evidence scripts and the
+  // browser smoke. The monitor owns the preset, the overlay is the display.
+  window.apexFrameBudget = {
+    monitor: frameMonitor,
+    overlay: frameOverlay,
+    get stats() {
+      return frameMonitor.stats;
+    },
+    get counters() {
+      return rendererCounters();
+    },
+    setVisible: (visible: boolean) => frameOverlay.setVisible(visible),
+    // Evidence hook: feed a measured frame through the production sampling path
+    // (the browser gate uses it to prove the step-down actually reaches the
+    // renderer). Normal frames come from `onRender` above.
+    sampleFrame: (frameMs: number) => sampleFrame(frameMs),
+  };
+
+  // Accessibility + controls settings surface (#APEX-12). Mounted on both paths;
+  // changes are persisted and applied live (palette, motion, text scale, bindings).
+  settingsPanel = mountSettingsPanel(document.body, { settings, onChange: onSettingsChange });
+
+  if (!aiRace) {
+    const menuHost = document.getElementById(\"menu\") ?? document.body;
+    menu = mountMenu(menuHost, catalog, settings, {
+      onStageSelected: (id) => stageScene!.load(id),
+      onRace: (id) => {
+        stageScene!.load(id);
+        race!.session.startWith(raceDefinitionFor(id));
+      },
+      onSettingsChange: (next) => onSettingsChange(next),
+      onTutorial: () => startTutorial(),
+    });
+
+    // The menu is visible exactly while the race is not running (stage_select).
+    // Quitting a run returns here; per #APEX-11/L2 the menu resets to home and
+    // clears the prior selection rather than showing stale state.
+    race!.session.subscribe((controller) => {
+      if (!menu || tutorialActive) return;
+      race!.hud.setKeyboardEnabled(controller.phase !== \"stage_select\");
+      if (controller.phase === \"stage_select\") {
+        menu.reset();
+        menu.element.hidden = false;
+      } else {
+        menu.element.hidden = true;
+      }
+    });
+
+    window.apexStage = {
+      library,
+      scene: stageScene!,
+      app,
+      race: race!,
+      support: assessment,
+      quality,
+      /** Input abstraction (#APEX-12), exposed for tooling + evidence. */
+      input,
+      pace: { get tracker() { return paceTracker; }, voice },
+      menu,
+      get settings() { return settings; },
+      startTutorial,
+      get tutorial() { return tutorial; },
+      audio: audioDebug,
+    };
+  } else {
+    window.apexRace = { library, scene: aiRace, app, audio: audioDebug };
+  }
+
+  // Vite HMR: release GPU + overlay resources before the module is replaced.
+  if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+      window.removeEventListener(\"pointerdown\", unlockAudio);
+      window.removeEventListener(\"keydown\", unlockAudio);
+      window.removeEventListener(\"keydown\", toggleFrameOverlay);
+      frameOverlay.dispose();
+      audio.dispose();
+      voice.cancel();
+      tutorialInput?.dispose();
+      tutorialOverlay?.dispose();
+      menu?.dispose();
+      race?.dispose();
+      settingsPanel?.dispose();
+      motionBlur?.dispose();
+      input.dispose();
+      app.dispose();
+    });
+  }
+}
+
+const assessment = resolveAssessment();
+if (assessment.level === \"unsupported\") {
+  showUnsupported(assessment);
+} else {
+  try {
+    bootGame(assessment);
+  } catch (error) {
+    showUnsupported({
+      ...assessment,
+      level: \"unsupported\",
+      reason: `Apex Rally failed to start: ${String(error)}`,
+      missing: [\"WebGL2\"],
+    });
+  }
+}
+
+declare global {
+  /** Frame-budget instrument (#APEX-13), exposed for tooling + evidence. */
+  interface FrameBudgetDebugHandle {
+    monitor: FrameMonitor;
+    overlay: FrameOverlayHandle;
+    readonly stats: import(\"./engine/frame-budget\").FrameStats | null;
+    /** Renderer counters reported by this window (#APEX-43). */
+    readonly counters: FrameCounters;
+    setVisible(visible: boolean): void;
+    /** Feed a measured frame through the production sampling path (evidence). */
+    sampleFrame(frameMs: number): void;
+  }
+  /** Debug/evidence handle for the dynamic audio mix (#APEX-17). */
+  interface AudioDebugHandle {
+    port: AudioPort;
+    mixer: AudioMixer;
+    env: EnvironmentAudioState;
+    controls: {
+      readonly settings: AudioSettings;
+      setMuted(muted: boolean): AudioSettings;
+      setVolume(volume: number): AudioSettings;
+    };
+  }
+  interface Window {
+    /** Exposed for tooling, the smoke test and screenshot evidence scripts. */
+    apexStage?: {
+      library?: StageLibrary;
+      scene?: StageSceneHandle;
+      app?: EngineApp;
+      race?: ReturnType<typeof bootRace>;
+      support: SupportAssessment;
+      quality?: ReturnType<typeof resolveQualityPreset>;
+      /** Input abstraction (#APEX-12), exposed for tooling + evidence. */
+      input?: InputManager;
+      /** Co-driver pace-note state (#APEX-18), exposed for tooling + evidence. */
+      pace?: { tracker: PaceNoteTracker | null; voice: Voice };
+      /** Menus (#APEX-11), exposed for the smoke test + screenshot evidence. */
+      menu?: MenuHandle;
+      /** Live settings snapshot (#APEX-11), exposed for evidence scripts. */
+      settings?: GameSettings;
+      /** Start the first-run tutorial (#APEX-11). */
+      startTutorial?: () => void;
+      /** Live tutorial state (#APEX-11), exposed for evidence scripts. */
+      tutorial?: TutorialModel | null;
+      /** Dynamic car/environment audio mix (#APEX-17), exposed for tooling + evidence. */
+      audio?: AudioDebugHandle;
+    };
+    /** Exposed when running the visible CPU race (`?race=<id>`). */
+    apexRace?: { library: StageLibrary; scene: AiRaceScene; app: EngineApp; audio?: AudioDebugHandle } | null;
+    /** Frame-budget instrumentation + adaptive quality (#APEX-13). */
+    apexFrameBudget?: FrameBudgetDebugHandle;
+  }
+}
+"
+
+ ❯ tests/boot-wiring.test.ts:16:18
+     14|   it("keeps the WebGL2 capability gate and the unsupported screen (#9/…
+     15|     expect(main).toMatch(/getWebGL2Context\(/);
+     16|     expect(main).toMatch(/assessSupport\(/);
+       |                  ^
+     17|     expect(main).toMatch(/resolveQualityPreset\(/);
+     18|     expect(main).toMatch(/mountSupportScreen\(/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  08:19:12
+   Duration  211ms (tests 42%, import 31%, worker 13%, transform 13%, environment 1%)
+
+error: script "test" exited with code 1
+mutant exit=1
+--- restored src/main.ts; git diff stat: ---

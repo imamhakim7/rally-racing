@@ -1,0 +1,4 @@
+# APEX-50 QA — independent typecheck (seat-qa)
+$ bun run typecheck
+$ tsc --noEmit
+exit=0

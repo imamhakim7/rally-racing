@@ -1,0 +1,13 @@
+# APEX-50 QA — independent fast-lane boot-wiring test (seat-qa)
+$ bun run test -- tests/boot-wiring.test.ts
+$ vitest run tests/boot-wiring.test.ts
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-50
+
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  08:18:32
+   Duration  94ms (import 37%, tests 30%, worker 18%, transform 14%, environment 1%)
+
+exit=0
