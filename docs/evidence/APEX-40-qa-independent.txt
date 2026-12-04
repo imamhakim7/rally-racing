@@ -1,0 +1,81 @@
+# APEX-40 QA independent verification transcript
+# date: 2026-12-04T01:51:38Z
+# commit: 5fccb3d46763cea2b44fb92d4b0b6ee8c99473e6  branch: fix/APEX-40-apex-34-evidence-committed-audio
+# toolchain: bun 1.4.4, node 
+
+== AC1: probe untracked / absent from HEAD tree / gitignored ==
+$ git rev-parse HEAD origin/main
+5fccb3d46763cea2b44fb92d4b0b6ee8c99473e6
+5fccb3d46763cea2b44fb92d4b0b6ee8c99473e6
+$ git ls-files --error-unmatch docs/evidence/APEX-34-audio-probe.json
+NOT TRACKED (exit 1)
+$ git cat-file -e HEAD:docs/evidence/APEX-34-audio-probe.json
+ABSENT from HEAD tree
+$ git check-ignore -v docs/evidence/APEX-34-audio-probe.json
+.gitignore:24:/docs/evidence/APEX-34-audio-probe.json	docs/evidence/APEX-34-audio-probe.json
+$ tail -3 .gitignore
+# it (the tracked file claimed http://127.0.0.1:36029), which is a local-run
+# claim, not evidence. Keep the path (the workflow uploads it) but never commit.
+/docs/evidence/APEX-34-audio-probe.json
+
+== Edge: .gitignore does not over-match neighbours ==
+not ignored: docs/evidence/APEX-40-security.md
+not ignored: docs/evidence/APEX-14-smoke.json
+not ignored: docs/evidence/APEX-34-fix.md
+not ignored: docs/evidence/APEX-40-qa.md
+
+== AC2: openspec wording consistent ==
+$ sed -n '22,25p' docs/openspecs/APEX-34.md
+`docs/evidence/APEX-34-audio-probe.json` is written by the run and uploaded as a
+CI artifact — it is deliberately **not** committed: a committed probe would be a
+claim, not evidence. `.gitignore` keeps the artifact path but refuses the file,
+and `tests/audio-assets.test.ts` fails if a copy is ever tracked (#APEX-40).
+
+== AC3: 127.0.0.1:36029 no longer a committed claim (only explanatory comments) ==
+$ git grep -n 36029
+.gitignore:22:# it (the tracked file claimed http://127.0.0.1:36029), which is a local-run
+docs/evidence/APEX-40-security-audit.txt:23:   "origin": "http://127.0.0.1:36029" plus loopback asset URLs — a local machine's
+docs/evidence/APEX-40-security.md:13:  committed probe carried a local `origin: http://127.0.0.1:36029`);
+tests/audio-assets.test.ts:16:// committed claim. It was tracked once and reported `http://127.0.0.1:36029`
+
+== AC4/AC5: build + full test suite ==
+$ bun run typecheck
+typecheck OK
+$ bun run build   # tsc --noEmit + vite build (+ assets budget)
+build OK
+$ bun run gen:stages && bun run assets:dist && bun run gen:headers
+assets: 6 files, 24301B total (budget=PASS load=PASS)
+✓ built in 1.27s
+$ bun run test
+ Test Files  64 passed (64)
+      Tests  503 passed (503)
+
+== AC6: smoke:audio writes the artifact but does not dirty the tree ==
+$ bun run smoke:audio
+exit=0
+  "origin": "http://127.0.0.1:42559",
+  "manifest": [
+  "checks": {
+    "manifest": true,
+    "fetched": true,
+    "decoded": true,
+    "playing": true,
+    "mixDriven": true
+  "problems": []
+$ git status --porcelain -- docs/evidence/APEX-34-audio-probe.json
+[empty above = rewritten probe is ignored, tree not dirtied]
+
+== AC7: regression guard has teeth (negative) ==
+$ git add -f docs/evidence/APEX-34-audio-probe.json   # simulate the regression
+$ bunx vitest run tests/audio-assets.test.ts -t APEX-40
+ ❯ tests/audio-assets.test.ts (9 tests | 1 failed | 7 skipped) 371ms
+     × gitignores the artifact path but refuses the file itself 6ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed | 7 skipped (9)
+--- cleanup ---
+$ git status --porcelain -- docs/evidence/APEX-34-audio-probe.json
+[clean]
+
+== PR/branch state ==
+HEAD == origin/main == 5fccb3d (PR #42 squash). gh-pages preview pr-42 returns 404 (removed post-merge); production 200.
