@@ -83,6 +83,12 @@ composition root: it selects the scene (`?race=` CPU scene vs. player run), wire
 for #APEX-48 — auto-starts the default stage, routes Menu → Race, and quits back
 to the menu.
 
+For #APEX-47 the composition root reads the car exactly once: a read-only
+`TelemetryFeed` is created over `stageScene.player` and its values are *projected*
+into the HUD, minimap dot, pace notes and audio mix. None of those views step the
+car, own race state, or fall back to a keyboard simulation — the keyboard
+telemetry harness (`createTelemetryHarness`) is removed from the playable path.
+
 ## Interfaces owned by this epic
 
 ```ts
@@ -114,6 +120,18 @@ interface PlayerCar extends StagePlayer {
 
 // A resolved gate crossing emitted by the in-world swept-plane check (#APEX-46).
 interface GateCrossing { gateId: string }
+
+// src/race/telemetry.ts (#APEX-47) — the one telemetry projection of the car.
+interface TelemetryFeed {
+  read(): HudTelemetry;                   // { speedKmh, progressRatio? }
+  position?(): { x: number; z: number } | null;
+  surface?(): Surface;
+  slip?(): number;
+  dispose(): void;
+}
+function createVehicleTelemetryFeed(
+  source: () => VehicleTelemetrySource | null,  // pulled per read: stage swaps
+): TelemetryFeed
 ```
 
 ## Invariants
@@ -131,6 +149,9 @@ interface GateCrossing { gateId: string }
    and exposes the player car; **Quit** returns to `stage_select`, shows the menu
    and respawns the car on the next start — no reload (#APEX-48).
 7. The unsupported-browser path is checked before any scene is constructed.
+8. HUD, minimap, pace notes and audio read the car through one read-only
+   `TelemetryFeed` (`#APEX-47`); a missing car reads neutral, never throws, and
+   the feed is re-pulled after a stage swap rather than captured once.
 
 ## Acceptance (epic level)
 

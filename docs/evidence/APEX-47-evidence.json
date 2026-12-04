@@ -1,0 +1,70 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-04T09:27:57.993Z",
+  "origin": "http://127.0.0.1:33739",
+  "checks": {
+    "drove": true,
+    "hudTracksCar": true,
+    "dotTracksCar": true,
+    "audioFollowsSurface": true,
+    "feedFollowsSwap": true
+  },
+  "before": {
+    "stage": "alpine-forest",
+    "speedKmh": 0,
+    "hudSpeedText": "0",
+    "progress": 0,
+    "carSurface": "tarmac",
+    "audioSurface": "tarmac",
+    "audioSlip": 0,
+    "audioCalls": 150,
+    "dot": {
+      "x": 0,
+      "y": 0.6336799875895183
+    },
+    "expectedDot": {
+      "x": 0,
+      "y": 0.6336799875895183
+    },
+    "dotHidden": false
+  },
+  "after": {
+    "stage": "alpine-forest",
+    "speedKmh": 72.93867638948471,
+    "hudSpeedText": "73",
+    "progress": 0.08823529411764706,
+    "carSurface": "tarmac",
+    "audioSurface": "tarmac",
+    "audioSlip": 0,
+    "audioCalls": 372,
+    "dot": {
+      "x": 0.0748513921101888,
+      "y": 0.5153037007649739
+    },
+    "expectedDot": {
+      "x": 0.0748513921101888,
+      "y": 0.5153037007649739
+    },
+    "dotHidden": false
+  },
+  "swapped": {
+    "stage": "canyon-sprint",
+    "speedKmh": 0,
+    "hudSpeedText": "0",
+    "progress": 0,
+    "carSurface": "gravel",
+    "audioSurface": "gravel",
+    "audioSlip": 0,
+    "audioCalls": 393,
+    "dot": {
+      "x": 0.5865260616301424,
+      "y": 1
+    },
+    "expectedDot": {
+      "x": 0.5865260616301424,
+      "y": 1
+    },
+    "dotHidden": false
+  },
+  "problems": []
+}

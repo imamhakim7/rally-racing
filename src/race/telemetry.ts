@@ -1,76 +1,101 @@
 /**
- * Telemetry port for the race HUD.
+ * Telemetry port for the race HUD, minimap, pace notes and audio (#APEX-47).
  *
- * The HUD only ever needs a tiny snapshot (`HudTelemetry`), so it consumes a
- * *port* rather than the vehicle directly. That keeps the overlay testable and
- * lets the source change without touching the HUD: today the default browser
- * source is a keyboard-driven `Vehicle` harness (the same "until the vehicle is
- * integrated in-world" pattern #APEX-3 used for gate crossings), and once the
- * in-world car lands it becomes a one-line swap in the composition root.
+ * The consumers only ever need a tiny snapshot of the car, so they consume a
+ * *port* rather than the whole vehicle: that keeps the overlay testable and lets
+ * the source change without touching them.
+ *
+ * The source is now the **single in-world `Vehicle`** (#APEX-45) driven by the
+ * engine's fixed step. This port is a **read-only projection** of that one
+ * simulation (epic architecture, principle 2 "One simulation, many views"): it
+ * does not own or step a vehicle of its own. The former keyboard-driven harness
+ * (`createTelemetryHarness`) is gone from the playable path — a second, invisible
+ * vehicle is exactly the divergence this ticket removes. The deterministic
+ * headless harness (#APEX-9, `runHeadlessRace`) is unrelated and stays for tests.
  */
-import { createKeyboardInput, type InputSource, type KeyboardTarget } from "../input/keyboard";
 import { getSurface, type Surface } from "../physics/surface";
-import { Vehicle, type VehicleInput } from "../physics/vehicle";
+import type { VehicleTelemetry } from "../physics/vehicle";
 import type { HudTelemetry } from "./hud-model";
 
-/** A source the HUD reads each frame, with lifecycle hooks the boot owns. */
+/**
+ * A source the consumers read each frame: the minimal structural view of the one
+ * in-world vehicle the feed projects. Implemented by the player car (#APEX-45),
+ * kept structural so the race layer never imports `three.js` or the scene.
+ */
+export interface VehicleTelemetrySource {
+  /** Physics telemetry as of the last fixed step (speed/slip/yaw). */
+  telemetry(): VehicleTelemetry;
+  /** Interpolated world position in the x/z plane. */
+  position(): { x: number; z: number };
+  /** The resolved physics surface under the car as of the last step. */
+  readonly surface: Surface;
+  /** Arc-length fraction of the car's projection onto the centreline, [0,1]. */
+  readonly progress: number;
+}
+
+/** A source the consumers read each frame, with lifecycle hooks the boot owns. */
 export interface TelemetryFeed {
   /** Latest snapshot; must never throw. */
   read(): HudTelemetry;
-  /** Advance the source (vehicle step) by one fixed timestep. */
-  update(dt: number): void;
+  /**
+   * World position in the x/z plane, for consumers that need arc-length (the
+   * pace-note scheduler, #APEX-18) or a listener (#APEX-17). `null` when the
+   * source has no position yet.
+   */
+  position?(): { x: number; z: number } | null;
+  /** The resolved physics surface under the car (audio bus, #APEX-17). */
+  surface?(): Surface;
+  /** Tyre slip normalised `0..1` (audio tyre bus, #APEX-17). */
+  slip?(): number;
   /** Release listeners. Idempotent. */
   dispose(): void;
-  /**
-   * Optional world position in the x/z plane, for consumers that need arc-length
-   * (the pace-note scheduler, #APEX-18). Absent when the source has no position.
-   */
-  position?(): { x: number; z: number };
-}
-
-export interface TelemetryHarnessOptions {
-  /** Driver command puller; defaults to keyboard WASD/arrows/space. */
-  input?: () => VehicleInput;
-  vehicle?: Vehicle;
-  /** Surface passed to the vehicle step; defaults to tarmac. */
-  surface?: Surface;
-  /** Keyboard target when no `input` is supplied; defaults to `window`. */
-  keyboardTarget?: KeyboardTarget;
 }
 
 const NEUTRAL: HudTelemetry = { speedKmh: 0 };
+/** Surface reported when there is no in-world car (static scene / headless). */
+const DEFAULT_SURFACE = getSurface("tarmac");
+/** Slip angle that counts as full tyre scrub (45°), for the `0..1` audio unit. */
+const SLIP_ANGLE_FULL = Math.PI / 4;
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return value < 0 ? 0 : value > 1 ? 1 : value;
+}
 
 /**
- * Compose a keyboard-driven vehicle that feeds the HUD real speed telemetry.
- * `update(dt)` must be called with the same fixed step as the race clock.
+ * Normalise the physics slip into the `0..1` unit the audio model wants
+ * (`CarAudioState.slip01`): the slip angle against a 45° reference, with a floor
+ * while the drift flag is set so a handbrake slide is audible.
  */
-export function createTelemetryHarness(options: TelemetryHarnessOptions = {}): TelemetryFeed {
-  const vehicle = options.vehicle ?? new Vehicle();
-  const surface = options.surface ?? getSurface("tarmac");
+export function slip01FromTelemetry(telemetry: VehicleTelemetry): number {
+  const angle = Math.min(1, Math.abs(telemetry.slipAngle) / SLIP_ANGLE_FULL);
+  return clamp01(telemetry.drifting ? Math.max(angle, 0.8) : angle);
+}
 
-  let keyboard: InputSource | null = null;
-  let readInput = options.input;
-  if (!readInput && typeof window !== "undefined") {
-    keyboard = createKeyboardInput(options.keyboardTarget ?? (window as unknown as KeyboardTarget));
-    readInput = () => keyboard!.read();
-  }
-
+/**
+ * Project the **one in-world vehicle** (#APEX-45) for every consumer.
+ *
+ * `source` is pulled on every read rather than captured once: the player car is
+ * rebuilt on a stage swap, and a captured reference would project a disposed car
+ * (or none at all). Reading a missing car is neutral, never a throw.
+ */
+export function createVehicleTelemetryFeed(
+  source: () => VehicleTelemetrySource | null,
+): TelemetryFeed {
   return {
     read: () => {
-      if (!readInput) return { ...NEUTRAL };
-      return { speedKmh: vehicle.telemetry().speedKmh };
+      const car = source();
+      if (!car) return { ...NEUTRAL };
+      const telemetry = car.telemetry();
+      return { speedKmh: telemetry.speedKmh, progressRatio: car.progress };
     },
-    update: (dt) => {
-      if (!readInput) return;
-      vehicle.step(readInput(), dt, surface);
+    position: () => source()?.position() ?? null,
+    surface: () => source()?.surface ?? DEFAULT_SURFACE,
+    slip: () => {
+      const car = source();
+      return car ? slip01FromTelemetry(car.telemetry()) : 0;
     },
-    position: () => {
-      const state = vehicle.getState();
-      return { x: state.x, z: state.z };
-    },
-    dispose: () => {
-      keyboard?.dispose();
-      keyboard = null;
-    },
+    // The feed owns no resources: the scene owns the car's lifecycle. Idempotent.
+    dispose: () => {},
   };
 }

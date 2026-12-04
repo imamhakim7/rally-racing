@@ -26,7 +26,7 @@ import {
   bootRace,
   buildPaceNotes,
   createSpeechVoice,
-  createTelemetryHarness,
+  createVehicleTelemetryFeed,
   nearestDistanceOnSpline,
   type SpeechSource,
   type Voice,
@@ -276,10 +276,13 @@ function bootGame(assessment: SupportAssessment): void {
 
   // Stage race loop: countdown -> ordered checkpoints -> finish -> results. Gate
   // crossings are injected via the HUD's keyboard harness until in-world gate
-  // detection lands; the race clock rides the engine's fixed step. Speed comes
-  // from the shared input manager (#APEX-12) through the telemetry harness and
-  // the minimap from the resolved stage world.
-  const telemetry = createTelemetryHarness({ input: () => input.read() });
+  // detection lands (#APEX-46); the race clock rides the engine's fixed step.
+  // #APEX-47: speed, position, slip and surface all come from the ONE in-world
+  // player car (#APEX-45) through the telemetry port — the former standalone
+  // keyboard harness is gone, so the readouts cannot disagree with the car.
+  const telemetry = createVehicleTelemetryFeed(
+    () => (stageScene?.player as PlayerCar | null) ?? null,
+  );
   let race: ReturnType<typeof bootRace> | null = null;
   if (!aiRace) {
     race = bootRace({
@@ -367,17 +370,20 @@ function bootGame(assessment: SupportAssessment): void {
   void loadGameAudio();
 
   /**
-   * The interim car-derived mix inputs: rpm/load/slip are all derived from
-   * ground speed until in-world telemetry lands (the same pattern the stage
-   * harness uses). Shared by the stage race and the `?race=` CPU scene.
+   * The car-derived mix inputs. #APEX-47: the stage path feeds the in-world
+   * car's own speed, slip and resolved surface; the `?race=` CPU scene (no player
+   * car) still derives rpm/load/slip from ground speed. Shared by both.
    */
-  const carAudioState = (speed01: number, surface: CarAudioState["surface"]): CarAudioState => ({
+  const carAudioState = (
+    speed01: number,
+    surface: CarAudioState["surface"],
+    slip01 = Math.min(1, speed01 * 0.7),
+  ): CarAudioState => ({
     rpm01: speed01,
     load01: Math.min(1, speed01 * 1.2),
     speed01,
-    // No slip telemetry in the harness yet; scale with speed so the tyre bus is
-    // audible and the per-surface timbre is distinguishable.
-    slip01: Math.min(1, speed01 * 0.7),
+    // In-world tyre slip (#APEX-47) on the stage path; speed-scaled on the CPU path.
+    slip01,
     surface,
     impact01: 0,
   });
@@ -549,22 +555,21 @@ function bootGame(assessment: SupportAssessment): void {
             }
           }
           if (paceTracker && race.session.phase === "countdown") paceTracker.reset();
-          let distance: number | null = null;
           if (paceTracker && paceSpline && telemetry.position) {
             const position = telemetry.position();
-            distance = nearestDistanceOnSpline(paceSpline, position.x, position.z);
-            paceTracker.setDistance(distance);
+            if (position) {
+              // #APEX-47: the car's own position drives the pace-note scheduler.
+              paceTracker.setDistance(nearestDistanceOnSpline(paceSpline, position.x, position.z));
+            }
           }
-          // Drive the mix from the car harness. rpm/load are derived from speed
-          // and the surface from the stage's surface spans at the car's
-          // arc-length, until in-world telemetry lands (same interim pattern as
-          // gate crossings); environment state defaults dry until #APEX-29.
+          // #APEX-47: drive the mix from the in-world car — speed, the resolved
+          // physics surface under it and its tyre slip — all through the telemetry
+          // port, so the audio bus follows the same surface the player is on.
+          // Environment state defaults dry until #APEX-29.
           const speed01 = speed01FromKmh(telemetry.read().speedKmh);
-          const surface =
-            stageScene && paceSpline && distance !== null
-              ? physicsSurfaceAt(stageScene.current, distance / paceSpline.length).id
-              : "tarmac";
-          const mix = audioMixer.step(carAudioState(speed01, surface), audioEnv, dt);
+          const surface = telemetry.surface?.().id ?? "tarmac";
+          const slip01 = telemetry.slip?.() ?? Math.min(1, speed01 * 0.7);
+          const mix = audioMixer.step(carAudioState(speed01, surface, slip01), audioEnv, dt);
           const carPosition = telemetry.position?.() ?? null;
           audio.update(mix, carPosition ? listenerFromCar(carPosition) : { x: 0, y: 0, z: 0, yaw: 0 });
         }
