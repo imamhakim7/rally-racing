@@ -7,7 +7,7 @@ import { QUALITY_PRESETS, type QualityPreset } from "./capabilities";
  * fixed numbers without constructing a GL context.
  */
 export interface RendererInfoSnapshot {
-  readonly render: { readonly calls: number };
+  readonly render: { readonly calls: number; readonly triangles: number };
   readonly memory: { readonly geometries: number; readonly textures: number };
 }
 

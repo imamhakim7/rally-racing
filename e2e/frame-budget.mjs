@@ -32,6 +32,7 @@ const readState = (page) =>
       preset: element?.getAttribute("data-preset") ?? null,
       state: element?.getAttribute("data-frame-budget") ?? null,
       drawCalls: element?.getAttribute("data-draw-calls") ?? null,
+      triangles: element?.getAttribute("data-triangles") ?? null,
       geometries: element?.getAttribute("data-memory-geometries") ?? null,
       textures: element?.getAttribute("data-memory-textures") ?? null,
       spikes: element?.getAttribute("data-spikes") ?? null,
@@ -86,6 +87,15 @@ async function run() {
     checks.overlayTextReportsCounters =
       typeof boot.text === "string" && boot.text.includes("calls ") && boot.text.includes("geo ");
     if (!checks.overlayTextReportsCounters) problems.push(`overlay text missing counters: ${boot.text}`);
+
+    // #APEX-13 AC: "draw calls and triangles under budget" — the overlay must
+    // show the triangle count the criterion names, not only the static budget.
+    checks.overlayReportsTriangles = Number(boot.triangles) > 0;
+    if (!checks.overlayReportsTriangles) {
+      problems.push(`overlay triangle counter missing: tris=${boot.triangles}`);
+    }
+    checks.overlayTextReportsTriangles = typeof boot.text === "string" && boot.text.includes("tris ");
+    if (!checks.overlayTextReportsTriangles) problems.push(`overlay text missing triangles: ${boot.text}`);
 
     // #APEX-44: the tail rule is measured, not inferred from p95.
     checks.spikeMetricReported =
@@ -171,6 +181,7 @@ async function run() {
         stats: boot.stats,
         counters: {
           drawCalls: boot.drawCalls,
+          triangles: boot.triangles,
           geometries: boot.geometries,
           textures: boot.textures,
         },

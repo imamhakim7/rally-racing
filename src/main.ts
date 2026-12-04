@@ -587,6 +587,7 @@ function bootGame(assessment: SupportAssessment): void {
     const info = app.renderer.info;
     return {
       drawCalls: info?.render.calls ?? 0,
+      triangles: info?.render.triangles ?? 0,
       geometries: info?.memory.geometries ?? 0,
       textures: info?.memory.textures ?? 0,
     };

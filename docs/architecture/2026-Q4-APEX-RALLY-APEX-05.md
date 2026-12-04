@@ -54,7 +54,7 @@ and **CI that gates quality and ships to CDN hosting**.
 interface FrameBudget { targetMs: number; toleranceMs: number }
 interface FrameStats { samples: number; mean: number; p50: number; p95: number; max: number;
   overBudget: number; spikes: number; spikeRatio: number; budgetMs: number; ok: boolean }
-interface FrameCounters { drawCalls: number; geometries: number; textures: number }
+interface FrameCounters { drawCalls: number; triangles: number; geometries: number; textures: number }
 function withinSpikeBudget(stats: FrameStats): boolean  // <= 1% over 2x budget (#APEX-44)
 class FrameMonitor { push(frameMs: number): FrameWindow | null } // window: stats + preset + degraded
 function applyRuntimeQuality(target: RuntimeQualityTarget, quality: QualityPreset, dpr: number): void

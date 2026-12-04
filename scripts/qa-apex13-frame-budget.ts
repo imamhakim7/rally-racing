@@ -163,13 +163,14 @@ check("runtime quality writer (high/medium/low)", () => {
 
 check("overlay projection", () => {
   const stats = summarizeFrames([GOOD_MS, GOOD_MS, GOOD_MS, OVER_MS], FRAME_BUDGET_MS);
-  const counters = { drawCalls: 128, geometries: 34, textures: 12 };
+  const counters = { drawCalls: 128, triangles: 4096, geometries: 34, textures: 12 };
   const text = formatFrameBudget(stats, "medium", counters);
   assert(text.includes("frame budget 16.7 ms"), `missing budget: ${text}`);
   assert(text.includes("p95"), "missing p95");
   assert(text.includes("over"), "missing over count");
   assert(text.includes("spikes"), "missing spike count");
   assert(text.includes("calls 128"), "missing draw calls (#APEX-43)");
+  assert(text.includes("tris 4096"), "missing triangle count (#APEX-13 AC)");
   assert(text.includes("geo 34"), "missing geometry count (#APEX-43)");
   assert(text.includes("tex 12"), "missing texture count (#APEX-43)");
   assert(text.includes("medium"), "missing preset");
@@ -177,6 +178,7 @@ check("overlay projection", () => {
   assert(attrs["data-frame-budget"] === "over", "attributes must flag the window");
   assert(attrs["data-preset"] === "medium", "attributes must name the preset");
   assert(attrs["data-draw-calls"] === "128", "attributes must report draw calls");
+  assert(attrs["data-triangles"] === "4096", "attributes must report triangles (#APEX-13 AC)");
   assert(attrs["data-memory-geometries"] === "34", "attributes must report geometries");
   assert(attrs["data-memory-textures"] === "12", "attributes must report textures");
   return text;

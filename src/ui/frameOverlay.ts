@@ -21,6 +21,13 @@ export interface FrameCounters {
   geometries: number;
   /** Live texture count (`renderer.info.memory.textures`). */
   textures: number;
+  /**
+   * Triangles drawn by the last frame (`renderer.info.render.triangles`).
+   * #APEX-13's acceptance criterion names triangles under budget; the static
+   * stage budget enforces it at build time, and this is the live number the epic
+   * asks the overlay to show (lesson L6: ship the observable the AC names).
+   */
+  triangles: number;
 }
 
 export interface FrameOverlayHandle {
@@ -63,7 +70,7 @@ export function formatFrameBudget(
   ];
   if (counters) {
     parts.push(
-      `calls ${counters.drawCalls} · geo ${counters.geometries} · tex ${counters.textures}`,
+      `calls ${counters.drawCalls} · tris ${counters.triangles} · geo ${counters.geometries} · tex ${counters.textures}`,
     );
   }
   return parts.join(" · ");
@@ -91,6 +98,7 @@ export function frameBudgetAttributes(
     "data-spike-budget": withinSpikeBudget(stats) ? "ok" : "over",
     "data-samples": String(stats.samples),
     "data-draw-calls": String(counters?.drawCalls ?? 0),
+    "data-triangles": String(counters?.triangles ?? 0),
     "data-memory-geometries": String(counters?.geometries ?? 0),
     "data-memory-textures": String(counters?.textures ?? 0),
   };
