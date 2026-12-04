@@ -2,13 +2,13 @@ performance smoke (#APEX-16) — seed 7
 frame budget 16.667ms, simulation budget 8.333ms (p95)
 deterministic: true
 
-stage                 steps    p50ms     p95ms     maxms   over  verdict
-alpine-forest           1557    0.0112    0.0318    5.0714     0  ok
-canyon-sprint           1374    0.0060    0.0097    1.0022     0  ok
-coastal-cliffs          1376    0.0060    0.0098    0.7947     0  ok
-desert-dunes            1734    0.0105    0.0260    1.4437     0  ok
-mountain-pass           1754    0.0057    0.0074    0.8172     0  ok
-valley-rally            1664    0.0057    0.0078    0.7112     0  ok
+stage                 steps    p50ms     p95ms     maxms   over  spikes  verdict
+alpine-forest           1557    0.0088    0.0260    3.3477     0    0.00%  ok
+canyon-sprint           1374    0.0057    0.0065    0.9735     0    0.00%  ok
+coastal-cliffs          1376    0.0057    0.0066    0.8396     0    0.00%  ok
+desert-dunes            1734    0.0063    0.0148    6.0853     0    0.00%  ok
+mountain-pass           1754    0.0057    0.0068    0.9930     0    0.00%  ok
+valley-rally            1664    0.0055    0.0067    0.6688     0    0.00%  ok
 
-worst p95 0.0318ms on alpine-forest across 9459 steps
+worst p95 0.026ms on alpine-forest across 9459 steps; max spikes 0.00% (limit 1%)
 PASS
