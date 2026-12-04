@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04T09:36:47.923Z",
+  "assets": [
+    {
+      "logicalName": "engine",
+      "url": "/assets/audio/engine.ab4f8d1b.mp3",
+      "hash": "ab4f8d1b",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "gate-arch",
+      "url": "/assets/models/gate-arch.f7717c9f.glb",
+      "hash": "f7717c9f",
+      "bytes": 4416,
+      "kind": "model",
+      "contentType": "model/gltf-binary",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "rain",
+      "url": "/assets/audio/rain.a4996fe0.mp3",
+      "hash": "a4996fe0",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "tarmac",
+      "url": "/assets/textures/tarmac.4d8ea45f.ktx2",
+      "hash": "4d8ea45f",
+      "bytes": 1497,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "tyres",
+      "url": "/assets/audio/tyres.1b345026.mp3",
+      "hash": "1b345026",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "wind",
+      "url": "/assets/audio/wind.6327af18.mp3",
+      "hash": "6327af18",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    }
+  ],
+  "totals": {
+    "bytes": 24301,
+    "count": 6,
+    "byKind": {
+      "audio": 18388,
+      "model": 4416,
+      "texture": 1497
+    }
+  }
+}
