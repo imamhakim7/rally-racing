@@ -22,3 +22,8 @@ dist/
 # it (the tracked file claimed http://127.0.0.1:36029), which is a local-run
 # claim, not evidence. Keep the path (the workflow uploads it) but never commit.
 /docs/evidence/APEX-34-audio-probe.json
+
+# #APEX-13: the browser gate writes these from the run that executed it (CI
+# artifact). A committed copy would be a local-run claim, like the audio probe.
+/docs/evidence/APEX-13-frame-budget.json
+/docs/evidence/APEX-13-overlay.png

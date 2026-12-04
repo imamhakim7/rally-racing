@@ -1,0 +1,148 @@
+// In-game frame-budget browser gate (#APEX-13).
+//
+//   bun run build && xvfb-run -a bun run frame:e2e
+//
+// Serves the built bundle in headless Chromium (SwiftShader WebGL2, the same
+// harness as the #APEX-16 journey) and proves two things the unit suite cannot:
+//
+//   1. `?perf=1` mounts the overlay on the real boot path and, after a window
+//      closes, it reports the same `FrameStats` the monitor holds.
+//   2. A sustained over-budget sequence fed through the PRODUCTION sampling path
+//      steps the preset all the way to `low`, and the real `RendererHandle`
+//      carries that preset (`app.renderer.quality.id`), not just the overlay.
+//
+// Exits non-zero on any failed assertion, console/page error. Writes
+// docs/evidence/APEX-13-frame-budget.json and APEX-13-overlay.png.
+import { mkdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { launchChromium, startDistServer } from "./serve-dist.mjs";
+import { waitForFunction } from "./wait.ts";
+
+const outDir = resolve(process.cwd(), "docs/evidence");
+const reportFile = join(outDir, "APEX-13-frame-budget.json");
+const screenshot = join(outDir, "APEX-13-overlay.png");
+
+const readState = (page) =>
+  page.evaluate(() => {
+    const handle = window.apexFrameBudget;
+    const element = document.querySelector('[data-testid="apex-frame-budget"]');
+    return {
+      visible: element ? !element.hidden : false,
+      text: element?.textContent ?? null,
+      preset: element?.getAttribute("data-preset") ?? null,
+      state: element?.getAttribute("data-frame-budget") ?? null,
+      bodyQuality: document.body.getAttribute("data-quality"),
+      canvasQuality: document.getElementById("app")?.getAttribute("data-quality") ?? null,
+      rendererQuality: window.apexStage?.app?.renderer?.quality?.id ?? null,
+      stats: handle?.stats ?? null,
+      handleBudgetMs: handle?.monitor?.budgetMs ?? null,
+    };
+  });
+
+async function run() {
+  const problems = [];
+  const checks = {};
+  const { origin, close } = await startDistServer();
+  let browser = null;
+  let page = null;
+  try {
+    browser = await launchChromium();
+    page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+
+    await page.goto(`${origin}/?perf=1`);
+
+    // A window is 120 frames (~2 s at 60 fps); give a slow software renderer room.
+    await waitForFunction(page, () => window.apexFrameBudget?.stats != null, 30_000);
+    const boot = await readState(page);
+
+    checks.overlayVisible = boot.visible === true;
+    if (!checks.overlayVisible) problems.push("?perf=1 did not show the frame-budget overlay");
+
+    checks.overlayReportsBudget = typeof boot.text === "string" && boot.text.includes("frame budget");
+    if (!checks.overlayReportsBudget) problems.push(`overlay text missing the budget: ${boot.text}`);
+
+    checks.statsPresent = boot.stats !== null && boot.stats.samples > 0;
+    if (!checks.statsPresent) problems.push("no closed FrameStats window was recorded");
+
+    // The in-game budget is the 60 fps target plus a 1 ms vsync tolerance; it is
+    // still derived from FRAME_BUDGET_MS, not a second guess.
+    const expectedBudget = 1000 / 60 + 1;
+    checks.budgetIsTargetPlusTolerance = Math.abs((boot.handleBudgetMs ?? 0) - expectedBudget) < 1e-9;
+    if (!checks.budgetIsTargetPlusTolerance) {
+      problems.push(`in-game budget ${boot.handleBudgetMs} != ${expectedBudget}`);
+    }
+
+    checks.presetAgrees =
+      boot.preset !== null && boot.preset === boot.bodyQuality && boot.preset === boot.rendererQuality;
+    if (!checks.presetAgrees) {
+      problems.push(
+        `preset drift: overlay=${boot.preset} body=${boot.bodyQuality} renderer=${boot.rendererQuality}`,
+      );
+    }
+
+    await page.screenshot({ path: screenshot });
+
+    // Drive the production sampling path with sustained over-budget frames.
+    // 600 = five 120-sample windows, enough for two step-downs from any preset.
+    const forced = await page.evaluate(() => {
+      const handle = window.apexFrameBudget;
+      for (let i = 0; i < 600; i += 1) handle.sampleFrame(30);
+      return document.body.getAttribute("data-quality");
+    });
+    const degraded = await readState(page);
+
+    checks.degradesToLow = degraded.bodyQuality === "low" && forced === "low";
+    if (!checks.degradesToLow) problems.push(`governor did not reach low (body=${degraded.bodyQuality})`);
+
+    checks.rendererCarriesPreset = degraded.rendererQuality === "low";
+    if (!checks.rendererCarriesPreset) {
+      problems.push(`renderer preset is ${degraded.rendererQuality}, expected low`);
+    }
+
+    checks.bothSurfacesAgree = degraded.canvasQuality === "low" && degraded.preset === "low";
+    if (!checks.bothSurfacesAgree) {
+      problems.push(`canvas/overlay preset drift: canvas=${degraded.canvasQuality} overlay=${degraded.preset}`);
+    }
+
+    checks.overlayShowsOverBudget = degraded.state === "over" && (degraded.text ?? "").includes("OVER");
+    if (!checks.overlayShowsOverBudget) problems.push(`overlay did not paint the miss: ${degraded.text}`);
+
+    checks.noPageErrors = errors.length === 0;
+    if (!checks.noPageErrors) problems.push(`page errors: ${errors.join(" | ")}`);
+
+    return {
+      ok: problems.length === 0 && Object.values(checks).every(Boolean),
+      generatedAt: new Date().toISOString(),
+      origin,
+      checks,
+      boot: { preset: boot.preset, stats: boot.stats },
+      degraded: { preset: degraded.preset, rendererQuality: degraded.rendererQuality, stats: degraded.stats },
+      problems,
+    };
+  } finally {
+    await page?.close().catch(() => {});
+    await browser?.close().catch(() => {});
+    await close();
+  }
+}
+
+await mkdir(outDir, { recursive: true });
+let report;
+try {
+  report = await run();
+} catch (error) {
+  report = {
+    ok: false,
+    generatedAt: new Date().toISOString(),
+    checks: {},
+    problems: [`fatal: ${error?.stack ?? String(error)}`],
+  };
+}
+await writeFile(reportFile, `${JSON.stringify(report, null, 2)}\n`);
+console.log(JSON.stringify(report, null, 2));
+if (!report.ok) process.exitCode = 1;

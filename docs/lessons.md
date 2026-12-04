@@ -43,3 +43,17 @@ aim and the ribbon edge, with the emergency brake band at 2.52 m.
 brake, move the point it is pursuing. Never tune one of containment / finish
 window / separation alone — measure all three over the same seed sweep, because
 each knob trades directly against the other two.
+
+## L4 — A DOM overlay's textContent must not own its stylesheet (#APEX-13)
+
+The frame-budget overlay appended its `<style>` inside the root element and then
+painted windows with `root.textContent = …`. The first window deleted the
+stylesheet: the unit tests passed (they asserted the string and attributes), the
+overlay was in the DOM, and the screenshot showed nothing — an unstyled line
+below the 100vh canvas, outside the viewport.
+
+**Rule:** a container that owns structural children (a stylesheet, a list of
+rows, controls) gets its text written to a dedicated child, never to
+`element.textContent`. Assert the structure survives a paint (the fake-DOM test
+in `tests/frame-overlay.test.ts`), and run the browser gate for any overlay — a
+unit test cannot see a deleted stylesheet.

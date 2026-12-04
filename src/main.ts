@@ -1,10 +1,13 @@
 import { createEngine, type EngineApp, type SceneHandle } from "./engine";
+import { FRAME_BUDGET_MS } from "./engine/frame-budget";
+import { FrameMonitor } from "./engine/frame-monitor";
 import { getWebGL2Context } from "./engine/renderer";
 import {
   assessSupport,
   detectCapabilities,
   forcedUnsupportedAssessment,
   resolveQualityPreset,
+  QUALITY_PRESETS,
   type DeviceHints,
   type GlCapabilities,
   type SupportAssessment,
@@ -70,6 +73,7 @@ import { motionPolicy, resolveMotionState } from "./engine/motion";
 import { mountMotionBlur } from "./ui/motionBlur";
 import { createTouchControls } from "./ui/touchControls";
 import { mountSettingsPanel, type SettingsPanelHandle } from "./ui/settingsPanel";
+import { mountFrameOverlay, type FrameOverlayHandle } from "./ui/frameOverlay";
 
 /**
  * Browser entry point. Boots the engine with the stage scene and wires the
@@ -164,6 +168,10 @@ function bootGame(assessment: SupportAssessment): void {
   const quality = resolveQualityPreset(assessment);
   document.body.setAttribute("data-support", assessment.level);
   canvas.setAttribute("data-support", assessment.level);
+  // #APEX-13: the active preset is observable (and changes when the frame-budget
+  // governor steps it down), so evidence scripts and the browser smoke read it.
+  document.body.setAttribute("data-quality", quality.id);
+  canvas.setAttribute("data-quality", quality.id);
 
   // Input abstraction + accessibility (#APEX-12). Settings load first and are
   // applied to the document root before anything paints; the input manager owns
@@ -473,6 +481,47 @@ function bootGame(assessment: SupportAssessment): void {
     tutorialOverlay.focus();
   }
 
+  // #APEX-13: in-game frame-budget instrument + adaptive quality. The monitor
+  // summarises the same `FrameStats` the CI perf smoke asserts; the overlay
+  // reports it, and a sustained miss spends the renderer's mutable preset fields
+  // (pixel-ratio cap + shadow mode) instead of staying at a preset the hardware
+  // cannot hold.
+  const frameMonitor = new FrameMonitor({
+    // 1 ms of tolerance absorbs 60 Hz vsync quantisation: rAF deltas regularly
+    // land a hair over 16.667 ms, and degrading a display that IS holding 60 fps
+    // is a false positive. A real dropped frame (~33 ms) still trips the policy.
+    budget: { targetMs: FRAME_BUDGET_MS, toleranceMs: 1 },
+    initialPreset: quality.id,
+  });
+  const frameOverlay = mountFrameOverlay(document.body, document);
+  frameOverlay.setVisible(
+    params.get("perf") === "1" || params.get("perf") === "on" || params.get("debug") === "1",
+  );
+  const frameClock = (): number =>
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  let lastFrameAt = frameClock();
+  const sampleFrame = (elapsedMs?: number): void => {
+    const now = frameClock();
+    const frameMs = elapsedMs ?? now - lastFrameAt;
+    lastFrameAt = now;
+    const window = frameMonitor.push(frameMs);
+    if (!window) return;
+    frameOverlay.update(window.stats, window.preset);
+    if (!window.degraded) return;
+    const preset = QUALITY_PRESETS[window.preset];
+    app.renderer.setQuality?.(preset);
+    // The pixel ratio changed, so the drawing buffer must be re-measured.
+    app.resize();
+    document.body.setAttribute("data-quality", preset.id);
+    canvas.setAttribute("data-quality", preset.id);
+  };
+  const toggleFrameOverlay = (event: KeyboardEvent): void => {
+    if (event.code !== "F3") return;
+    event.preventDefault();
+    frameOverlay.setVisible(!frameOverlay.visible);
+  };
+  window.addEventListener("keydown", toggleFrameOverlay);
+
   const app: EngineApp = createEngine(canvas, {
     sceneHandle,
     renderer: { quality, maxPixelRatio: quality.maxPixelRatio },
@@ -517,6 +566,7 @@ function bootGame(assessment: SupportAssessment): void {
       ? () => {
           // Speed motion blur (#APEX-12); hidden by CSS under reduced motion.
           motionBlur?.setStrength(aiRace.cameraEffects().blur);
+          sampleFrame();
         }
       : race
         ? () => {
@@ -526,10 +576,26 @@ function bootGame(assessment: SupportAssessment): void {
               const note = paceTracker?.pollAnnouncement();
               if (note) voice.speak(note.call);
             }
+            sampleFrame();
           }
-        : undefined,
+        : () => sampleFrame(),
   });
   app.start();
+
+  // #APEX-13: expose the frame-budget instrument for evidence scripts and the
+  // browser smoke. The monitor owns the preset, the overlay is the display.
+  window.apexFrameBudget = {
+    monitor: frameMonitor,
+    overlay: frameOverlay,
+    get stats() {
+      return frameMonitor.stats;
+    },
+    setVisible: (visible: boolean) => frameOverlay.setVisible(visible),
+    // Evidence hook: feed a measured frame through the production sampling path
+    // (the browser gate uses it to prove the step-down actually reaches the
+    // renderer). Normal frames come from `onRender` above.
+    sampleFrame: (frameMs: number) => sampleFrame(frameMs),
+  };
 
   // Accessibility + controls settings surface (#APEX-12). Mounted on both paths;
   // changes are persisted and applied live (palette, motion, text scale, bindings).
@@ -586,6 +652,8 @@ function bootGame(assessment: SupportAssessment): void {
     import.meta.hot.dispose(() => {
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keydown", unlockAudio);
+      window.removeEventListener("keydown", toggleFrameOverlay);
+      frameOverlay.dispose();
       audio.dispose();
       voice.cancel();
       tutorialInput?.dispose();
@@ -617,6 +685,15 @@ if (assessment.level === "unsupported") {
 }
 
 declare global {
+  /** Frame-budget instrument (#APEX-13), exposed for tooling + evidence. */
+  interface FrameBudgetDebugHandle {
+    monitor: FrameMonitor;
+    overlay: FrameOverlayHandle;
+    readonly stats: import("./engine/frame-budget").FrameStats | null;
+    setVisible(visible: boolean): void;
+    /** Feed a measured frame through the production sampling path (evidence). */
+    sampleFrame(frameMs: number): void;
+  }
   /** Debug/evidence handle for the dynamic audio mix (#APEX-17). */
   interface AudioDebugHandle {
     port: AudioPort;
@@ -654,5 +731,7 @@ declare global {
     };
     /** Exposed when running the visible CPU race (`?race=<id>`). */
     apexRace?: { library: StageLibrary; scene: AiRaceScene; app: EngineApp; audio?: AudioDebugHandle } | null;
+    /** Frame-budget instrumentation + adaptive quality (#APEX-13). */
+    apexFrameBudget?: FrameBudgetDebugHandle;
   }
 }

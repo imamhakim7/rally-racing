@@ -50,9 +50,12 @@ and **CI that gates quality and ships to CDN hosting**.
 ## Interfaces owned by this epic
 
 ```ts
-// metadata (#APEX-13): the in-game overlay reads a frame budget, not raw counters
-interface FrameBudget { targetMs: number; sampleMs: number[] }
-interface FrameStats { p50: number; p95: number; overBudget: number }
+// instrumentation (#APEX-13): one sampler feeds the overlay and the governor
+interface FrameBudget { targetMs: number; toleranceMs: number }
+interface FrameStats { samples: number; mean: number; p50: number; p95: number; max: number;
+  overBudget: number; budgetMs: number; ok: boolean }
+class FrameMonitor { push(frameMs: number): FrameWindow | null } // window: stats + preset + degraded
+function applyRuntimeQuality(target: RuntimeQualityTarget, quality: QualityPreset, dpr: number): void
 
 // capability (#APEX-14): detection → verdict → preset
 function detectCapabilities(gl: WebGL2RenderingContext): Capabilities
@@ -78,7 +81,8 @@ function renderHeadersFile(): string                          // `_headers` for 
 5. **CI gates are required.** A red typecheck, unit suite, browser smoke or asset budget
    blocks the merge. No gate is satisfied by a manual claim.
 6. **The performance smoke is deterministic.** It seeds the simulation harness (#APEX-16)
-   so a frame-budget assertion is reproducible, not flaky.
+   so a frame-budget assertion is reproducible, not flaky. The in-game overlay (#APEX-13)
+   reports the same `FrameStats` on the real frame clock; the CI gate stays deterministic.
 
 ## E2E & performance smoke (#APEX-16)
 
@@ -103,6 +107,18 @@ pure `src/engine/frame-budget.ts`.
   the gate, not just a unit test.
 - **Compatibility stays #APEX-14/#APEX-26.** The journey runs on Chromium/SwiftShader for
   determinism; the cross-engine matrix is that ticket's gate.
+
+## In-game frame budget & adaptive quality (#APEX-13)
+
+The product measurement and the spending lever, built on the same summary the CI gate
+uses. `src/engine/frame-monitor.ts` samples rendered-frame durations into ~2 s windows
+(120 samples), drops stalls/invalid samples, and calls `summarizeFrames` from
+`src/engine/frame-budget.ts`; `src/ui/frameOverlay.ts` projects the window
+(`?perf=1`/`F3`), and the governor steps `high → medium → low` after two consecutive
+over-budget windows. `applyRuntimeQuality` in `src/engine/renderer.ts` is the only writer
+of the runtime-mutable preset fields (pixel-ratio cap + shadow mode) and is shared with
+the boot path. `antialias`, anisotropy and shadow-map size stay boot-only (context,
+texture and light ownership), and quality never steps back up automatically.
 
 ## Epic acceptance (inherited by tickets)
 

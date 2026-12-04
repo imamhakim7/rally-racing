@@ -2,11 +2,24 @@ export { EngineApp, type EngineAppOptions } from "./app";
 export { FixedTimestepLoop, type LoopCallbacks, type LoopOptions } from "./loop";
 export {
   createRenderer,
+  applyRuntimeQuality,
   getWebGL2Context,
   tryCreateRenderer,
   type CreateRendererResult,
   type RendererHandle,
+  type RuntimeQualityTarget,
 } from "./renderer";
+export {
+  FrameMonitor,
+  lowerQualityPreset,
+  isValidFrameSample,
+  FRAME_WINDOW_SAMPLES,
+  DEGRADE_AFTER_WINDOWS,
+  FRAME_SAMPLE_STALL_MS,
+  QUALITY_STEPS,
+  type FrameMonitorOptions,
+  type FrameWindow,
+} from "./frame-monitor";
 export {
   assessSupport,
   detectCapabilities,

@@ -8,12 +8,50 @@ import { QUALITY_PRESETS, type QualityPreset } from "./capabilities";
  */
 export interface RendererHandle {
   readonly domElement: HTMLCanvasElement;
-  /** The preset the renderer was created with (diagnostics/evidence). */
+  /** The preset currently applied (diagnostics/evidence). */
   readonly quality?: QualityPreset;
   render(scene: THREE.Scene, camera: THREE.Camera): void;
   /** Resize the drawing buffer to CSS pixels × devicePixelRatio. */
   setSize(width: number, height: number): void;
+  /**
+   * Apply the runtime-mutable half of a preset (#APEX-13 adaptive quality).
+   * Optional so test fakes and alternative renderers need not implement it.
+   */
+  setQuality?(quality: QualityPreset): void;
   dispose(): void;
+}
+
+/** The minimal renderer surface `applyRuntimeQuality` writes to. */
+export interface RuntimeQualityTarget {
+  setPixelRatio(value: number): void;
+  readonly shadowMap: {
+    enabled: boolean;
+    type: THREE.ShadowMapType;
+    needsUpdate: boolean;
+  };
+}
+
+/**
+ * The **single** writer for the runtime-mutable preset fields (#APEX-13).
+ *
+ * Both the boot path and the adaptive governor call this, so a preset cannot mean
+ * one thing when the renderer is created and another when the frame budget steps
+ * it down. `antialias` is a context-creation attribute and anisotropy/shadow-map
+ * size are owned by textures and lights, so they deliberately live outside this
+ * function (see `docs/openspecs/APEX-13.md`).
+ */
+export function applyRuntimeQuality(
+  target: RuntimeQualityTarget,
+  quality: QualityPreset,
+  devicePixelRatio: number,
+): void {
+  target.setPixelRatio(Math.min(devicePixelRatio || 1, quality.maxPixelRatio));
+  target.shadowMap.enabled = quality.shadows !== false;
+  target.shadowMap.type =
+    quality.shadows === "basic" ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  // A changed shadow mode must take effect on the next render, not wait for a
+  // light to become dirty.
+  target.shadowMap.needsUpdate = true;
 }
 
 /**
@@ -46,23 +84,37 @@ function buildRenderer(
   options: CreateRendererOptions,
 ): RendererHandle {
   const quality = options.quality;
-  const maxPixelRatio = options.maxPixelRatio ?? quality?.maxPixelRatio ?? 2;
+  const bootPreset: QualityPreset = quality ?? QUALITY_PRESETS.high;
+  const maxPixelRatio = options.maxPixelRatio ?? bootPreset.maxPixelRatio;
   const antialias = quality?.antialias ?? true;
 
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias, alpha: false });
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, maxPixelRatio));
-  renderer.shadowMap.enabled = quality ? quality.shadows !== false : true;
-  renderer.shadowMap.type =
-    quality?.shadows === "basic" ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  const devicePixelRatio = (): number =>
+    (typeof globalThis.devicePixelRatio === "number" ? globalThis.devicePixelRatio : 1) || 1;
+  applyRuntimeQuality(
+    renderer,
+    { ...bootPreset, maxPixelRatio },
+    devicePixelRatio(),
+  );
+
+  // The adaptive governor (#APEX-13) may step the preset down after boot; the
+  // handle reports the preset actually in use, not the one requested at boot.
+  let current = quality;
 
   return {
     domElement: canvas,
-    quality,
+    get quality() {
+      return current;
+    },
     render(scene, camera) {
       renderer.render(scene, camera);
     },
     setSize(width, height) {
       renderer.setSize(width, height, false);
+    },
+    setQuality(next) {
+      current = next;
+      applyRuntimeQuality(renderer, next, devicePixelRatio());
     },
     dispose() {
       renderer.dispose();
