@@ -1,0 +1,152 @@
+# Epic architecture — `2026-Q4-APEX-RALLY-APEX-07` Playable Rally: Player Car in the World
+
+Binding design for every ticket under this epic. If a ticket needs to diverge, it
+updates this document first, then the code (SDD rule: **spec → change → test →
+validate**). This is the single canonical copy for the epic.
+
+## Why
+
+The shipped Apex Rally build is not playable. The default route boots
+`src/stage/scene.ts` — a *static inspection scene* whose own comment says
+"Nothing to interpolate until the vehicle (#APEX-2) drives the camera". The
+physics `Vehicle` (#APEX-2) is stepped only by the headless harness in
+`src/race/telemetry.ts`, and the only car-bearing scene (`?race=`) is a
+watch-only CPU race (#APEX-7) with no player car. Operator report: *"the game is
+still not playable, no car to play."*
+
+## Goal
+
+Make Apex Rally a playable rally game: a visible, drivable **player car** in the
+live stage world with a **chase camera** and **in-world checkpoint detection**,
+reachable from the **default entry point** and the **menu**, and guarded against
+regression in CI.
+
+## Principles
+
+1. **Compose, don't rebuild.** Reuse the existing stack: the physics `Vehicle`
+   (#APEX-2), `buildStageWorld` (#APEX-4/#APEX-28/#APEX-29), the car mesh
+   (`src/scenes/carMesh.ts`), `CpuDriver` (#APEX-7), the shared `InputManager`
+   (#APEX-12), stage `containment` / `physicsSurfaceAt`, and `RaceController`
+   (#APEX-3). The new work is *composition*.
+2. **One car implementation.** The player car lives in exactly one module
+   (`src/scenes/playerCar.ts`, #APEX-45). Every entry point — the default route,
+   Menu → Race, and stage swaps — builds it through the stage scene's
+   `StagePlayer` factory (`createStageScene(..., { player })`). No ticket
+   re-composes a car or chase camera of its own.
+3. **One authority per concern.** `RaceController` owns race state; the car owns
+   its pose; `StageSession` binds them. The in-world gate detector (#APEX-46)
+   reports gate *events* — it never decides race phase. `src/main.ts` feeds
+   `RaceController` from those events, never from a keyboard simulation.
+4. **One scene contract.** The player run is the ordinary `StageSceneHandle`
+   (`src/engine/scene.ts` + `src/stage/scene.ts`), so `EngineApp`'s fixed-timestep
+   loop drives it exactly like the static scene and the CPU race. It is steppable
+   headlessly (no GL/DOM) and therefore unit-testable.
+5. **The world is the source of truth for the car.** Surface comes from the
+   circuit's zones (`physicsSurfaceAt(circuit, t)`), the corridor constraint from
+   `world.containment`, and gate crossings from the car's own swept position —
+   never a keyboard simulation of them.
+6. **Deterministic.** No `Math.random`, no wall clock in the simulation path: the
+   same `(dt, input)` sequence reproduces the same trajectory, matching the
+   determinism contract of `src/physics` and `src/ai`.
+7. **Fail closed at boot.** The WebGL2 capability gate runs *first*; an
+   unsupported browser still receives the actionable screen (#APEX-14) and never
+   a black canvas.
+
+## System shape
+
+```
+ StageLibrary ──load(id)──▶ StageCircuit
+                                 │
+                          buildStageWorld ──▶ StageWorld (road, gates, containment, minimap, sky)
+                                 │
+ InputManager ──VehicleInput──▶ createStageScene(library, id, { player })   StageHandle
+                                 │   └─ player(context) ─▶ createPlayerCar (#APEX-45)
+                                 │                          • Vehicle.step()
+                                 │                          • containment.apply()
+                                 │                          • physicsSurfaceAt()
+                                 │                          • chase camera
+                                 │
+                                 └─ gate crossing sweep (#APEX-46) ──▶ onGateCrossed(id)
+                                          │ car pose              │ gate events
+                                          ▼                       ▼
+                                     rendering        StageSession.crossGate(id) ──▶ RaceController
+                                          │
+                                          ▼
+                                     RaceHud (speed / time / next gate / minimap)
+```
+
+`src/scenes/playerCar.ts` (#APEX-45) is the car + chase camera. The stage scene
+owns the world and drives the car on its fixed step. The in-world gate detector
+(#APEX-46) turns the car's swept position into gate events. `src/main.ts` is the
+composition root: it selects the scene (`?race=` CPU scene vs. player run), wires
+`StageSession`, the HUD, pace notes and audio, owns the menu transitions, and —
+for #APEX-48 — auto-starts the default stage, routes Menu → Race, and quits back
+to the menu.
+
+## Interfaces owned by this epic
+
+```ts
+// src/stage/scene.ts — the stage scene builds one player car per built world.
+interface StagePlayerContext { scene; camera; world; circuit; spline; weather }
+interface StagePlayer {
+  update(dt: number): void;
+  interpolate(alpha: number): void;
+  dispose(): void;
+}
+interface StageSceneHandle extends SceneHandle {
+  readonly current: StageCircuit;
+  readonly player: StagePlayer | null;   // the drivable car (#APEX-45)
+  load(id: string): StageCircuit;         // swap stage without a page reload
+  reset(): void;
+}
+
+// src/scenes/playerCar.ts (#APEX-45) — the one player car.
+interface PlayerCar extends StagePlayer {
+  readonly vehicle: Vehicle;
+  readonly mesh: THREE.Group;
+  readonly surface: Surface;
+  readonly progress: number;
+  telemetry(): VehicleTelemetry;
+  setInput(input: VehicleInput): void;
+  position(): { x: number; z: number };
+  reset(): void;                          // respawn on the start line
+}
+
+// A resolved gate crossing emitted by the in-world swept-plane check (#APEX-46).
+interface GateCrossing { gateId: string }
+```
+
+## Invariants
+
+1. The car is placed on the road corridor at `circuit.start` (position + heading)
+   and is contained by `world.containment` every step.
+2. A gate fires **at most once per run** until the car leaves and re-enters behind
+   it (armed/disarmed sweep): crossing is a forward `signedDistance` sign change
+   within `±width/2` (#APEX-46).
+3. `dt` is the only time source; non-finite/non-positive `dt` is ignored.
+4. `load(id)` swaps the world, camera and car pose in place — **no page reload**.
+5. The engine's fixed-step loop calls `scene.update(dt)` **before** `onUpdate(dt)`
+   (the race clock), so a gate crossed during a step is applied to the same step.
+6. On boot the default route (`/`, no `?race=`) starts the first stage's countdown
+   and exposes the player car; **Quit** returns to `stage_select`, shows the menu
+   and respawns the car on the next start — no reload (#APEX-48).
+7. The unsupported-browser path is checked before any scene is constructed.
+
+## Acceptance (epic level)
+
+- Opening `/` (no query parameter) and choosing **Start Race** in the menu each
+  produce a playable run: a visible, drivable car in a live stage, a chase
+  camera, a countdown then timer, in-world gate detection, and results.
+- **Quit** returns to the menu; a fresh run needs no page reload.
+- Unsupported browsers still receive the actionable fallback screen (#APEX-14).
+- CI fails a build that ships without a drivable car (#APEX-49).
+
+## Ticket map
+
+- **#APEX-45** Player car + chase camera in the live stage world
+- **#APEX-46** Checkpoints driven by in-world gate crossings
+- **#APEX-47** The in-world vehicle is the single telemetry source (HUD/minimap/pace/audio)
+- **#APEX-48** Default entry and menu Start Race both boot a playable run
+- **#APEX-49** CI gate that fails a build shipping without a drivable car
+- **#APEX-50** Restore `src/main.ts` boot wiring lost in the PR #7 rebase
+- **#APEX-51** Re-land the cancelled integration and merge work

@@ -5,7 +5,9 @@
 // Serves the built bundle and drives the WHOLE journey in headless Chromium with
 // the same DOM and keyboard a player uses:
 //
-//   boot -> stage_select -> select a stage card -> Race -> countdown -> racing
+//   boot (default entry -> immediately playable car run #APEX-48)
+//        -> drive the car -> quit to the menu
+//        -> stage select -> pick a stage -> Race -> countdown -> racing
 //        -> cross every stage gate + the finish -> finished -> results table
 //        -> retry (R) -> countdown (clock reset)
 //
@@ -76,22 +78,70 @@ async function run() {
   });
 
   try {
-    // ---- AC1: boot -----------------------------------------------------------
+    // ---- AC1: default entry boots an immediately playable car run (#APEX-48) --
     await page.goto(`${origin}/`, { waitUntil: "load" });
     await waitForFunction(page, () => Boolean(window.apexStage?.app), 15_000);
-    await waitForPhase(page, "stage_select");
+    // No query parameter: the run starts by itself (countdown, then racing).
+    await waitForFunction(
+      page,
+      () => ["countdown", "racing"].includes(document.querySelector(".apex-hud")?.dataset.phase),
+      15_000,
+    );
     const boot = await page.evaluate(() => ({
       support: window.apexStage?.support?.level ?? null,
       running: Boolean(window.apexStage?.app?.running),
       scene: Boolean(window.apexStage?.scene),
+      // The default route's stage scene is #APEX-45's player car.
+      player: Boolean(window.apexStage?.player?.vehicle),
       race: Boolean(window.apexStage?.race),
       hasCanvas: Boolean(document.getElementById("app")),
       cards: document.querySelectorAll(".apex-card").length,
+      phase: document.querySelector(".apex-hud")?.dataset.phase ?? null,
     }));
-    checks.boot = boot.running && boot.scene && boot.race && boot.hasCanvas && boot.cards >= 4;
+    checks.boot =
+      boot.running &&
+      boot.scene &&
+      boot.player &&
+      boot.race &&
+      boot.hasCanvas &&
+      boot.cards >= 4 &&
+      (boot.phase === "countdown" || boot.phase === "racing");
     if (!checks.boot) problems.push(`boot state incomplete: ${JSON.stringify(boot)}`);
 
-    // ---- AC2: stage select ---------------------------------------------------
+    // The car is really drivable: hold throttle once racing and watch it move.
+    await waitForPhase(page, "racing", 8000);
+    const driveBefore = await page.evaluate(() => {
+      const s = window.apexStage?.player?.vehicle.getState();
+      return s ? { x: s.x, z: s.z } : null;
+    });
+    await page.keyboard.down("ArrowUp");
+    await page.waitForTimeout(1200);
+    await page.keyboard.up("ArrowUp");
+    const driveAfter = await page.evaluate(() => {
+      const s = window.apexStage?.player?.vehicle.getState();
+      return s
+        ? { x: s.x, z: s.z, speed: window.apexStage?.player?.telemetry()?.speed ?? 0 }
+        : null;
+    });
+    checks.drivable =
+      driveBefore !== null &&
+      driveAfter !== null &&
+      Math.hypot(driveAfter.x - driveBefore.x, driveAfter.z - driveBefore.z) > 0.5 &&
+      driveAfter.speed > 0.5;
+    if (!checks.drivable) {
+      problems.push(`player car is not drivable: ${JSON.stringify({ driveBefore, driveAfter })}`);
+    }
+
+    // ---- AC2: quit returns to the menu, then stage select starts a run -------
+    await page.keyboard.press("q");
+    await waitForPhase(page, "stage_select");
+    const quitMenu = await page.evaluate(() => {
+      const menu = window.apexStage?.menu;
+      return Boolean(menu && !menu.element.hidden && menu.screen === "home");
+    });
+    checks.quit = quitMenu;
+    if (!checks.quit) problems.push("quit did not return to the menu");
+
     const firstCard = page.locator(".apex-card").first();
     const stageId = await firstCard.getAttribute("data-stage-id");
     await page.evaluate(() => {

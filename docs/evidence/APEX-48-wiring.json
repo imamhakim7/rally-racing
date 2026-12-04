@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "raceId": "alpine-forest",
+  "stage": {
+    "support": "full",
+    "quality": "high",
+    "scene": true,
+    "app": true,
+    "race": true,
+    "player": true,
+    "hud": true,
+    "minimap": true,
+    "menu": true,
+    "audio": true,
+    "stageCards": 6,
+    "firstStage": "alpine-forest"
+  },
+  "race": {
+    "race": true,
+    "scene": true,
+    "app": true,
+    "audio": true,
+    "stageScene": false,
+    "audioStats": {
+      "available": true,
+      "unlocked": true,
+      "updates": 15,
+      "activeVoices": 7,
+      "updateCostMs": 0.10000002384185791
+    }
+  },
+  "problems": []
+}

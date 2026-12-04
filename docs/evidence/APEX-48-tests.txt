@@ -1,0 +1,17 @@
+$ bun run typecheck
+$ tsc --noEmit
+
+$ bun run test
+$ vitest run
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-48
+
+
+ Test Files  68 passed (68)
+      Tests  555 passed (555)
+   Start at  08:36:16
+   Duration  8.75s (tests 88%, import 8%, transform 2%, worker 2%)
+
+    Isolate  68 workers spawned · ~74ms startup each (spawn + environment, per file)
+             at least ~642ms faster with isolate: false — reuses workers across files instead of one per file
+

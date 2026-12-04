@@ -91,6 +91,13 @@ try {
   });
 
   await page.goto(`${origin}/`, { waitUntil: "load" });
+  // #APEX-48: the default entry auto-starts a player run, so quit to reach the menu.
+  await waitForFunction(
+    page,
+    () => ["countdown", "racing"].includes(document.querySelector(".apex-hud")?.dataset.phase),
+    15_000,
+  );
+  await page.keyboard.press("q");
   await waitForPhase(page, "stage_select");
   // #APEX-11: the menu owns stage selection; show it and capture the select screen.
   await page.evaluate(() => {
