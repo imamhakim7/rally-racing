@@ -31,6 +31,14 @@ export function toRaceStage(circuit: StageCircuit): RaceStageShape {
 const AVERAGE_SPEED_MPS = 18;
 const MIN_TARGET_SECONDS = 20;
 
+/**
+ * Default lap count for a closed-loop circuit (#APEX-52). A closed centreline's
+ * finish line coincides with the start, so a lappable stage runs more than one
+ * pass out of the box. Open stages (or an explicit argument) stay single-lap, so
+ * hand-built runs are unchanged.
+ */
+export const DEFAULT_CLOSED_LOOP_LAPS = 3;
+
 function referenceTargets(circuit: StageCircuit, target: number): StageDefinition["referenceSplits"] {
   const ordered = [...circuit.checkpoints].sort((a, b) => a.t - b.t);
   const splits = ordered.map((checkpoint) => ({
@@ -49,8 +57,14 @@ function referenceTargets(circuit: StageCircuit, target: number): StageDefinitio
  * pace is derived from the sampled centreline length. This is a type-only import
  * of the race contract — no runtime coupling (see the module note above).
  */
-export function toStageDefinition(circuit: StageCircuit, lengthM = 500): StageDefinition {
+export function toStageDefinition(circuit: StageCircuit, lengthM = 500, laps?: number): StageDefinition {
   const target = Math.max(MIN_TARGET_SECONDS, lengthM / AVERAGE_SPEED_MPS);
+  const totalLaps =
+    laps !== undefined
+      ? Math.max(1, Math.floor(laps))
+      : circuit.spline.closed
+        ? DEFAULT_CLOSED_LOOP_LAPS
+        : 1;
   const checkpoints = [...circuit.checkpoints]
     .sort((a, b) => a.t - b.t)
     .map((checkpoint, index) => ({ id: checkpoint.id, index, name: checkpoint.name }));
@@ -62,6 +76,7 @@ export function toStageDefinition(circuit: StageCircuit, lengthM = 500): StageDe
     countdownSeconds: 3,
     penaltySeconds: 5,
     maxPenalties: 3,
+    laps: totalLaps,
     opponents: [
       { name: "Vega", time: Math.round(target * 0.9 * 10) / 10 },
       { name: "Kovač", time: Math.round(target * 1.0 * 10) / 10 },

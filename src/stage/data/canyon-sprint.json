@@ -4,33 +4,228 @@
   "name": "Canyon Sprint",
   "biome": "canyon",
   "difficulty": 4,
-  "start": { "position": [0, 0, 0], "headingDeg": 38 },
-  "finish": { "t": 1.0, "gate": { "width": 11, "height": 6 } },
+  "start": {
+    "position": [
+      66.29,
+      10.7,
+      214.3
+    ],
+    "headingDeg": 159.5
+  },
+  "finish": {
+    "t": 1.0,
+    "gate": {
+      "width": 11,
+      "height": 6
+    }
+  },
   "spline": {
-    "closed": false,
+    "closed": true,
     "tension": 0.55,
     "points": [
-      { "x": 0, "y": 0, "z": 0 },
-      { "x": 35, "y": 5, "z": 45 },
-      { "x": 45, "y": 12, "z": 100 },
-      { "x": 30, "y": 18, "z": 150 },
-      { "x": 0, "y": 20, "z": 190 },
-      { "x": -40, "y": 16, "z": 200 },
-      { "x": -80, "y": 10, "z": 170 }
+      {
+        "x": 66.29,
+        "y": 10.7,
+        "z": 214.3
+      },
+      {
+        "x": 90.27,
+        "y": 11.89,
+        "z": 150.02
+      },
+      {
+        "x": 107.05,
+        "y": 11.74,
+        "z": 107.49
+      },
+      {
+        "x": 149.03,
+        "y": 10.27,
+        "z": 90.51
+      },
+      {
+        "x": 213.23,
+        "y": 7.82,
+        "z": 66.93
+      },
+      {
+        "x": 256.14,
+        "y": 4.96,
+        "z": 16.03
+      },
+      {
+        "x": 241.26,
+        "y": 2.33,
+        "z": -43.7
+      },
+      {
+        "x": 181.65,
+        "y": 0.54,
+        "z": -81.3
+      },
+      {
+        "x": 124.59,
+        "y": 0.01,
+        "z": -97.19
+      },
+      {
+        "x": 97.45,
+        "y": 0.85,
+        "z": -123.86
+      },
+      {
+        "x": 81.69,
+        "y": 2.86,
+        "z": -180.51
+      },
+      {
+        "x": 44.59,
+        "y": 5.6,
+        "z": -240.5
+      },
+      {
+        "x": -14.98,
+        "y": 8.43,
+        "z": -256.42
+      },
+      {
+        "x": -66.29,
+        "y": 10.7,
+        "z": -214.3
+      },
+      {
+        "x": -90.27,
+        "y": 11.89,
+        "z": -150.02
+      },
+      {
+        "x": -107.05,
+        "y": 11.74,
+        "z": -107.49
+      },
+      {
+        "x": -149.03,
+        "y": 10.27,
+        "z": -90.51
+      },
+      {
+        "x": -213.23,
+        "y": 7.82,
+        "z": -66.93
+      },
+      {
+        "x": -256.14,
+        "y": 4.96,
+        "z": -16.03
+      },
+      {
+        "x": -241.26,
+        "y": 2.33,
+        "z": 43.7
+      },
+      {
+        "x": -181.65,
+        "y": 0.54,
+        "z": 81.3
+      },
+      {
+        "x": -124.59,
+        "y": 0.01,
+        "z": 97.19
+      },
+      {
+        "x": -97.45,
+        "y": 0.85,
+        "z": 123.86
+      },
+      {
+        "x": -81.69,
+        "y": 2.86,
+        "z": 180.51
+      },
+      {
+        "x": -44.59,
+        "y": 5.6,
+        "z": 240.5
+      },
+      {
+        "x": 14.98,
+        "y": 8.43,
+        "z": 256.42
+      }
     ]
   },
-  "road": { "width": 8, "sampleStep": 2, "surface": "gravel", "bankingDeg": 4 },
+  "road": {
+    "width": 8,
+    "sampleStep": 2,
+    "surface": "gravel",
+    "bankingDeg": 4
+  },
   "checkpoints": [
-    { "id": "cp-mouth", "name": "Canyon Mouth", "t": 0.25, "width": 10, "height": 6 },
-    { "id": "cp-narrows", "name": "The Narrows", "t": 0.5, "width": 10, "height": 6 },
-    { "id": "cp-overhang", "name": "Overhang", "t": 0.7, "width": 10, "height": 6 },
-    { "id": "cp-riverbed", "name": "Riverbed", "t": 0.9, "width": 11, "height": 6 }
+    {
+      "id": "cp-mouth",
+      "name": "Canyon Mouth",
+      "t": 0.25,
+      "width": 10,
+      "height": 6
+    },
+    {
+      "id": "cp-narrows",
+      "name": "The Narrows",
+      "t": 0.5,
+      "width": 10,
+      "height": 6
+    },
+    {
+      "id": "cp-overhang",
+      "name": "Overhang",
+      "t": 0.7,
+      "width": 10,
+      "height": 6
+    },
+    {
+      "id": "cp-riverbed",
+      "name": "Riverbed",
+      "t": 0.9,
+      "width": 11,
+      "height": 6
+    }
   ],
   "surfaces": [
-    { "id": "sz-bench", "surface": "gravel", "from": 0.0, "to": 0.3, "grip": 0.68 },
-    { "id": "sz-sand", "surface": "sand", "from": 0.3, "to": 0.65, "grip": 0.6 },
-    { "id": "sz-exit", "surface": "gravel", "from": 0.65, "to": 1.0, "grip": 0.68 }
+    {
+      "id": "sz-bench",
+      "surface": "gravel",
+      "from": 0.0,
+      "to": 0.3,
+      "grip": 0.68
+    },
+    {
+      "id": "sz-sand",
+      "surface": "sand",
+      "from": 0.3,
+      "to": 0.65,
+      "grip": 0.6
+    },
+    {
+      "id": "sz-exit",
+      "surface": "gravel",
+      "from": 0.65,
+      "to": 1.0,
+      "grip": 0.68
+    }
   ],
-  "terrain": { "seed": 2451, "relief": 9, "resolution": 15, "surface": "dirt", "corridorWidth": 40 },
-  "minimap": { "color": "#d98c4a", "path": "auto" }
+  "terrain": {
+    "seed": 2451,
+    "relief": 9,
+    "resolution": 15,
+    "surface": "dirt",
+    "corridorWidth": 40
+  },
+  "minimap": {
+    "color": "#d98c4a",
+    "path": "auto"
+  },
+  "foliage": {
+    "density": 0.18
+  }
 }

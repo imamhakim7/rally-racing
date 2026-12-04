@@ -4,6 +4,10 @@ Binding design for every ticket under this epic. If a ticket needs to diverge, i
 updates this document first, then the code (SDD rule: **spec → change → test →
 validate**). This is the single canonical copy for the epic.
 
+> Revision `r2` (APEX-52): the epic's circuits become **closed loops** and the race
+> gains **laps**. See *Principle 8* and the `#APEX-52` ticket below. Everything else
+> is unchanged from `r1`.
+
 ## Why
 
 The shipped Apex Rally build is not playable. The default route boots
@@ -18,8 +22,8 @@ still not playable, no car to play."*
 
 Make Apex Rally a playable rally game: a visible, drivable **player car** in the
 live stage world with a **chase camera** and **in-world checkpoint detection**,
-reachable from the **default entry point** and the **menu**, and guarded against
-regression in CI.
+reachable from the **default entry point** and the **menu**, on **closed-loop
+circuits the player can lap**, and guarded against regression in CI.
 
 ## Principles
 
@@ -51,11 +55,19 @@ regression in CI.
 7. **Fail closed at boot.** The WebGL2 capability gate runs *first*; an
    unsupported browser still receives the actionable screen (#APEX-14) and never
    a black canvas.
+8. **A circuit is a closed loop; a run is a number of laps.** The centreline of
+   every playable circuit is a loop: its start and finish line coincide at the
+   spline seam, so a car crosses the line and continues. `RaceController` owns
+   the lap count (`StageDefinition.laps`), increments the lap counter at the line
+   and resets per-lap gate progress until the final lap ends the run. The stage
+   data, not the scene or the HUD, decides which circuits loop and how long they
+   are (#APEX-52). Single-lap behaviour is the `laps = 1` case and stays the
+   default for hand-built stages, so existing runs are unchanged.
 
 ## System shape
 
 ```
- StageLibrary ──load(id)──▶ StageCircuit
+ StageLibrary ──load(id)──▶ StageCircuit (closed centreline)
                                  │
                           buildStageWorld ──▶ StageWorld (road, gates, containment, minimap, sky)
                                  │
@@ -70,7 +82,7 @@ regression in CI.
                                           │ car pose              │ gate events
                                           ▼                       ▼
                                      rendering        StageSession.crossGate(id) ──▶ RaceController
-                                          │
+                                          │                                          • lap counter (#APEX-52)
                                           ▼
                                      RaceHud (speed / time / next gate / minimap)
 ```
@@ -152,12 +164,22 @@ function createVehicleTelemetryFeed(
 8. HUD, minimap, pace notes and audio read the car through one read-only
    `TelemetryFeed` (`#APEX-47`); a missing car reads neutral, never throws, and
    the feed is re-pulled after a stage swap rather than captured once.
+9. **Closed-loop circuits.** For a bundled circuit `spline.closed === true`, the
+   start pose lies on the centreline and the finish line sits at the spline seam
+   (same world position as the start), so crossing it continues the loop with no
+   gap, teleport or dead end; sampled arc length meets the agreed target
+   `CIRCUIT_TARGET_LENGTH_M` (#APEX-52).
+10. **Lap counting.** `RaceController` exposes `currentLap` / `totalLaps`; a finish
+   crossing on a `laps > 1` stage increments the lap counter and resets checkpoint
+   progress, and only the final lap transitions to `finished` (#APEX-52).
 
 ## Acceptance (epic level)
 
 - Opening `/` (no query parameter) and choosing **Start Race** in the menu each
   produce a playable run: a visible, drivable car in a live stage, a chase
   camera, a countdown then timer, in-world gate detection, and results.
+- Staying on the road lets the player complete continuous laps of a closed
+  circuit; the lap counter advances at the line.
 - **Quit** returns to the menu; a fresh run needs no page reload.
 - Unsupported browsers still receive the actionable fallback screen (#APEX-14).
 - CI fails a build that ships without a drivable car (#APEX-49).
@@ -171,3 +193,4 @@ function createVehicleTelemetryFeed(
 - **#APEX-49** CI gate that fails a build shipping without a drivable car
 - **#APEX-50** Restore `src/main.ts` boot wiring lost in the PR #7 rebase
 - **#APEX-51** Re-land the cancelled integration and merge work
+- **#APEX-52** Extend circuit length and make it a closed loop to support laps

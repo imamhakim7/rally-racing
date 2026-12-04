@@ -4,32 +4,211 @@
   "name": "Desert Dunes",
   "biome": "desert",
   "difficulty": 4,
-  "start": { "position": [0, 0, 0], "headingDeg": 63 },
-  "finish": { "t": 1.0, "gate": { "width": 13, "height": 6 } },
+  "start": {
+    "position": [
+      120.24,
+      8.56,
+      95.42
+    ],
+    "headingDeg": 101.2
+  },
+  "finish": {
+    "t": 1.0,
+    "gate": {
+      "width": 13,
+      "height": 6
+    }
+  },
   "spline": {
-    "closed": false,
+    "closed": true,
     "tension": 0.6,
     "points": [
-      { "x": 0, "y": 0, "z": 0 },
-      { "x": 80, "y": 6, "z": 40 },
-      { "x": 170, "y": 14, "z": 80 },
-      { "x": 250, "y": 22, "z": 140 },
-      { "x": 300, "y": 26, "z": 220 },
-      { "x": 280, "y": 22, "z": 310 },
-      { "x": 210, "y": 14, "z": 360 }
+      {
+        "x": 120.24,
+        "y": 8.56,
+        "z": 95.42
+      },
+      {
+        "x": 188.91,
+        "y": 5.51,
+        "z": 81.88
+      },
+      {
+        "x": 259.55,
+        "y": 2.58,
+        "z": 38.48
+      },
+      {
+        "x": 264.75,
+        "y": 0.58,
+        "z": -30.47
+      },
+      {
+        "x": 199.12,
+        "y": 0.02,
+        "z": -78.7
+      },
+      {
+        "x": 126.59,
+        "y": 1.07,
+        "z": -93.9
+      },
+      {
+        "x": 95.42,
+        "y": 3.44,
+        "z": -120.24
+      },
+      {
+        "x": 81.88,
+        "y": 6.49,
+        "z": -188.91
+      },
+      {
+        "x": 38.48,
+        "y": 9.42,
+        "z": -259.55
+      },
+      {
+        "x": -30.47,
+        "y": 11.42,
+        "z": -264.75
+      },
+      {
+        "x": -78.7,
+        "y": 11.98,
+        "z": -199.12
+      },
+      {
+        "x": -93.9,
+        "y": 10.93,
+        "z": -126.59
+      },
+      {
+        "x": -120.24,
+        "y": 8.56,
+        "z": -95.42
+      },
+      {
+        "x": -188.91,
+        "y": 5.51,
+        "z": -81.88
+      },
+      {
+        "x": -259.55,
+        "y": 2.58,
+        "z": -38.48
+      },
+      {
+        "x": -264.75,
+        "y": 0.58,
+        "z": 30.47
+      },
+      {
+        "x": -199.12,
+        "y": 0.02,
+        "z": 78.7
+      },
+      {
+        "x": -126.59,
+        "y": 1.07,
+        "z": 93.9
+      },
+      {
+        "x": -95.42,
+        "y": 3.44,
+        "z": 120.24
+      },
+      {
+        "x": -81.88,
+        "y": 6.49,
+        "z": 188.91
+      },
+      {
+        "x": -38.48,
+        "y": 9.42,
+        "z": 259.55
+      },
+      {
+        "x": 30.47,
+        "y": 11.42,
+        "z": 264.75
+      },
+      {
+        "x": 78.7,
+        "y": 11.98,
+        "z": 199.12
+      },
+      {
+        "x": 93.9,
+        "y": 10.93,
+        "z": 126.59
+      }
     ]
   },
-  "road": { "width": 11, "sampleStep": 2, "surface": "sand", "bankingDeg": 0 },
+  "road": {
+    "width": 11,
+    "sampleStep": 2,
+    "surface": "sand",
+    "bankingDeg": 0
+  },
   "checkpoints": [
-    { "id": "cp-dune1", "name": "First Dune", "t": 0.3, "width": 13, "height": 6 },
-    { "id": "cp-dune2", "name": "Second Dune", "t": 0.6, "width": 13, "height": 6 },
-    { "id": "cp-oasis", "name": "Oasis", "t": 0.8, "width": 13, "height": 6 }
+    {
+      "id": "cp-dune1",
+      "name": "First Dune",
+      "t": 0.3,
+      "width": 13,
+      "height": 6
+    },
+    {
+      "id": "cp-dune2",
+      "name": "Second Dune",
+      "t": 0.6,
+      "width": 13,
+      "height": 6
+    },
+    {
+      "id": "cp-oasis",
+      "name": "Oasis",
+      "t": 0.8,
+      "width": 13,
+      "height": 6
+    }
   ],
   "surfaces": [
-    { "id": "sz-hardpack", "surface": "dirt", "from": 0.0, "to": 0.25, "grip": 0.62 },
-    { "id": "sz-dunes", "surface": "sand", "from": 0.25, "to": 0.75, "grip": 0.55 },
-    { "id": "sz-oasis", "surface": "gravel", "from": 0.75, "to": 1.0, "grip": 0.7 }
+    {
+      "id": "sz-hardpack",
+      "surface": "dirt",
+      "from": 0.0,
+      "to": 0.25,
+      "grip": 0.62
+    },
+    {
+      "id": "sz-dunes",
+      "surface": "sand",
+      "from": 0.25,
+      "to": 0.75,
+      "grip": 0.55
+    },
+    {
+      "id": "sz-oasis",
+      "surface": "gravel",
+      "from": 0.75,
+      "to": 1.0,
+      "grip": 0.7
+    }
   ],
-  "terrain": { "seed": 4693, "relief": 8, "resolution": 15, "surface": "sand", "corridorWidth": 44 },
-  "minimap": { "color": "#e6c15a", "path": "auto" }
+  "terrain": {
+    "seed": 4693,
+    "relief": 8,
+    "resolution": 15,
+    "surface": "sand",
+    "corridorWidth": 44
+  },
+  "minimap": {
+    "color": "#e6c15a",
+    "path": "auto"
+  },
+  "foliage": {
+    "density": 0.26
+  }
 }

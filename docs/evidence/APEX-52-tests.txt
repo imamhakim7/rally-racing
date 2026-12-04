@@ -1,0 +1,26 @@
+#APEX-52 evidence: bun run test (full suite)
+date: 2026-12-04T09:46:04Z
+branch: feat/APEX-52-extend-circuit-length-and-make @ 05e8d9b + #APEX-52 reviewer-fix working changes (PR #55)
+
+$ vitest run
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-52
+
+
+ Test Files  71 passed (71)
+      Tests  576 passed (576)
+   Start at  09:46:04
+   Duration  27.68s (tests 95%, import 3%, transform 1%, worker 1%)
+
+
+===== #APEX-52 in-scope tests =====\n
+$ vitest run tests/circuit-loop.test.ts tests/race-laps.test.ts tests/stage-validate.test.ts tests/race.test.ts
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-52
+
+
+ Test Files  4 passed (4)
+      Tests  62 passed (62)
+   Start at  09:46:32
+   Duration  182ms (tests 36%, transform 35%, import 23%, worker 6%)
+

@@ -50,6 +50,8 @@ interface RawStage {
 }
 
 const COVERAGE_EPSILON = 1e-6;
+/** How far the authored start may sit from the loop's first control point (m). */
+const CLOSED_START_TOLERANCE = 1.5;
 
 function joinPath(base: string, key: string): string {
   return base === "$" ? key : `${base}.${key}`;
@@ -253,6 +255,48 @@ function semanticIssues(stage: RawStage): StageIssue[] {
         `surface zones must end at 1 (last zone '${last.id}' ends at ${last.to})`,
       ),
     );
+  }
+
+  // #APEX-52 closed-loop invariants: a lappable circuit's start and finish must
+  // meet at the spline seam, or a car crossing the line hits a gap/teleport.
+  if (stage.spline.closed) {
+    const points = stage.spline.points;
+    if (points.length < 3) {
+      issues.push(
+        issue(
+          "spline.points",
+          "range",
+          points.length,
+          "a closed loop needs at least 3 control points",
+        ),
+      );
+    }
+    const first = points[0];
+    if (first) {
+      const dx = stage.start.position[0] - first.x;
+      const dz = stage.start.position[2] - first.z;
+      if (Math.hypot(dx, dz) > CLOSED_START_TOLERANCE) {
+        issues.push(
+          issue(
+            "start.position",
+            "coverage",
+            stage.start.position,
+            `start must sit on the closed centreline (nearest control point [${first.x}, ${first.z}])`,
+          ),
+        );
+      }
+    }
+    const finishT = stage.finish?.t ?? 1;
+    if (finishT > COVERAGE_EPSILON && Math.abs(finishT - 1) > COVERAGE_EPSILON) {
+      issues.push(
+        issue(
+          "finish.t",
+          "coverage",
+          finishT,
+          "a closed loop's finish must be the seam (t = 0 or 1) so start and finish connect",
+        ),
+      );
+    }
   }
 
   return issues;

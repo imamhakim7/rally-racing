@@ -33,6 +33,9 @@ export function defineStage(stage: StageDefinition): StageDefinition {
   if (!(countdownSeconds >= 0)) throw new Error("countdownSeconds must be >= 0");
   if (!(penaltySeconds >= 0)) throw new Error("penaltySeconds must be >= 0");
   if (!(maxPenalties >= 0)) throw new Error("maxPenalties must be >= 0");
+  if (stage.laps !== undefined && (!Number.isInteger(stage.laps) || stage.laps < 1)) {
+    throw new Error("laps must be a positive integer");
+  }
 
   for (const opponent of opponents) {
     if (!opponent.name) throw new Error("opponent.name is required");

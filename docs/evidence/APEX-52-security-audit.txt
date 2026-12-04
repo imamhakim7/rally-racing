@@ -1,0 +1,74 @@
+# APEX-52 — raw security audit (seat-security)
+# repo: rally-racing  branch: feat/APEX-52-extend-circuit-length-and-make  PR #55
+# base: origin/main (merge-base 06d2899)
+
+== changed source files (non-test, non-doc) ==
+src/ai/difficulty.ts
+src/ai/driver.ts
+src/race/race.ts
+src/race/stage.ts
+src/race/types.ts
+src/stage/data/alpine-forest.json
+src/stage/data/canyon-sprint.json
+src/stage/data/coastal-cliffs.json
+src/stage/data/desert-dunes.json
+src/stage/data/mountain-pass.json
+src/stage/data/valley-rally.json
+src/stage/index.ts
+src/stage/race-adapter.ts
+src/stage/spline.ts
+src/stage/validate.ts
+
+== sink scan: added lines matching injection/exec/network/storage sinks ==
+$ git diff origin/main...HEAD -- src | grep -E '^\+' | grep -iE 'innerHTML|outerHTML|insertAdjacentHTML|document\.write|dangerouslySet|eval\(|new Function|setTimeout|setInterval|fetch\(|XMLHttpRequest|localStorage|sessionStorage|postMessage|location\.|window\.open|child_process|exec\(|spawn\(|process\.env'
+NONE
+
+== secret/token scan on the diff ==
+$ git diff origin/main...HEAD | grep -iE '^\+' | grep -iE 'secret|password|api[_-]?key|token|bearer|private[_-]?key|BEGIN [A-Z]+ KEY'
+NONE
+
+== new runtime imports in changed source ==
+$ git diff origin/main...HEAD -- src | grep -E '^\+import'
+NONE
+
+== new browser/global/network usage in changed source ==
+$ git diff origin/main...HEAD -- src | grep -E '^\+' | grep -nE 'window\.|document\.|navigator\.|WebSocket|EventSource|crypto\.|atob|btoa'
+NONE
+
+== dependency delta ==
+$ git diff --name-only origin/main...HEAD | grep -iE 'package|lock'
+(no dependency files changed)
+$ bun audit
+No vulnerabilities found (checked 145 packages)
+
+== stage data: top-level keys (only known schema keys) ==
+alpine-forest  : biome, checkpoints, difficulty, finish, foliage, id, minimap, name, road, schemaVersion, spline, start, surfaces, terrain
+canyon-sprint  : biome, checkpoints, difficulty, finish, foliage, id, minimap, name, road, schemaVersion, spline, start, surfaces, terrain
+coastal-cliffs : biome, checkpoints, difficulty, finish, foliage, id, minimap, name, road, schemaVersion, spline, start, surfaces, terrain
+desert-dunes   : biome, checkpoints, difficulty, finish, foliage, id, minimap, name, road, schemaVersion, spline, start, surfaces, terrain
+mountain-pass  : biome, checkpoints, difficulty, finish, foliage, id, minimap, name, road, schemaVersion, spline, start, surfaces, terrain
+valley-rally   : biome, checkpoints, difficulty, finish, foliage, id, minimap, name, road, schemaVersion, spline, start, surfaces, terrain
+extra keys: none
+
+== string fields changed? (id/name/biome/weather/minimap) ==
+unchanged on every circuit (only geometry, foliage density and start/finish moved)
+
+== stage loading path ==
+src/stage/library.ts imports a committed static index (src/stage/data.ts) -> build-time
+bundle, no runtime fetch. parseStage()/validateStage() remain the trust boundary.
+
+== validator constraints (fail-closed) ==
+- validateStage: structural walk first; semantic checks run ONLY if the walk is
+  clean, then normalise; otherwise throw StageValidationError (fail-closed).
+- spline.tension   : 0..1
+- spline.points    : array, minItems 2 (+ semantic >=3 when spline.closed)
+- road.width       : min 1
+- road.sampleStep  : min 0.25   (no zero/negative step -> no unbounded sampling loop)
+- foliage.density  : 0..2
+- checkpoint id    : SLUG (lowercase-kebab) pattern; duplicate/ordering checked
+- surfaces tile [0,1] exactly (coverage)
+- #APEX-52 closed-loop: start within 1.5 m of the seam control point; finish.t = 0|1
+
+== verdict ==
+PASS — no Critical/High findings. One Low residual (unbounded spline.points length),
+not exploitable on any current runtime path (stages are bundled/static).

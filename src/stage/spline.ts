@@ -11,6 +11,16 @@
  */
 import type { SplineDef, Vec2, Vec3 } from "./types";
 
+/**
+ * Agreed target centreline length for a lappable circuit (#APEX-52), in metres.
+ *
+ * Every bundled circuit is authored as a closed loop at least this long, so a
+ * lap is a meaningful run rather than the ~300–570 m open sprints the build
+ * shipped. The value is the product/QA gate for the circuit data; the unit
+ * suite measures the sampled arc length against it.
+ */
+export const CIRCUIT_TARGET_LENGTH_M = 1500;
+
 export interface SampledSpline {
   readonly closed: boolean;
   /** Total arc length in metres. */
