@@ -105,3 +105,31 @@ describe("src/main.ts boot wiring", () => {
     expect(main).not.toMatch(/^(<<<<<<<|=======|>>>>>>>)/m);
   });
 });
+
+// #APEX-48 — the entry slice over #APEX-45's player car. APEX-48 must not
+// re-compose a car/chase camera/gate sweep of its own (the #APEX-45 review's C1);
+// it only owns the default-entry auto-start, Menu -> Race and Quit-to-menu wiring.
+describe("#APEX-48 default entry and menu Start Race boot a playable car run", () => {
+  it("auto-starts the default stage's countdown on boot", () => {
+    expect(main).toMatch(/session\.startWith\(raceDefinitionFor\(stageScene!\.current\.id\)\)/);
+  });
+
+  it("respawns the #APEX-45 player car on every (re)start", () => {
+    expect(main).toMatch(/controller\.phase === "countdown"[\s\S]*?\.reset\(\)/);
+  });
+
+  it("quits back to the menu without a reload (stage_select resets it)", () => {
+    expect(main).toMatch(/controller\.phase === "stage_select"\)\s*\{\s*menu\.reset\(\)/);
+    expect(main).toMatch(/menu\.element\.hidden = false/);
+  });
+
+  it("reuses #APEX-45's createStageScene player hook instead of a private scene", () => {
+    expect(main).toMatch(/createStageScene\([\s\S]*?player:\s*\(context\)\s*=>\s*createPlayerCar\(/);
+    expect(main).not.toMatch(/createPlayerRaceScene\(/);
+    expect(main).not.toMatch(/src\/scenes\/playerRaceScene/);
+  });
+
+  it("feeds Menu -> Race into the same player scene (#APEX-11 seam intact)", () => {
+    expect(main).toMatch(/onRace:\s*\(id\)\s*=>\s*\{[\s\S]*?stageScene!\.load\(id\)[\s\S]*?startWith\(/);
+  });
+});

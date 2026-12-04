@@ -192,6 +192,8 @@ async function checkWiring() {
         scene: Boolean(api?.scene),
         app: Boolean(api?.app),
         race: Boolean(api?.race),
+        // #APEX-48: the default route boots #APEX-45's playable player car.
+        player: Boolean(api?.player?.vehicle),
         hud: Boolean(api?.race?.hud),
         minimap: typeof api?.race?.hud?.setMinimap === "function",
         menu: Boolean(api?.menu),
@@ -205,6 +207,7 @@ async function checkWiring() {
       stage.scene &&
       stage.app &&
       stage.race &&
+      stage.player &&
       stage.hud &&
       stage.minimap &&
       stage.menu &&
