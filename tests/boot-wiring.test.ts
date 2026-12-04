@@ -86,6 +86,10 @@ describe("src/main.ts boot wiring", () => {
     // The overlay must not be gated behind the race scene: sampling happens on
     // every rendered frame, including stage select.
     expect(main).toMatch(/sampleFrame\(\);/);
+    // The counters the epic names are read from the renderer, not fabricated
+    // (#APEX-43).
+    expect(main).toMatch(/renderer\.info/);
+    expect(main).toMatch(/frameOverlay\.update\(window\.stats, window\.preset, rendererCounters\(\)\)/);
   });
 
   it("never ships conflict markers", () => {

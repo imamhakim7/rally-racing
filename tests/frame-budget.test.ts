@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   FRAME_BUDGET_MS,
+  MAX_SPIKE_RATIO,
+  SPIKE_BUDGET_FACTOR,
   effectiveBudgetMs,
   percentile,
+  spikeBudgetMs,
   summarizeFrames,
+  withinSpikeBudget,
 } from "../src/engine/frame-budget";
 
 describe("percentile", () => {
@@ -76,5 +80,43 @@ describe("summarizeFrames", () => {
 describe("effectiveBudgetMs", () => {
   it("adds the tolerance to the target", () => {
     expect(effectiveBudgetMs({ targetMs: 16.667, toleranceMs: 8 })).toBeCloseTo(24.667, 10);
+  });
+});
+
+describe("frame spikes (#APEX-44)", () => {
+  it("counts samples above twice the budget, not above the budget", () => {
+    // Budget 10ms: 15ms is over budget but not a spike; 21ms is a spike.
+    const stats = summarizeFrames([9, 9, 15, 21], 10);
+    expect(stats.overBudget).toBe(2);
+    expect(stats.spikes).toBe(1);
+    expect(stats.spikeRatio).toBeCloseTo(0.25, 10);
+    expect(spikeBudgetMs(10)).toBe(10 * SPIKE_BUDGET_FACTOR);
+  });
+
+  it("allows exactly 1% of frames to be spikes and rejects anything above", () => {
+    const atLimit = summarizeFrames([...Array(99).fill(10), 40], 16.667);
+    expect(atLimit.spikes).toBe(1);
+    expect(atLimit.spikeRatio).toBeCloseTo(MAX_SPIKE_RATIO, 10);
+    expect(withinSpikeBudget(atLimit)).toBe(true);
+
+    const overLimit = summarizeFrames([...Array(98).fill(10), 40, 40], 16.667);
+    expect(overLimit.spikes).toBe(2);
+    expect(withinSpikeBudget(overLimit)).toBe(false);
+  });
+
+  it("bounds a tail a passing p95 does not", () => {
+    // p95 is 10ms (well inside 16.667ms) while 3% of frames cost 3x the budget.
+    const samples = [...Array(97).fill(10), 50, 50, 50];
+    const stats = summarizeFrames(samples, FRAME_BUDGET_MS);
+    expect(stats.ok).toBe(true);
+    expect(stats.spikes).toBe(3);
+    expect(withinSpikeBudget(stats)).toBe(false);
+  });
+
+  it("treats an empty window as no evidence, not a violation", () => {
+    const stats = summarizeFrames([], 16.667);
+    expect(stats.spikes).toBe(0);
+    expect(stats.spikeRatio).toBe(0);
+    expect(withinSpikeBudget(stats)).toBe(true);
   });
 });

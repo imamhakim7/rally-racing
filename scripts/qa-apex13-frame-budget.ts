@@ -18,7 +18,14 @@ import {
   isValidFrameSample,
   lowerQualityPreset,
 } from "../src/engine/frame-monitor";
-import { FRAME_BUDGET_MS, effectiveBudgetMs, summarizeFrames } from "../src/engine/frame-budget";
+import {
+  FRAME_BUDGET_MS,
+  MAX_SPIKE_RATIO,
+  effectiveBudgetMs,
+  spikeBudgetMs,
+  summarizeFrames,
+  withinSpikeBudget,
+} from "../src/engine/frame-budget";
 import { applyRuntimeQuality, type RuntimeQualityTarget } from "../src/engine/renderer";
 import { QUALITY_PRESETS } from "../src/engine/capabilities";
 import { formatFrameBudget, frameBudgetAttributes } from "../src/ui/frameOverlay";
@@ -156,15 +163,41 @@ check("runtime quality writer (high/medium/low)", () => {
 
 check("overlay projection", () => {
   const stats = summarizeFrames([GOOD_MS, GOOD_MS, GOOD_MS, OVER_MS], FRAME_BUDGET_MS);
-  const text = formatFrameBudget(stats, "medium");
+  const counters = { drawCalls: 128, geometries: 34, textures: 12 };
+  const text = formatFrameBudget(stats, "medium", counters);
   assert(text.includes("frame budget 16.7 ms"), `missing budget: ${text}`);
   assert(text.includes("p95"), "missing p95");
   assert(text.includes("over"), "missing over count");
+  assert(text.includes("spikes"), "missing spike count");
+  assert(text.includes("calls 128"), "missing draw calls (#APEX-43)");
+  assert(text.includes("geo 34"), "missing geometry count (#APEX-43)");
+  assert(text.includes("tex 12"), "missing texture count (#APEX-43)");
   assert(text.includes("medium"), "missing preset");
-  const attrs = frameBudgetAttributes(stats, "medium");
+  const attrs = frameBudgetAttributes(stats, "medium", counters);
   assert(attrs["data-frame-budget"] === "over", "attributes must flag the window");
   assert(attrs["data-preset"] === "medium", "attributes must name the preset");
+  assert(attrs["data-draw-calls"] === "128", "attributes must report draw calls");
+  assert(attrs["data-memory-geometries"] === "34", "attributes must report geometries");
+  assert(attrs["data-memory-textures"] === "12", "attributes must report textures");
   return text;
+});
+
+check("spike tail rule (2x budget, max 1% of frames)", () => {
+  assert(spikeBudgetMs(10) === 20, "a spike is 2x the effective budget");
+  const atLimit = summarizeFrames([...Array(99).fill(GOOD_MS), 60], FRAME_BUDGET_MS);
+  assert(atLimit.spikes === 1, `expected 1 spike, got ${atLimit.spikes}`);
+  assert(atLimit.spikeRatio <= MAX_SPIKE_RATIO, "exactly 1% must pass");
+  assert(withinSpikeBudget(atLimit), "1% of frames may spike");
+
+  const overLimit = summarizeFrames([...Array(98).fill(GOOD_MS), 60, 60], FRAME_BUDGET_MS);
+  assert(overLimit.spikes === 2, `expected 2 spikes, got ${overLimit.spikes}`);
+  assert(!withinSpikeBudget(overLimit), "2% of frames must fail");
+
+  // The exact blind spot #APEX-44 names: a p95 inside budget with a 3% tail.
+  const tail = summarizeFrames([...Array(97).fill(GOOD_MS), 60, 60, 60], FRAME_BUDGET_MS);
+  assert(tail.ok, `p95 must still pass: ${tail.p95}`);
+  assert(!withinSpikeBudget(tail), "the spike bound must catch a passing p95");
+  return `spikes ${tail.spikes}/${tail.samples}; p95 ${tail.p95.toFixed(1)} ms inside budget, tail rejected`;
 });
 
 check("one runtime-quality writer, wired boot + adaptation", () => {
@@ -189,6 +222,9 @@ check("main.ts wiring", () => {
     [/data-quality/, "observable preset"],
     [/params\.get\("perf"\)/, "?perf=1 boot flag"],
     [/event\.code !== "F3"/, "F3 toggle"],
+    [/frameOverlay\.update\(window\.stats, window\.preset, rendererCounters\(\)\)/, "counters painted"],
+    [/renderer\.info/, "renderer counters source"],
+    [/get counters\(\)/, "counters on the evidence handle"],
   ];
   for (const [pattern, label] of required) {
     assert(pattern.test(main), `main.ts is missing ${label}`);

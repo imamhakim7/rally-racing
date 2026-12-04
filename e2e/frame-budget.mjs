@@ -31,6 +31,12 @@ const readState = (page) =>
       text: element?.textContent ?? null,
       preset: element?.getAttribute("data-preset") ?? null,
       state: element?.getAttribute("data-frame-budget") ?? null,
+      drawCalls: element?.getAttribute("data-draw-calls") ?? null,
+      geometries: element?.getAttribute("data-memory-geometries") ?? null,
+      textures: element?.getAttribute("data-memory-textures") ?? null,
+      spikes: element?.getAttribute("data-spikes") ?? null,
+      spikeRatio: element?.getAttribute("data-spike-ratio") ?? null,
+      spikeState: element?.getAttribute("data-spike-budget") ?? null,
       bodyQuality: document.body.getAttribute("data-quality"),
       canvasQuality: document.getElementById("app")?.getAttribute("data-quality") ?? null,
       rendererQuality: window.apexStage?.app?.renderer?.quality?.id ?? null,
@@ -68,6 +74,28 @@ async function run() {
 
     checks.statsPresent = boot.stats !== null && boot.stats.samples > 0;
     if (!checks.statsPresent) problems.push("no closed FrameStats window was recorded");
+
+    // #APEX-43: the overlay must report draw calls and memory, not just timing.
+    checks.overlayReportsCounters =
+      Number(boot.drawCalls) > 0 && Number(boot.geometries) + Number(boot.textures) > 0;
+    if (!checks.overlayReportsCounters) {
+      problems.push(
+        `overlay counters missing: calls=${boot.drawCalls} geo=${boot.geometries} tex=${boot.textures}`,
+      );
+    }
+    checks.overlayTextReportsCounters =
+      typeof boot.text === "string" && boot.text.includes("calls ") && boot.text.includes("geo ");
+    if (!checks.overlayTextReportsCounters) problems.push(`overlay text missing counters: ${boot.text}`);
+
+    // #APEX-44: the tail rule is measured, not inferred from p95.
+    checks.spikeMetricReported =
+      boot.spikes !== null &&
+      boot.spikeRatio !== null &&
+      Number.isFinite(Number(boot.spikeRatio)) &&
+      Number(boot.spikes) <= Number(boot.stats?.samples ?? 0);
+    if (!checks.spikeMetricReported) {
+      problems.push(`spike metric missing: spikes=${boot.spikes} ratio=${boot.spikeRatio}`);
+    }
 
     // The in-game budget is the 60 fps target plus a 1 ms vsync tolerance; it is
     // still derived from FRAME_BUDGET_MS, not a second guess.
@@ -112,6 +140,24 @@ async function run() {
     checks.overlayShowsOverBudget = degraded.state === "over" && (degraded.text ?? "").includes("OVER");
     if (!checks.overlayShowsOverBudget) problems.push(`overlay did not paint the miss: ${degraded.text}`);
 
+    // Drive two full windows of spikes (>2x budget = 35.3ms here) through the
+    // same production path; the tail metric must report it, not just the mean.
+    // Two windows, because a real rendered frame may already sit in the buffer:
+    // the *last* closed window is then entirely forced spikes.
+    await page.evaluate(() => {
+      for (let i = 0; i < 240; i += 1) window.apexFrameBudget.sampleFrame(60);
+    });
+    const spiked = await readState(page);
+    checks.spikeMetricCountsTail =
+      spiked.spikes === "120" && spiked.spikeRatio === "1.0000" && spiked.spikeState === "over";
+    if (!checks.spikeMetricCountsTail) {
+      problems.push(
+        `spike metric did not count the tail: spikes=${spiked.spikes} ratio=${spiked.spikeRatio} state=${spiked.spikeState}`,
+      );
+    }
+    checks.overlayTextShowsSpikes = (spiked.text ?? "").includes("spikes");
+    if (!checks.overlayTextShowsSpikes) problems.push(`overlay text missing spikes: ${spiked.text}`);
+
     checks.noPageErrors = errors.length === 0;
     if (!checks.noPageErrors) problems.push(`page errors: ${errors.join(" | ")}`);
 
@@ -120,8 +166,17 @@ async function run() {
       generatedAt: new Date().toISOString(),
       origin,
       checks,
-      boot: { preset: boot.preset, stats: boot.stats },
+      boot: {
+        preset: boot.preset,
+        stats: boot.stats,
+        counters: {
+          drawCalls: boot.drawCalls,
+          geometries: boot.geometries,
+          textures: boot.textures,
+        },
+      },
       degraded: { preset: degraded.preset, rendererQuality: degraded.rendererQuality, stats: degraded.stats },
+      spiked: { spikeRatio: spiked.spikeRatio, spikeState: spiked.spikeState, stats: spiked.stats },
       problems,
     };
   } finally {

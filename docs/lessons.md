@@ -57,3 +57,32 @@ rows, controls) gets its text written to a dedicated child, never to
 `element.textContent`. Assert the structure survives a paint (the fake-DOM test
 in `tests/frame-overlay.test.ts`), and run the browser gate for any overlay — a
 unit test cannot see a deleted stylesheet.
+
+## L5 — A percentile does not bound the tail (#APEX-44)
+
+The perf gate asserted `p95 <= budget`, so a run with 3% of frames at 3× the
+budget passed: the 97th percentile was 10 ms while ~3 of every 100 frames were
+50 ms. The epic's tail rule ("no frame exceeds twice the budget for more than 1%
+of frames") was therefore unverified even though every gate was green.
+
+**Rule:** when a requirement names a *set* ("no more than N% of X over Y"), the
+metric is a count and a ratio computed in the one summariser (`spikes`,
+`spikeRatio`, `withinSpikeBudget`) — never inferred from a percentile, a mean or
+a max. Assert a case that a passing p95 hides (the 97/3 sequence) so the blind
+spot is pinned by a test, and report the ratio beside the percentile everywhere
+the numbers are shown.
+
+## L6 — An acceptance criterion names an observable; ship that observable (#APEX-43)
+
+The epic asked the stats overlay for "draw calls and memory". The overlay reported
+frame time, percentiles and the preset — real numbers, diligently tested — and
+the AC was treated as met. QA read the AC literally and was right to: the two
+named counters were absent, so a player diagnosing a slow frame could not tell a
+fill-rate problem from a submission-count problem.
+
+**Rule:** read an AC as a list of observables, not as a theme. If it says draw
+calls and memory, the readout carries `renderer.info.render.calls`,
+`renderer.info.memory.geometries` and `.textures`, in both the text and the data
+attributes, and a browser gate asserts they are non-zero on the built bundle.
+A proxy metric is a different requirement; change the AC first if it is the wrong
+one, never silently substitute.

@@ -7,6 +7,7 @@ export {
   tryCreateRenderer,
   type CreateRendererResult,
   type RendererHandle,
+  type RendererInfoSnapshot,
   type RuntimeQualityTarget,
 } from "./renderer";
 export {

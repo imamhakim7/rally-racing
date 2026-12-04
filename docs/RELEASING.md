@@ -139,8 +139,9 @@ The shipped game reports the same `FrameStats` the CI gate asserts and spends th
 budget when the hardware cannot hold it:
 
 - **Overlay** (`?perf=1` or `F3`, `src/ui/frameOverlay.ts`): p50/p95 frame time,
-  the effective 60 fps budget (target + 1 ms vsync tolerance), over-budget samples
-  and the active preset. Hidden by default.
+  the effective 60 fps budget (target + 1 ms vsync tolerance), over-budget and
+  spike counts (over 2× budget, max 1% of frames), the active preset, and the
+  renderer's draw calls + geometry/texture counts. Hidden by default.
 - **Governor** (`src/engine/frame-monitor.ts`): two consecutive over-budget
   windows step `high → medium → low` and apply the renderer's mutable preset
   fields (pixel-ratio cap + shadow mode). It never steps back up automatically;

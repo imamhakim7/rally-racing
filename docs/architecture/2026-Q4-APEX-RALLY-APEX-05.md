@@ -53,7 +53,9 @@ and **CI that gates quality and ships to CDN hosting**.
 // instrumentation (#APEX-13): one sampler feeds the overlay and the governor
 interface FrameBudget { targetMs: number; toleranceMs: number }
 interface FrameStats { samples: number; mean: number; p50: number; p95: number; max: number;
-  overBudget: number; budgetMs: number; ok: boolean }
+  overBudget: number; spikes: number; spikeRatio: number; budgetMs: number; ok: boolean }
+interface FrameCounters { drawCalls: number; geometries: number; textures: number }
+function withinSpikeBudget(stats: FrameStats): boolean  // <= 1% over 2x budget (#APEX-44)
 class FrameMonitor { push(frameMs: number): FrameWindow | null } // window: stats + preset + degraded
 function applyRuntimeQuality(target: RuntimeQualityTarget, quality: QualityPreset, dpr: number): void
 
@@ -99,9 +101,12 @@ pure `src/engine/frame-budget.ts`.
 
 - **Frame budget = per-frame simulation cost.** `summarizeFrames(samplesMs, budgetMs)`
   returns the epic's `FrameStats`; the gate fails closed when p95 exceeds the 60 fps
-  budget (16.667 ms) with margin. It measures the deterministic simulation, so the
-  verdict is reproducible; the real-GPU 60 fps target is a product measurement, not a CI
-  one (#APEX-13's overlay reports the same quantity in-game).
+  budget (16.667 ms) with margin, and when more than 1% of steps exceed **2×** the
+  budget (`withinSpikeBudget`, #APEX-44) — a p95 inside budget does not bound the
+  tail. It measures the deterministic simulation, so the verdict is reproducible;
+  the real-GPU 60 fps target is a product measurement, not a CI one (#APEX-13's
+  overlay reports the same quantity, plus the renderer's draw/memory counters,
+  in-game).
 - **The journey is the player's path.** Every transition is a real DOM click or key, so a
   UI regression (broken card, stuck countdown, missing results, stale retry clock) fails
   the gate, not just a unit test.
