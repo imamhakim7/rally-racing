@@ -1,0 +1,22 @@
+$ bun e2e/core-journey.mjs
+{
+  "ok": true,
+  "generatedAt": "2026-12-04T09:53:40.184Z",
+  "origin": "http://127.0.0.1:43773",
+  "stage": "alpine-forest",
+  "checkpoints": 4,
+  "position": 1,
+  "finishTime": 0.6166666666666669,
+  "checks": {
+    "boot": true,
+    "drivable": true,
+    "quit": true,
+    "stageSelect": true,
+    "countdownGatesInput": true,
+    "results": true,
+    "retry": true,
+    "deterministicHarness": true
+  },
+  "problems": []
+}
+exit=0
