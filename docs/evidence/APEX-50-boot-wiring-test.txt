@@ -1,0 +1,10 @@
+$ vitest run tests/boot-wiring.test.ts
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-50
+
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  07:58:16
+   Duration  68ms (import 38%, tests 31%, transform 15%, worker 15%, environment 1%)
+
