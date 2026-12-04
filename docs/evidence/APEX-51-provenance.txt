@@ -1,0 +1,47 @@
+# APEX-51 git provenance — cancelled integration tickets vs origin/main (06d2899)
+
+## #APEX-1 — engine bootstrap + fixed-timestep loop
+$ git log --oneline --all --diff-filter=A -- src/engine/loop.ts src/engine/app.ts src/engine/scene.ts
+02dc22d feat: arcade rally vehicle handling with surface-dependent grip (#3)
+$ ls src/engine/loop.ts src/engine/app.ts src/engine/scene.ts tests/loop.test.ts tests/app.test.ts tests/scene.test.ts
+src/engine/app.ts
+src/engine/loop.ts
+src/engine/scene.ts
+tests/app.test.ts
+tests/loop.test.ts
+tests/scene.test.ts
+
+## #APEX-22/#APEX-23 — feat/APEX-3 race-loop merge (PR #2)
+$ git log --oneline --all --diff-filter=A -- src/race/race.ts src/race/session.ts
+f47165c feat: stage race loop: countdown, checkpoints, finish and results (#2)
+$ git log --oneline --all --grep="#2)"
+f47165c feat: stage race loop: countdown, checkpoints, finish and results (#2)
+
+## #APEX-49 (landed as #54) — drivable-car CI gate
+$ git log --oneline -1 -- e2e/player-car-gate.mjs tests/player-car-gate.test.ts
+06d2899 chore: add a CI gate that fails any build shipping without a drivable car (#54)
+$ ls e2e/player-car-gate.mjs tests/player-car-gate.test.ts docs/evidence/APEX-49-gate.json docs/evidence/APEX-49-gate-stub.json
+docs/evidence/APEX-49-gate-stub.json
+docs/evidence/APEX-49-gate.json
+e2e/player-car-gate.mjs
+tests/player-car-gate.test.ts
+
+## Playable-path re-land on origin/main (top-6)
+$ git log --oneline -6 origin/main
+06d2899 chore: add a CI gate that fails any build shipping without a drivable car (#54)
+ee22b40 feat: default entry and menu Start Race both boot an immediately playable car (#52)
+1b645c3 feat: render the player car in the live stage world with a chase camera (#51)
+169c697 fix: restore src/main.ts boot wiring lost in the PR #7 rebase (#APEX-25) (#49)
+278d663 feat: frame-budget instrumentation and 60fps optimisation (#48)
+f172c98 fix(overlay): report the triangle count the AC names (#47)
+
+## Dangling fix commits named by #APEX-23 (expected absent — never pushed)
+$ git cat-file -t b775da0 ; git cat-file -t 3a8ce51
+fatal: Not a valid object name b775da0
+fatal: Not a valid object name 3a8ce51
+
+## Branch/merge state
+$ git rev-parse origin/main
+06d2899a337a2507dd75e8392173f26be5911421
+$ git merge-base --is-ancestor origin/main HEAD && echo "HEAD descends from origin/main"
+HEAD descends from origin/main
