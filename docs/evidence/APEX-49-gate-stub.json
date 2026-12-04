@@ -1,0 +1,29 @@
+{
+  "ok": false,
+  "mode": "stub-car",
+  "generatedAt": "2026-12-04T09:00:28.761Z",
+  "origin": "http://127.0.0.1:45087",
+  "checks": {
+    "exposed": false,
+    "throttle": false,
+    "gateCrossed": false,
+    "noErrors": false
+  },
+  "observations": {
+    "initial": {
+      "player": false
+    },
+    "travelled": 0,
+    "throttled": {
+      "vLong": 0
+    },
+    "gate": {
+      "driven": false
+    }
+  },
+  "problems": [
+    "player car not exposed on the road: {\"player\":false}",
+    "car did not respond to throttle (moved=false, travelled=0.00m, vLong=0)",
+    "no in-world gate crossed (first=undefined, maxProgress=undefined, steps=undefined)"
+  ]
+}

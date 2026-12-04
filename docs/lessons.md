@@ -86,3 +86,21 @@ calls and memory, the readout carries `renderer.info.render.calls`,
 attributes, and a browser gate asserts they are non-zero on the built bundle.
 A proxy metric is a different requirement; change the AC first if it is the wrong
 one, never silently substitute.
+
+## L7 — A playable path needs a gate that boots *it* (#APEX-49)
+
+The epic's core problem shipped because the integration tickets that would have
+built the player car were cancelled (#APEX-1/#APEX-20/#APEX-22/#APEX-23/#APEX-25)
+and nothing failed: the unit suite, the build and even the core-journey e2e stayed
+green. The journey crossed its gates with the interim **keyboard harness**, so it
+proved the race loop, not that the default route boots a car. "All gates green on
+a build with no car" was the defect.
+
+**Rule:** a promise about the *shipped* experience gets a built-bundle browser gate
+that boots the real entry point and asserts the observable the user cares about —
+here, `window.apexStage.player` exists, moves under throttle, and crosses an
+in-world gate. Pair it with a recorded negative control (`--stub-car` must fail),
+because a gate nobody has seen fail is indistinguishable from a gate that cannot
+fail. When unrelated tickets are cancelled, the gate for their epic outcome is not
+cancelled with them.
+
