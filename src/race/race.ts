@@ -57,6 +57,12 @@ export class RaceController {
   private _penaltySeconds = 0;
   private _missedCount = 0;
   private _result: RaceResult | null = null;
+  // #APEX-52 lap state.
+  private _laps = 1;
+  private _currentLap = 1;
+  private _completedLaps = 0;
+  private _lapStartTime = 0;
+  private _lapTimes: number[] = [];
 
   constructor(options: RaceControllerOptions = {}) {
     this.maxDelta = options.maxDelta ?? DEFAULT_MAX_DELTA;
@@ -70,6 +76,26 @@ export class RaceController {
 
   get stage(): StageDefinition | null {
     return this._stage;
+  }
+
+  /** Total laps for the loaded stage (#APEX-52); `1` on a single-lap stage. */
+  get totalLaps(): number {
+    return this._laps;
+  }
+
+  /** 1-based current lap (#APEX-52); increments only at the finish line. */
+  get currentLap(): number {
+    return this._currentLap;
+  }
+
+  /** Laps fully completed (#APEX-52); `currentLap - 1` while racing. */
+  get completedLaps(): number {
+    return this._completedLaps;
+  }
+
+  /** Seconds per completed lap, in order (#APEX-52). */
+  get lapTimes(): number[] {
+    return [...this._lapTimes];
   }
 
   /** Seconds of race time elapsed since the timer started (penalty-free). */
@@ -110,6 +136,15 @@ export class RaceController {
     return this._splits[this._splits.length - 1] ?? null;
   }
 
+  /** The most recent split on the current lap (#APEX-52). */
+  private get _currentLapLastSplit(): Split | null {
+    for (let i = this._splits.length - 1; i >= 0; i -= 1) {
+      const split = this._splits[i]!;
+      if ((split.lap ?? 1) === this._currentLap) return split;
+    }
+    return null;
+  }
+
   /**
    * Fraction of the route completed, in [0,1], for the HUD's progress dot.
    *
@@ -120,7 +155,9 @@ export class RaceController {
   get progressRatio(): number {
     if (this._phase === "finished") return 1;
     if (!this._stage) return 0;
-    const last = this.lastSplit;
+    // #APEX-52: progress is per lap, so a split from a previous lap must not
+    // report the new lap as complete. On a single-lap stage every split is lap 1.
+    const last = this._currentLapLastSplit;
     if (!last) return 0;
 
     const reference = this._stage.referenceSplits;
@@ -139,13 +176,24 @@ export class RaceController {
    * extrapolated to the line and ranked against fixed opponent times. `null`
    * until the first split, so the HUD never claims a position on the start
    * line. Not a substitute for `result.position` once finished.
+   *
+   * #APEX-52: `progressRatio` is a fraction of the *current lap*, so the
+   * projection must be per-lap-aware too — the laps still to run are estimated
+   * from this lap's pace and added to the time already spent, otherwise a
+   * multi-lap race would be projected as if it ended at the current lap's line
+   * (e.g. 18 s elapsed / 0.27 of a lap ≈ 66 s instead of the real ~23 s). On a
+   * single-lap stage `_lapStartTime` is 0 and `_currentLap`/`_laps` are 1, so
+   * this reduces exactly to the historical `elapsed / progressRatio`.
    */
   get projectedPosition(): number | null {
     if (!this._stage || this._phase !== "racing") return null;
-    if (!this.lastSplit) return null;
+    if (!this._currentLapLastSplit) return null;
     const ratio = this.progressRatio;
     if (!(ratio > 0)) return null;
-    const projectedFinish = this._elapsed / ratio;
+    const lapElapsed = this._elapsed - this._lapStartTime;
+    const projectedLapTime = lapElapsed / ratio;
+    const lapsStillToRun = this._laps - this._currentLap + 1;
+    const projectedFinish = this._elapsed - lapElapsed + lapsStillToRun * projectedLapTime;
     return positionForTime(projectedFinish, this._stage.opponents);
   }
 
@@ -156,6 +204,8 @@ export class RaceController {
   startStage(stage: StageDefinition): void {
     if (this._phase === "countdown" || this._phase === "racing") return;
     this._stage = stage;
+    // #APEX-52: clamp defensively; `defineStage` guarantees a positive integer.
+    this._laps = Number.isFinite(stage.laps) ? Math.max(1, Math.floor(stage.laps!)) : 1;
     this._enterCountdown();
   }
 
@@ -184,7 +234,10 @@ export class RaceController {
     if (this._phase !== "racing" || !this._stage) return;
     const stage = this._stage;
     if (gateId === stage.finishId) {
-      this._finishRun();
+      // #APEX-52: on a multi-lap stage the line advances the lap and resets
+      // progress; only the final crossing ends the run.
+      if (this._completedLaps + 1 < this._laps) this._completeLap();
+      else this._finishRun();
       return;
     }
 
@@ -244,6 +297,11 @@ export class RaceController {
     this._penaltySeconds = 0;
     this._missedCount = 0;
     this._result = null;
+    // #APEX-52 lap tape.
+    this._currentLap = 1;
+    this._completedLaps = 0;
+    this._lapStartTime = 0;
+    this._lapTimes = [];
   }
 
   /** Penalise every checkpoint skipped between `_nextIndex` and `targetIndex`. */
@@ -267,8 +325,29 @@ export class RaceController {
       index,
       delta: this._elapsed - this._lastSplitTime,
       time: this._elapsed,
+      lap: this._currentLap,
     });
     this._lastSplitTime = this._elapsed;
+  }
+
+  /**
+   * Complete one lap of a multi-lap stage (#APEX-52): penalise any checkpoints
+   * skipped on the lap (invalidating if past the miss limit), record the lap
+   * split and time, then re-arm the gate order for the next lap.
+   */
+  private _completeLap(): void {
+    const stage = this._stage;
+    if (!stage) return;
+
+    this._applyMissesUpTo(stage.checkpoints.length);
+    if (this._phase !== "racing") return; // invalidated while penalising
+
+    this._recordSplit(stage.finishId, stage.checkpoints.length);
+    this._lapTimes.push(this._elapsed - this._lapStartTime);
+    this._lapStartTime = this._elapsed;
+    this._completedLaps += 1;
+    this._currentLap += 1;
+    this._nextIndex = 0;
   }
 
   private _finishRun(): void {
@@ -280,6 +359,10 @@ export class RaceController {
     if (this._phase !== "racing") return; // invalidated
 
     this._recordSplit(stage.finishId, stage.checkpoints.length);
+    // #APEX-52: the final lap is a lap too.
+    this._lapTimes.push(this._elapsed - this._lapStartTime);
+    this._completedLaps = this._laps;
+    this._currentLap = this._laps;
     this._phase = "finished";
     this._result = this._buildResult(true);
   }
@@ -295,6 +378,8 @@ export class RaceController {
         missedCount: this._missedCount,
         position: null,
         standings: [],
+        laps: this._completedLaps,
+        lapTimes: [...this._lapTimes],
       };
     }
     const standings = rankStandings(this.playerName, totalTime, this._stage?.opponents ?? []);
@@ -306,6 +391,8 @@ export class RaceController {
       missedCount: this._missedCount,
       position: playerPosition(standings),
       standings,
+      laps: this._completedLaps,
+      lapTimes: [...this._lapTimes],
     };
   }
 }

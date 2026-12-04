@@ -154,3 +154,50 @@ describe("#APEX-29 foliage and weather defaults", () => {
   });
 });
 
+describe("closed-loop validation (#APEX-52)", () => {
+  /** A valid closed loop: start on the first control point, finish at the seam. */
+  function closedDoc(): Record<string, unknown> {
+    const doc = clone(makeStageDocument());
+    doc.spline = {
+      closed: true,
+      tension: 0.5,
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 0, z: 60 },
+        { x: 40, y: 0, z: 90 },
+      ],
+    };
+    (doc.start as Record<string, unknown>).position = [0, 0, 0];
+    (doc.finish as Record<string, unknown>).t = 1;
+    return doc;
+  }
+
+  it("accepts a closed loop whose start and finish meet at the seam", () => {
+    expect(() => validateStage(closedDoc(), "loop.json")).not.toThrow();
+  });
+
+  it("rejects a start that is not on the loop, naming start.position", () => {
+    const doc = closedDoc();
+    (doc.start as Record<string, unknown>).position = [50, 0, 50];
+    const error = expectError(doc);
+    expect(error.has("start.position")).toBe(true);
+  });
+
+  it("rejects a finish away from the seam, naming finish.t", () => {
+    const doc = closedDoc();
+    (doc.finish as Record<string, unknown>).t = 0.5;
+    const error = expectError(doc);
+    expect(error.has("finish.t")).toBe(true);
+  });
+
+  it("rejects a closed loop with fewer than three control points", () => {
+    const doc = closedDoc();
+    (doc.spline as Record<string, unknown>).points = [
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 60 },
+    ];
+    const error = expectError(doc);
+    expect(error.has("spline.points")).toBe(true);
+  });
+});
+

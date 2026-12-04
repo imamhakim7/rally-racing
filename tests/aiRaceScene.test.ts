@@ -35,7 +35,9 @@ describe("visible AI race scene", () => {
     let minSeparation = Infinity;
     let offRoad = 0;
     let steps = 0;
-    while (steps < 60 * 60) {
+    // Long circuits (#APEX-52: laps of >=1500 m) need a longer cap than the old
+    // short sprints; the loop still breaks as soon as every car finishes.
+    while (steps < 60 * 240) {
       scene.update(1 / 60);
       scene.interpolate(0);
       const snap = scene.snapshot();

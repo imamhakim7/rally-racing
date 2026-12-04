@@ -1,0 +1,12 @@
+#APEX-52 circuit length / seam / budget report
+target length: 1500 m (closed loop)
+
+stage            closed  arc(m)  samples seam gap(m) start gap(m) max step(m)  folTris terrTris  combined budget
+alpine-forest    true      1744      873      0.0000       0.0000       2.000     7230     6104     13334 OK       
+canyon-sprint    true      1586      794      0.0000       0.0000       2.001     4104     5544      9648 OK       
+coastal-cliffs   true      1688      845      0.0000       0.0000       2.000     4320     5908     10228 OK       
+desert-dunes     true      1712      857      0.0000       0.0000       2.000     5060     5992     11052 OK       
+mountain-pass    true      1751      877      0.0000       0.0000       2.000     4534     6132     10666 OK       
+valley-rally     true      1645      823      0.0000       0.0000       2.001     5288     5740     11028 OK       
+
+all circuits closed, >= target, seamless, gap-free, in budget: true

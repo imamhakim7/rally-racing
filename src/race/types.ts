@@ -56,6 +56,12 @@ export interface StageDefinition {
   penaltySeconds: number;
   /** Misses allowed before the run is invalidated (`missed > maxPenalties`). */
   maxPenalties: number;
+  /**
+   * Total laps (#APEX-52). Defaults to `1`: a single pass that ends at the
+   * finish — the historical behaviour. On a closed-loop circuit the finish line
+   * coincides with the start, so `laps > 1` makes the run continuous.
+   */
+  laps?: number;
   /** CPU times the player's total is ranked against. */
   opponents: OpponentDef[];
   /**
@@ -75,6 +81,8 @@ export interface Split {
   delta: number;
   /** Cumulative race time at this split. */
   time: number;
+  /** 1-based lap the split was recorded on (#APEX-52); `1` on a single-lap stage. */
+  lap?: number;
 }
 
 /** One row in the results table (player or CPU). */
@@ -102,4 +110,8 @@ export interface RaceResult {
   position: number | null;
   /** Player + opponents ordered by time; empty when invalid. */
   standings: Standing[];
+  /** Total laps run (#APEX-52); `1` on a single-lap stage. */
+  laps?: number;
+  /** Seconds per completed lap, in order (#APEX-52). */
+  lapTimes?: number[];
 }

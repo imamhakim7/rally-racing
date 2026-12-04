@@ -56,6 +56,7 @@ export {
   normaliseMinimap,
   projectSplineToMinimap,
   sampleSpline,
+  CIRCUIT_TARGET_LENGTH_M,
   type Corner,
   type SampledSpline,
 } from "./spline";
@@ -114,7 +115,7 @@ export {
 export { createContainment, DEFAULT_CONTAINMENT_SHOULDER } from "./containment";
 export { resolveMinimapPath, toSvgPath, type MinimapPath } from "./minimap";
 export { buildStageWorld, disposeStageWorld } from "./world";
-export { toRaceStage, toStageDefinition } from "./race-adapter";
+export { toRaceStage, toStageDefinition, DEFAULT_CLOSED_LOOP_LAPS } from "./race-adapter";
 export {
   createStageScene,
   type StagePlayer,

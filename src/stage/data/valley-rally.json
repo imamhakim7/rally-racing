@@ -4,33 +4,221 @@
   "name": "Valley Rally",
   "biome": "valley",
   "difficulty": 3,
-  "start": { "position": [0, 0, 0], "headingDeg": 36 },
-  "finish": { "t": 1.0, "gate": { "width": 13, "height": 6 } },
+  "start": {
+    "position": [
+      225.45,
+      0.13,
+      15.99
+    ],
+    "headingDeg": -130.9
+  },
+  "finish": {
+    "t": 1.0,
+    "gate": {
+      "width": 13,
+      "height": 6
+    }
+  },
   "spline": {
-    "closed": false,
+    "closed": true,
     "tension": 0.5,
     "points": [
-      { "x": 0, "y": 0, "z": 0 },
-      { "x": 50, "y": 0, "z": 70 },
-      { "x": 110, "y": 1, "z": 120 },
-      { "x": 170, "y": 0, "z": 150 },
-      { "x": 220, "y": 0, "z": 120 },
-      { "x": 250, "y": 0, "z": 60 },
-      { "x": 230, "y": 0, "z": -10 },
-      { "x": 180, "y": 0, "z": -60 }
+      {
+        "x": 225.45,
+        "y": 0.13,
+        "z": 15.99
+      },
+      {
+        "x": 172.61,
+        "y": 0.22,
+        "z": -29.78
+      },
+      {
+        "x": 155.08,
+        "y": 1.63,
+        "z": -67.87
+      },
+      {
+        "x": 171.37,
+        "y": 4.04,
+        "z": -131.41
+      },
+      {
+        "x": 159.31,
+        "y": 6.9,
+        "z": -199.05
+      },
+      {
+        "x": 99.05,
+        "y": 9.55,
+        "z": -214.12
+      },
+      {
+        "x": 34.94,
+        "y": 11.39,
+        "z": -180.08
+      },
+      {
+        "x": -8.26,
+        "y": 12.0,
+        "z": -165.03
+      },
+      {
+        "x": -58.9,
+        "y": 11.23,
+        "z": -196.17
+      },
+      {
+        "x": -127.66,
+        "y": 9.26,
+        "z": -216.21
+      },
+      {
+        "x": -170.96,
+        "y": 6.55,
+        "z": -174.54
+      },
+      {
+        "x": -164.33,
+        "y": 3.71,
+        "z": -101.69
+      },
+      {
+        "x": -155.87,
+        "y": 1.39,
+        "z": -50.35
+      },
+      {
+        "x": -193.5,
+        "y": 0.13,
+        "z": -13.72
+      },
+      {
+        "x": -241.28,
+        "y": 0.22,
+        "z": 41.63
+      },
+      {
+        "x": -229.69,
+        "y": 1.63,
+        "z": 100.52
+      },
+      {
+        "x": -161.92,
+        "y": 4.04,
+        "z": 124.16
+      },
+      {
+        "x": -103.13,
+        "y": 6.9,
+        "z": 128.86
+      },
+      {
+        "x": -77.29,
+        "y": 9.55,
+        "z": 167.07
+      },
+      {
+        "x": -45.06,
+        "y": 11.39,
+        "z": 232.24
+      },
+      {
+        "x": 12.74,
+        "y": 12.0,
+        "z": 254.44
+      },
+      {
+        "x": 61.88,
+        "y": 11.23,
+        "z": 206.09
+      },
+      {
+        "x": 85.88,
+        "y": 9.26,
+        "z": 145.45
+      },
+      {
+        "x": 122.93,
+        "y": 6.55,
+        "z": 125.51
+      },
+      {
+        "x": 192.82,
+        "y": 3.71,
+        "z": 119.31
+      },
+      {
+        "x": 243.79,
+        "y": 1.39,
+        "z": 78.75
+      }
     ]
   },
-  "road": { "width": 10, "sampleStep": 2, "surface": "tarmac", "bankingDeg": 0 },
+  "road": {
+    "width": 10,
+    "sampleStep": 2,
+    "surface": "tarmac",
+    "bankingDeg": 0
+  },
   "checkpoints": [
-    { "id": "cp-entry", "name": "Valley Entry", "t": 0.3, "width": 12, "height": 6 },
-    { "id": "cp-rapids", "name": "Rapids", "t": 0.6, "width": 12, "height": 6 },
-    { "id": "cp-exit", "name": "Valley Exit", "t": 0.85, "width": 12, "height": 6 }
+    {
+      "id": "cp-entry",
+      "name": "Valley Entry",
+      "t": 0.3,
+      "width": 12,
+      "height": 6
+    },
+    {
+      "id": "cp-rapids",
+      "name": "Rapids",
+      "t": 0.6,
+      "width": 12,
+      "height": 6
+    },
+    {
+      "id": "cp-exit",
+      "name": "Valley Exit",
+      "t": 0.85,
+      "width": 12,
+      "height": 6
+    }
   ],
   "surfaces": [
-    { "id": "sz-road", "surface": "tarmac", "from": 0.0, "to": 0.4, "grip": 1.0 },
-    { "id": "sz-track", "surface": "gravel", "from": 0.4, "to": 0.8, "grip": 0.72 },
-    { "id": "sz-woods", "surface": "dirt", "from": 0.8, "to": 1.0, "grip": 0.66 }
+    {
+      "id": "sz-road",
+      "surface": "tarmac",
+      "from": 0.0,
+      "to": 0.4,
+      "grip": 1.0
+    },
+    {
+      "id": "sz-track",
+      "surface": "gravel",
+      "from": 0.4,
+      "to": 0.8,
+      "grip": 0.72
+    },
+    {
+      "id": "sz-woods",
+      "surface": "dirt",
+      "from": 0.8,
+      "to": 1.0,
+      "grip": 0.66
+    }
   ],
-  "terrain": { "seed": 6911, "relief": 6, "resolution": 15, "surface": "grass", "corridorWidth": 36 },
-  "minimap": { "color": "#e0a34a", "path": "auto" }
+  "terrain": {
+    "seed": 6911,
+    "relief": 6,
+    "resolution": 15,
+    "surface": "grass",
+    "corridorWidth": 36
+  },
+  "minimap": {
+    "color": "#e0a34a",
+    "path": "auto"
+  },
+  "foliage": {
+    "density": 0.25
+  }
 }

@@ -94,7 +94,7 @@ export const DEFAULT_DRIVER_TUNING: DriverTuning = {
   avoidRange: 20,
   avoidLateral: 2.6,
   blockLateral: 1.8,
-  minGap: 8,
+  minGap: 9.5,
   overtakeGain: 0.4,
   edgeEaseStart: 0.7,
   edgeEaseDepth: 0.65,
@@ -104,10 +104,10 @@ export const DEFAULT_DRIVER_TUNING: DriverTuning = {
   recoveryHeading: 0.08,
   recoverySteerStart: 0.8,
   recoveryBrake: 1,
-  separationAim: 1.6,
-  aimLateral: 3.5,
-  emergencyLateral: 2.52,
-  emergencyBrake: 0.5,
+  separationAim: 2,
+  aimLateral: 4,
+  emergencyLateral: 2.9,
+  emergencyBrake: 0.4,
 };
 
 export interface CpuDriverOptions {

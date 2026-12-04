@@ -109,10 +109,10 @@ const TIER_CONFIG: Record<
   hard: {
     tier: "hard",
     label: "Hard",
-    skill: 1.02,
+    skill: 1.05,
     reaction: 1.04,
     aggression: 1.1,
-    catchUp: { maxBoost: 0.03, maxSlow: 0.015, fullGapRange: 45, skillCap: 1.05 },
+    catchUp: { maxBoost: 0.03, maxSlow: 0.015, fullGapRange: 45, skillCap: 1.07 },
   },
   "rally-legend": {
     tier: "rally-legend",

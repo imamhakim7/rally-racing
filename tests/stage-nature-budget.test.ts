@@ -86,10 +86,12 @@ describe("#APEX-41 the nature budget counts triangles, not just instances", () =
 
     // A legal density (≤ 2) that keeps the foliage LAYER under its own ceiling but
     // pushes foliage + terrain over the stage budget — the only case a layer-only
-    // check can never see, and the #APEX-29 shape.
+    // check can never see, and the #APEX-29 shape. The literal is re-baselined for
+    // the longer circuit (#APEX-52: alpine-forest is ~1744 m, so the layer crosses
+    // its ceiling at a lower density than the old ~477 m sprint did).
     const dense: StageCircuit = {
       ...circuit,
-      foliage: { ...circuit.foliage, density: 1.6 },
+      foliage: { ...circuit.foliage, density: 0.42 },
     };
     const report = checkNatureBudget(dense, spline);
     expect(report.ok).toBe(false);
