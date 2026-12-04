@@ -10,8 +10,42 @@ import * as THREE from "three";
 import type { SceneHandle } from "../engine/scene";
 import type { StageLibrary } from "./library";
 import { buildStageWorld, disposeStageWorld } from "./world";
+import { sampleSpline, type SampledSpline } from "./spline";
 import { createSkyRig, type SkyRig } from "./sky";
-import type { StageCircuit, StageWorld } from "./types";
+import type { StageCircuit, StageWorld, WeatherPreset } from "./types";
+
+/**
+ * Everything a player-car implementation needs for one built world (#APEX-45).
+ * Passed to the injected factory so the stage subsystem never imports the scene
+ * subsystem: `src/main.ts` is the composition root that supplies the real one.
+ */
+export interface StagePlayerContext {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  world: StageWorld;
+  circuit: StageCircuit;
+  /** The world's sampled centreline (start pose, road height, projection). */
+  spline: SampledSpline;
+  /** Live sky weather, so the grip the car reads follows runtime changes. */
+  weather: () => WeatherPreset;
+}
+
+/** A drivable player car driven by the engine's fixed step. */
+export interface StagePlayer {
+  /** Advance the simulation by one fixed `dt` (no rendering). */
+  update(dt: number): void;
+  /** Apply render interpolation for `alpha` in [0,1) (no drawing). */
+  interpolate(alpha: number): void;
+  dispose(): void;
+}
+
+export interface StageSceneOptions {
+  /**
+   * Build the player car for a freshly built world. Omitted ⇒ the scene stays the
+   * static inspection scene (the #APEX-4 contract, used by unit tests).
+   */
+  player?: (context: StagePlayerContext) => StagePlayer | null;
+}
 
 export interface StageSceneHandle extends SceneHandle {
   /** Swap to another stage by id; disposes the previous world. Returns the circuit. */
@@ -20,6 +54,8 @@ export interface StageSceneHandle extends SceneHandle {
   readonly world: StageWorld;
   /** Sky/weather rig (#APEX-29); switching weather also updates the terrain lighting. */
   readonly sky: SkyRig;
+  /** The drivable player car (#APEX-45), or `null` in the static scene. */
+  readonly player: StagePlayer | null;
 }
 
 function frameCamera(camera: THREE.PerspectiveCamera, circuit: StageCircuit): void {
@@ -34,7 +70,11 @@ function frameCamera(camera: THREE.PerspectiveCamera, circuit: StageCircuit): vo
 }
 
 /** Build a scene handle that renders the stage selected from `library`. */
-export function createStageScene(library: StageLibrary, initialId?: string): StageSceneHandle {
+export function createStageScene(
+  library: StageLibrary,
+  initialId?: string,
+  options: StageSceneOptions = {},
+): StageSceneHandle {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e13);
   scene.fog = new THREE.Fog(0x0b0e13, 80, 320);
@@ -53,6 +93,28 @@ export function createStageScene(library: StageLibrary, initialId?: string): Sta
   frameCamera(camera, world.circuit);
 
   let disposed = false;
+  let player: StagePlayer | null = null;
+
+  /**
+   * Build the player car (#APEX-45) for the current world, replacing any previous
+   * one (stage swap). The factory lives in the scene layer; when it is absent the
+   * scene is the static inspection scene the #APEX-4 tests expect.
+   */
+  function buildPlayer(): void {
+    player?.dispose();
+    player = options.player
+      ? options.player({
+          scene,
+          camera,
+          world,
+          circuit: world.circuit,
+          spline: sampleSpline(world.circuit.spline, world.circuit.road.sampleStep),
+          weather: () => sky.weather,
+        })
+      : null;
+  }
+
+  buildPlayer();
 
   return {
     scene,
@@ -66,6 +128,9 @@ export function createStageScene(library: StageLibrary, initialId?: string): Sta
     get sky() {
       return sky;
     },
+    get player() {
+      return player;
+    },
     load(id) {
       if (disposed) throw new Error("stage scene is disposed");
       const circuit = library.load(id);
@@ -76,13 +141,17 @@ export function createStageScene(library: StageLibrary, initialId?: string): Sta
       scene.add(world.group);
       sky.setWeather(circuit.weather);
       frameCamera(camera, circuit);
+      buildPlayer();
       return circuit;
     },
-    update() {
-      /* Static inspection scene: the race loop drives motion, not the loader. */
+    update(dt) {
+      // The static scene has nothing to step; with a player car the fixed step
+      // drives the vehicle, its surface reading and the chase camera (#APEX-45).
+      player?.update(dt);
     },
-    interpolate() {
-      /* Nothing to interpolate until the vehicle (#APEX-2) drives the camera. */
+    interpolate(alpha) {
+      // Nothing to interpolate until the vehicle (#APEX-2) drives the camera.
+      player?.interpolate(alpha);
     },
     resize(width, height) {
       const safeWidth = width > 0 ? width : 1;
@@ -93,6 +162,8 @@ export function createStageScene(library: StageLibrary, initialId?: string): Sta
     dispose() {
       if (disposed) return;
       disposed = true;
+      player?.dispose();
+      player = null;
       disposeStageWorld(world);
       sky.dispose();
       scene.clear();

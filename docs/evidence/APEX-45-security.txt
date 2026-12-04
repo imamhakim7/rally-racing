@@ -1,0 +1,150 @@
+# APEX-45 security review — security gate
+
+Ticket:        #APEX-45 Render the player car in the live stage world with a chase camera
+Epic:          2026-Q4-APEX-RALLY-APEX-07 Playable Rally: Player Car in the World
+Seat:          security (agent seat-security)
+Branch:        feat/APEX-45-render-the-player-car-in
+Reviewed HEAD: 8ff038f002f9854f5f22c2d3af6c8938bea65a26
+Base:          169c6979c25dc8933e06e48b66d73cfbae4aeebe (origin/main; merge-base == base, no divergence)
+PR:            #51 (open)
+Decision:      NO BLOCK — security gate PASSES. Residual risk stated below.
+
+## Scope of the change
+
+`git diff --name-status origin/main...HEAD` for this ticket:
+
+  M src/main.ts
+  M src/stage/index.ts
+  M src/stage/scene.ts
+  A src/scenes/playerCar.ts
+  A scripts/evidence-apex45.mjs
+  A tests/playerCar.test.ts
+  M tests/boot-wiring.test.ts
+  A docs/openspecs/APEX-45.md
+  A docs/evidence/APEX-45-*            (tests, typecheck, build, evidence.json, qa.md, review.md)
+
+No dependency manifest or lockfile change (`package.json` / `bun.lock` untouched).
+
+## Trust boundaries (STRIDE)
+
+The change is 100% client-side rendering logic with no new network, storage, IPC, server,
+auth or identity surface. Boundaries considered:
+
+  [keyboard] --existing #APEX-12 InputManager--> [VehicleInput] --> [Vehicle.step] --> [three.js scene graph]
+  [same-origin scripts] --> window.apexStage.player  (tooling/evidence read surface)
+  [dev/CI only] evidence-apex45.mjs (Node + Playwright) --> local dist server (127.0.0.1) + headless Chromium
+
+STRIDE verdict:
+  S Spoofing               N/A — no identity/authentication in this path.
+  T Tampering              Low/None — window.apexStage.player exposes live state and mutators
+                           (vehicle.setState/reset) to same-origin scripts only; same-origin
+                           scripts already hold full page authority, so no privilege boundary is
+                           crossed. No persisted state is written by this ticket.
+  R Repudiation            N/A — no transactions/attribution.
+  I Information disclosure None — exposes in-memory game state only (position, yaw, speed).
+                           No PII, no secrets, no credentials, no tokens.
+  D Denial of service      None — a same-origin script could call player.update(NaN/large dt) to
+                           stall the frame; it already owns the page. containment.clamp() maps
+                           non-finite values to the corridor (fail-safe), so a NaN cannot
+                           propagate through the render/containment path.
+  E Elevation of privilege None — no role/permission code touched; no authority reachable.
+
+## OWASP Top 10 (2021)
+
+  A01 Broken Access Control        N/A (no server/authz). Debug global is same-origin, read/tooling.
+  A02 Cryptographic Failures       N/A.
+  A03 Injection                    Pass — no eval / new Function / innerHTML / outerHTML /
+                                   document.write / insertAdjacentHTML / child_process / spawn in
+                                   any changed file (scan below). Car appearance is procedural
+                                   BoxGeometry/CylinderGeometry; no remote asset or model loaded.
+  A04 Insecure Design              Pass — reuses the reviewed physics/containment/input stack;
+                                   the player is a thin composition layer.
+  A05 Security Misconfiguration    Pass — no headers/config/server changes; build header manifest
+                                   verification (bun run verify:headers) passes.
+  A06 Vulnerable & Outdated Comp.  Pass — bun audit: "No vulnerabilities found (checked 145
+                                   packages)"; no dependency delta in this change.
+  A07 Auth Failures                N/A.
+  A08 Software/Data Integrity      Pass — no new external fetch/script/link; local build only.
+  A09 Logging & Monitoring         Pass — no console logging of state added; no PII written to logs.
+  A10 SSRF                         N/A.
+
+## LLM Top 10
+
+  N/A — this ticket adds no AI/LLM feature, model call, prompt, embedding or agent tool.
+
+## Control checks
+
+  Input validation     The only inputs are existing keyboard actions (#APEX-12) mapped to a
+                       bounded VehicleInput. No external/untrusted data enters the vehicle step.
+                       containment.clamp() and roadY() clamp t to [0,1] and guard non-finite.
+  AuthN / AuthZ        Not applicable — no authenticated or authorized surface; no new endpoint.
+  Secrets handling     No secrets/tokens/keys added (scan below); nothing read from process.env;
+                       playerCar.ts/new scene code contain no credential material.
+  Least privilege      The evidence script runs as a dev/CI dependency (Playwright) against a
+                       loopback static server; it does not run in the production bundle.
+  PII / logging        No PII collected, stored, transmitted or logged; telemetry is in-memory.
+  Dependency CVEs      bun audit clean (145 packages); zero dependency changes.
+
+## Machine-verified checks (security seat)
+
+  typecheck                 bun run typecheck            -> exit 0
+  unit/integration tests    bun run test                 -> 68 files / 550 passed, exit 0
+  production build          bun run build                -> exit 0 (tsc + vite + gen:headers)
+  cache-header manifest     bun run verify:headers       -> exit 0
+  dependency audit          bun audit                    -> No vulnerabilities found (145 packages)
+  browser evidence          bun scripts/evidence-apex45.mjs -> ok:true (car in scene, on road,
+                            moved, camera attached, all 6 stages drivable)
+
+## Dangerous-pattern scan (changed/new source)
+
+  eval(                     none in changed source (playwright page.evaluate only, in the
+                            dev-only evidence script, invoked with static local functions)
+  new Function              none
+  innerHTML/outerHTML       none
+  document.write            none
+  insertAdjacentHTML        none
+  dangerouslySetInnerHTML   none
+  child_process/exec/spawn  none
+  process.env               none in changed source
+  http(s):// literal        none added
+  localStorage              only pre-existing #APEX-17 usage in src/main.ts (not this ticket)
+
+## Static server used by the evidence script (pre-existing, unchanged)
+
+  e2e/serve-dist.mjs binds 127.0.0.1 on an ephemeral port and enforces a path-traversal guard:
+  it resolves+normalizes the request path and returns 403 unless it is exactly distRoot or under
+  distRoot + sep. No directory listing; no-store cache headers.
+
+## Findings
+
+  Critical  none.
+  High      none.
+  Medium    none.
+  Low       none blocking.
+            L-1 (accepted, no action): window.apexStage.player widens the existing same-origin
+            tooling/debug surface by one object (live game state + vehicle mutators). It is
+            consistent with the already-shipped window.apexStage.input (#APEX-12) and crosses no
+            privilege boundary — same-origin scripts already control the page. No PII/secrets.
+            L-2 (informational, no action): the evidence script's page.evaluate calls use only
+            static, internally-defined functions and pass plain JSON data; no untrusted string
+            reaches the browser evaluate sink.
+  Out of scope: the reviewer's Optional finding about a duplicate `moved` key in
+            scripts/evidence-apex45.mjs and the per-frame THREE.Vector3 allocation are
+            correctness/perf nits with no security impact.
+
+  Fix-or-block decision: NO BLOCK. No exploitable issue found; no linked bug ticket required
+  (nothing to file). The reviewer's Optional cleanups remain for the author, not a security gate.
+
+## Residual risk
+
+  Negligible. The change adds no server, network, storage, auth or secret surface. The only
+  externally reachable addition is a same-origin debug global exposing non-sensitive game state,
+  which is inherent to the project's existing `window.apexStage` tooling/evidence pattern and
+  cannot be reached cross-origin. Residual risk is accepted and requires no mitigation for this
+  ticket.
+
+## Gate mechanics (PLT-303)
+
+  A passing security run (persona='security', exit 0, after the last rework) is the merge gate:
+  on finalize the platform merges PR #51 and advances the ticket security_testing -> to_qa
+  (server.ts advanceCompletedRun). The security seat does not push and does not merge.
