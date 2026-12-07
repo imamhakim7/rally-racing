@@ -41,6 +41,37 @@ const DEFAULT_MAX_SECONDS = 240;
 const DEFAULT_OPPONENTS = 4;
 const MAX_STEP = 1;
 
+/**
+ * Arc distance (metres along the racing line) nearest a world point in the x/z
+ * plane. This is the one measure every vs-CPU car is ranked by (#APEX-69): the
+ * player is projected onto `line` exactly as far around the lap as the point on
+ * the line nearest it is. Pure and deterministic: scans `line.points`, then adds
+ * the along-tangent component for sub-sample precision. Bounded to `[0, length]`.
+ */
+export function nearestDistanceAlongLine(
+  line: RacingLine,
+  x: number,
+  z: number,
+): number {
+  const count = line.points.length;
+  if (count < 1 || !Number.isFinite(x) || !Number.isFinite(z)) return 0;
+  let bestIndex = 0;
+  let bestSq = Infinity;
+  for (let i = 0; i < count; i += 1) {
+    const p = line.points[i]!;
+    const dx = p.position.x - x;
+    const dz = p.position.z - z;
+    const sq = dx * dx + dz * dz;
+    if (sq < bestSq) {
+      bestSq = sq;
+      bestIndex = i;
+    }
+  }
+  const p = line.points[bestIndex]!;
+  const along = (x - p.position.x) * p.tangent.x + (z - p.position.z) * p.tangent.z;
+  return clamp(p.distance + along, 0, Math.max(line.length, 0));
+}
+
 /** Seeded autopilot for the player, used by the non-interactive parity gate. */
 export interface VsCpuAutopilot {
   /** Target-speed multiplier; defaults to the "competent human" reference (`1`). */
@@ -163,6 +194,15 @@ export function createRaceVsCpuController(options: VsCpuOptions): RaceVsCpuContr
   let elapsed = 0;
   let playerDriver: CpuDriver | null = null;
   let lastGateId: string | null = null;
+  /** Arc distance along the racing line of the player (monotonic while racing). */
+  let playerDistance = 0;
+
+  /** The reference pace the standings measure distance gaps against (#APEX-69). */
+  function pace() {
+    const referenceTime = line.referenceTime;
+    const referencePace = referenceTime > 0 ? line.length / referenceTime : 0;
+    return { referencePace, maxGapSeconds: referenceTime };
+  }
 
   /** Rebuild the identical seeded field and place the player. */
   function placeField(): void {
@@ -173,6 +213,7 @@ export function createRaceVsCpuController(options: VsCpuOptions): RaceVsCpuContr
 
     const front = drivers.reduce((m, d) => Math.max(m, d.distance), 0);
     const startDistance = front + (autopilot?.headStart ?? 0);
+    playerDistance = startDistance;
 
     if (autopilot) {
       const driver = new CpuDriver({
@@ -246,6 +287,9 @@ export function createRaceVsCpuController(options: VsCpuOptions): RaceVsCpuContr
     playerVehicle.step(command, step, surface);
     containment.apply(playerVehicle);
     const next = playerVehicle.getState();
+    // Latch the player's arc distance monotonically: the measure can only grow
+    // while racing, so order/gap follow relative distance, never dither (#APEX-69).
+    playerDistance = Math.max(playerDistance, nearestDistanceAlongLine(line, next.x, next.z));
     for (const gateId of detector.update({ x: next.x, z: next.z })) {
       race.crossGate(gateId);
       lastGateId = gateId;
@@ -259,7 +303,7 @@ export function createRaceVsCpuController(options: VsCpuOptions): RaceVsCpuContr
       name: playerName,
       isPlayer: true,
       lap: race.currentLap,
-      progress: finished ? 1 : race.progressRatio,
+      distance: finished ? line.length : clamp(playerDistance, 0, line.length),
       finishTime: finished && race.result ? race.result.totalTime : null,
       finished,
     };
@@ -271,7 +315,7 @@ export function createRaceVsCpuController(options: VsCpuOptions): RaceVsCpuContr
       name: driver.id,
       isPlayer: false,
       lap: 1,
-      progress: driver.finished ? 1 : clamp(driver.distance / Math.max(line.length, 1), 0, 1),
+      distance: clamp(driver.distance, 0, line.length),
       finishTime: driver.finishTime,
       finished: driver.finished,
     }));
@@ -279,7 +323,7 @@ export function createRaceVsCpuController(options: VsCpuOptions): RaceVsCpuContr
 
   function currentResult(): VsCpuResult | null {
     if (race.phase !== "finished" && race.phase !== "invalidated") return null;
-    const standings = rankStandings([playerCard(), ...cpuCards()], elapsed);
+    const standings = rankStandings([playerCard(), ...cpuCards()], pace());
     const player = race.result;
     return buildResult({
       valid: race.phase === "finished",
@@ -310,7 +354,7 @@ export function createRaceVsCpuController(options: VsCpuOptions): RaceVsCpuContr
       return lastGateId;
     },
     get standings() {
-      return rankStandings([playerCard(), ...cpuCards()], elapsed);
+      return rankStandings([playerCard(), ...cpuCards()], pace());
     },
     get result() {
       return currentResult();

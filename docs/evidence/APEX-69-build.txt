@@ -1,0 +1,12 @@
+dist/.vite/manifest.json         0.13 kB │ gzip:   0.11 kB
+dist/index.html                  2.30 kB │ gzip:   0.97 kB
+dist/assets/index-DIvobkkm.js  737.65 kB │ gzip: 203.23 kB │ map: 3,738.95 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.20s
+$ bun run gen:headers --dist
+$ bun scripts/gen-headers.mjs --dist
+headers: wrote dist/_headers (8 immutable paths from the manifest)

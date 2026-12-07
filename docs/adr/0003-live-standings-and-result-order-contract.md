@@ -27,10 +27,14 @@ distance), so the "results order matches the simulation" gate is exact:
 
 - The player's `RaceController` is built with `laps: 1`. The CPU field races its one lap
   of the line exactly as `simulateRace` does.
-- **Live standings** rank by `(lap desc, arcProgress desc)` across a unified row: the
-  player's `lap`/`progress` come from the controller, each CPU's from its driver. `gap`
-  is seconds behind the leader (negative = leading), projected from progress so gaps are
-  shown before the first finisher crosses.
+- **Live standings** rank by `(lap desc, distance desc)` across a unified row: the
+  player's `distance` and each CPU's `distance` are **arc distance along the racing
+  line** (the player is projected onto `controller.line`; a CPU uses its driver's arc
+  distance). `gap` is seconds behind the leader (negative = leading), **derived from
+  distance and the reference pace** (`line.length / line.referenceTime`) and clamped to
+  `±line.referenceTime`. A not-started row (no arc distance) shows `gap: null` (`-`).
+  (#APEX-69 corrects the original `elapsed / progress` projection, which compared the
+  player's gate progress against CPU metres and exploded for a car with tiny progress.)
 - **Finish result** is a merge: each CPU records its actual `finishTime` from the live
   step (the time it crossed `line.length`), the player records the `RaceController`'s
   total (splits + penalties); standings order is the actual crossing order. A CPU that

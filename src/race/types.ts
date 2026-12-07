@@ -105,8 +105,8 @@ export interface CarStanding {
   isPlayer: boolean;
   /** 1-based lap; `1` on the single-lap vs-CPU run (ADR 0003). */
   lap: number;
-  /** 0..1 within the current lap (arc progress for CPU, gate progress for the player). */
-  progress: number;
+  /** Arc distance along the racing line in metres — the one measure for every car. */
+  distance: number;
   /** Seconds behind the leader (negative = leading); `null` before the row runs. */
   gap: number | null;
   /** Actual live crossing time, or `null` until the car finishes. */
