@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-07T15:00:27.660Z",
+  "assets": [
+    {
+      "logicalName": "apex-logo",
+      "url": "/assets/textures/apex-logo.d245f055.svg",
+      "hash": "d245f055",
+      "bytes": 656,
+      "kind": "texture",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "boulder",
+      "url": "/assets/models/boulder.683ad341.glb",
+      "hash": "683ad341",
+      "bytes": 2348,
+      "kind": "model",
+      "contentType": "model/gltf-binary",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "car-hero",
+      "url": "/assets/models/car-hero.42abdc3e.glb",
+      "hash": "42abdc3e",
+      "bytes": 10224,
+      "kind": "model",
+      "contentType": "model/gltf-binary",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "car-hero-lod1",
+      "url": "/assets/models/car-hero-lod1.87f9ad0e.glb",
+      "hash": "87f9ad0e",
+      "bytes": 2716,
+      "kind": "model",
+      "contentType": "model/gltf-binary",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "clouds",
+      "url": "/assets/textures/clouds.6aa9970c.ktx2",
+      "hash": "6aa9970c",
+      "bytes": 18273,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "dirt",
+      "url": "/assets/textures/dirt.b8f080b3.ktx2",
+      "hash": "b8f080b3",
+      "bytes": 2479,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "engine",
+      "url": "/assets/audio/engine.ab4f8d1b.mp3",
+      "hash": "ab4f8d1b",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "gate-arch",
+      "url": "/assets/models/gate-arch.f7717c9f.glb",
+      "hash": "f7717c9f",
+      "bytes": 4416,
+      "kind": "model",
+      "contentType": "model/gltf-binary",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "grass",
+      "url": "/assets/textures/grass.fddfd817.ktx2",
+      "hash": "fddfd817",
+      "bytes": 2586,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "gravel",
+      "url": "/assets/textures/gravel.1627b0c2.ktx2",
+      "hash": "1627b0c2",
+      "bytes": 2579,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "impact",
+      "url": "/assets/audio/impact.3e0bbe47.mp3",
+      "hash": "3e0bbe47",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "mud",
+      "url": "/assets/textures/mud.52b7821f.ktx2",
+      "hash": "52b7821f",
+      "bytes": 2243,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "opponent",
+      "url": "/assets/audio/opponent.d8ed608e.mp3",
+      "hash": "d8ed608e",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "pine",
+      "url": "/assets/models/pine.94367336.glb",
+      "hash": "94367336",
+      "bytes": 2284,
+      "kind": "model",
+      "contentType": "model/gltf-binary",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "rain",
+      "url": "/assets/audio/rain.a4996fe0.mp3",
+      "hash": "a4996fe0",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "sand",
+      "url": "/assets/textures/sand.59e70ded.ktx2",
+      "hash": "59e70ded",
+      "bytes": 2290,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "snow",
+      "url": "/assets/textures/snow.cd20e16d.ktx2",
+      "hash": "cd20e16d",
+      "bytes": 751,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "tarmac",
+      "url": "/assets/textures/tarmac.4d8ea45f.ktx2",
+      "hash": "4d8ea45f",
+      "bytes": 1497,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "tyres",
+      "url": "/assets/audio/tyres.1b345026.mp3",
+      "hash": "1b345026",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "water",
+      "url": "/assets/textures/water.35c05eab.ktx2",
+      "hash": "35c05eab",
+      "bytes": 2147,
+      "kind": "texture",
+      "contentType": "image/ktx2",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "logicalName": "wind",
+      "url": "/assets/audio/wind.6327af18.mp3",
+      "hash": "6327af18",
+      "bytes": 4597,
+      "kind": "audio",
+      "contentType": "audio/mpeg",
+      "cacheControl": "public, max-age=31536000, immutable"
+    }
+  ],
+  "totals": {
+    "bytes": 85071,
+    "count": 21,
+    "byKind": {
+      "texture": 35501,
+      "model": 21988,
+      "audio": 27582
+    }
+  }
+}
