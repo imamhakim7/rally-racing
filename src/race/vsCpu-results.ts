@@ -1,38 +1,77 @@
 /**
- * Result merge for the Race vs CPU mode (#APEX-63).
+ * Result merge for the Race vs CPU mode (#APEX-63, corrected #APEX-69).
  *
  * The live standings and the finish result share one `CarStanding` row shape for
  * the player and every CPU car, so the HUD and the results screen can never
  * disagree about who is where. Ordering is purely structural (ADR 0003): cars are
- * ranked by `(lap desc, progress desc)` — finished cars carry `progress === 1`, so
- * they sit above any car still racing — and ties are broken by actual finish
- * time. Gaps are **projected from progress** so a position readout exists before
- * the first car crosses the line.
+ * ranked by `(lap desc, distance desc)` — every car's `distance` is arc distance
+ * along the racing line (metres), the **one** measure — and finished cars carry a
+ * real crossing time that breaks ties. Gaps are **derived from distance and a
+ * reference pace** and clamped to the stage's reference lap time, so a readout
+ * exists before the first crossing and can never explode the way `elapsed /
+ * progress` did for a car with tiny progress (#APEX-69). A not-yet-started car
+ * shows no gap (`null`).
  *
- * Pure: no three.js, no DOM, no clock of its own; the caller supplies `elapsed`.
+ * Pure: no three.js, no DOM, no clock of its own; the caller supplies the pace.
  */
+import { clamp } from "../physics/util";
 import type { CarStanding, VsCpuResult } from "./types";
 
 /** One row *before* the gap / ordering is resolved (the controller's raw card). */
 export type StandingCard = Omit<CarStanding, "gap">;
 
-/** The finish time (or projected finish time) a car is measured against, in seconds. */
-function effectiveSeconds(card: StandingCard, elapsed: number): number | null {
-  if (card.finished && card.finishTime !== null) return card.finishTime;
-  if (!Number.isFinite(card.progress) || !(card.progress > 0)) return null;
-  return elapsed / card.progress;
+/**
+ * Reference pace the controller measures distance gaps against.
+ */
+export interface StandingsPace {
+  /** Reference pace in metres/second (`line.length / line.referenceTime`). */
+  referencePace: number;
+  /** Absolute seconds a gap is clamped to (`line.referenceTime`). */
+  maxGapSeconds: number;
 }
 
 /**
- * Rank cards into competition order (lap desc, progress desc, finished first,
- * then finish time), and fill each row's `gap` (seconds behind the leader,
- * negative = leading, `null` before the row is running). Equal-times on the same
- * lap/progress fall back to a stable `id` sort so the output is deterministic.
+ * Seconds a card is behind the leader, from one shared measure (arc distance).
+ *
+ * - A card with no arc distance (not started) has no gap.
+ * - Two finished cars compare their real crossing times.
+ * - Otherwise the gap is `(leaderDistance - distance) / referencePace`, clamped
+ *   to `±maxGapSeconds` so it can never exceed the stage's reference lap time.
  */
-export function rankStandings(cards: readonly StandingCard[], elapsed: number): CarStanding[] {
+function gapSeconds(
+  card: StandingCard,
+  leader: StandingCard,
+  referencePace: number,
+  maxGapSeconds: number,
+): number | null {
+  if (!Number.isFinite(card.distance) || !(card.distance > 0)) return null;
+  const pace = referencePace > 0 ? referencePace : 1;
+
+  let raw: number;
+  if (
+    card.finished &&
+    leader.finished &&
+    card.finishTime !== null &&
+    leader.finishTime !== null
+  ) {
+    raw = card.finishTime - leader.finishTime;
+  } else {
+    raw = (leader.distance - card.distance) / pace;
+  }
+  return clamp(raw, -maxGapSeconds, maxGapSeconds);
+}
+
+/**
+ * Rank cards into competition order (lap desc, distance desc, finished first,
+ * then finish time), and fill each row's `gap` (seconds behind the leader,
+ * negative = leading, `null` before the row is running). Equal-distances on the
+ * same lap fall back to a stable `id` sort so the output is deterministic.
+ */
+export function rankStandings(cards: readonly StandingCard[], pace: StandingsPace): CarStanding[] {
+  const maxGapSeconds = Number.isFinite(pace.maxGapSeconds) ? Math.max(0, pace.maxGapSeconds) : 0;
   const sorted = [...cards].sort((a, b) => {
     if (a.lap !== b.lap) return b.lap - a.lap;
-    if (a.progress !== b.progress) return b.progress - a.progress;
+    if (a.distance !== b.distance) return b.distance - a.distance;
     if (a.finished !== b.finished) return a.finished ? -1 : 1;
     if (a.finished && b.finished) {
       const diff = (a.finishTime ?? Infinity) - (b.finishTime ?? Infinity);
@@ -41,17 +80,16 @@ export function rankStandings(cards: readonly StandingCard[], elapsed: number): 
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
-  const leaderSeconds = effectiveSeconds(sorted[0]!, elapsed);
-  return sorted.map((card) => {
-    const seconds = effectiveSeconds(card, elapsed);
-    const gap = leaderSeconds === null || seconds === null ? null : seconds - leaderSeconds;
-    return { ...card, gap };
-  });
+  const leader = sorted[0]!;
+  return sorted.map((card) => ({
+    ...card,
+    gap: gapSeconds(card, leader, pace.referencePace, maxGapSeconds),
+  }));
 }
 
 /**
  * The actual crossing order of every car (finishers by time, then the rest by
- * progress). Mirrors `simulateRace.finishOrder`'s ordering rule so the two lists
+ * distance). Mirrors `simulateRace.finishOrder`'s ordering rule so the two lists
  * are directly comparable (ADR 0003).
  */
 export function finishOrder(standings: readonly CarStanding[]): string[] {

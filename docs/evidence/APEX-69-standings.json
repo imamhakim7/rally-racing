@@ -1,0 +1,464 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-07T16:42:49.907Z",
+  "viewports": [
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "origin": "http://127.0.0.1:37947",
+        "browser": {
+          "_type": "Browser",
+          "_guid": "browser@dd542f522caa08f82994f1d8a57aa7eb"
+        }
+      },
+      "ok": true,
+      "referenceTime": 69.90810662511876,
+      "lineLength": 1687.9122399752007,
+      "referencePace": 24.14472829348113,
+      "stageId": "coastal-cliffs",
+      "start": {
+        "player": {
+          "id": "player",
+          "isPlayer": true,
+          "distance": 8,
+          "gap": 0.00001629411051172329,
+          "finished": false
+        },
+        "standings": [
+          {
+            "id": "cpu-2",
+            "isPlayer": false,
+            "distance": 8.00039341687109,
+            "gap": 0,
+            "finished": false
+          },
+          {
+            "id": "cpu-1",
+            "isPlayer": false,
+            "distance": 8.000390537095607,
+            "gap": 1.1927139738177635e-7,
+            "finished": false
+          },
+          {
+            "id": "player",
+            "isPlayer": true,
+            "distance": 8,
+            "gap": 0.00001629411051172329,
+            "finished": false
+          },
+          {
+            "id": "cpu-4",
+            "isPlayer": false,
+            "distance": 0.0003920196056652614,
+            "gap": 0.3313353250458965,
+            "finished": false
+          },
+          {
+            "id": "cpu-3",
+            "isPlayer": false,
+            "distance": 0.00039201020542312115,
+            "gap": 0.3313353254352254,
+            "finished": false
+          }
+        ]
+      },
+      "samples": [
+        {
+          "at": 5,
+          "maxAbsGap": 1.0459853119678246,
+          "standings": [
+            {
+              "id": "cpu-1",
+              "isPlayer": false,
+              "distance": 51.290246030453744,
+              "gap": 0,
+              "finished": false
+            },
+            {
+              "id": "player",
+              "isPlayer": true,
+              "distance": 44.044967989517296,
+              "gap": 0.30007701693179173,
+              "finished": false
+            },
+            {
+              "id": "cpu-2",
+              "isPlayer": false,
+              "distance": 41.884119845409074,
+              "gap": 0.38957266657600964,
+              "finished": false
+            },
+            {
+              "id": "cpu-4",
+              "isPlayer": false,
+              "distance": 27.193616677448144,
+              "gap": 0.9980078905883354,
+              "finished": false
+            },
+            {
+              "id": "cpu-3",
+              "isPlayer": false,
+              "distance": 26.03521487401852,
+              "gap": 1.0459853119678246,
+              "finished": false
+            }
+          ]
+        },
+        {
+          "at": 10,
+          "maxAbsGap": 4.098915407739229,
+          "standings": [
+            {
+              "id": "cpu-1",
+              "isPlayer": false,
+              "distance": 143.01216680734439,
+              "gap": 0,
+              "finished": false
+            },
+            {
+              "id": "cpu-2",
+              "isPlayer": false,
+              "distance": 120.64948897760415,
+              "gap": 0.9261929791845273,
+              "finished": false
+            },
+            {
+              "id": "cpu-3",
+              "isPlayer": false,
+              "distance": 103.45564431761487,
+              "gap": 1.6383088684584386,
+              "finished": false
+            },
+            {
+              "id": "cpu-4",
+              "isPlayer": false,
+              "distance": 89.85842473103853,
+              "gap": 2.2014636665286855,
+              "finished": false
+            },
+            {
+              "id": "player",
+              "isPlayer": true,
+              "distance": 44.044967989517296,
+              "gap": 4.098915407739229,
+              "finished": false
+            }
+          ]
+        },
+        {
+          "at": 20,
+          "maxAbsGap": 10.835113503762777,
+          "standings": [
+            {
+              "id": "cpu-1",
+              "isPlayer": false,
+              "distance": 305.6558395668979,
+              "gap": 0,
+              "finished": false
+            },
+            {
+              "id": "cpu-2",
+              "isPlayer": false,
+              "distance": 288.2060325655928,
+              "gap": 0.7227170581172532,
+              "finished": false
+            },
+            {
+              "id": "cpu-4",
+              "isPlayer": false,
+              "distance": 272.62569528982687,
+              "gap": 1.3680064598610078,
+              "finished": false
+            },
+            {
+              "id": "cpu-3",
+              "isPlayer": false,
+              "distance": 270.94227736284813,
+              "gap": 1.4377284259364447,
+              "finished": false
+            },
+            {
+              "id": "player",
+              "isPlayer": true,
+              "distance": 44.044967989517296,
+              "gap": 10.835113503762777,
+              "finished": false
+            }
+          ]
+        },
+        {
+          "at": 30,
+          "maxAbsGap": 18.2152070645102,
+          "standings": [
+            {
+              "id": "cpu-1",
+              "isPlayer": false,
+              "distance": 483.8461933716141,
+              "gap": 0,
+              "finished": false
+            },
+            {
+              "id": "cpu-2",
+              "isPlayer": false,
+              "distance": 463.5682463175506,
+              "gap": 0.8398498756160534,
+              "finished": false
+            },
+            {
+              "id": "cpu-4",
+              "isPlayer": false,
+              "distance": 450.3135137593604,
+              "gap": 1.3888199198044928,
+              "finished": false
+            },
+            {
+              "id": "cpu-3",
+              "isPlayer": false,
+              "distance": 449.9148201226274,
+              "gap": 1.4053325776355026,
+              "finished": false
+            },
+            {
+              "id": "player",
+              "isPlayer": true,
+              "distance": 44.044967989517296,
+              "gap": 18.2152070645102,
+              "finished": false
+            }
+          ]
+        }
+      ],
+      "problems": []
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "origin": "http://127.0.0.1:37947",
+        "browser": {
+          "_type": "Browser",
+          "_guid": "browser@dd542f522caa08f82994f1d8a57aa7eb"
+        }
+      },
+      "ok": true,
+      "referenceTime": 69.90810662511876,
+      "lineLength": 1687.9122399752007,
+      "referencePace": 24.14472829348113,
+      "stageId": "coastal-cliffs",
+      "start": {
+        "player": {
+          "id": "player",
+          "isPlayer": true,
+          "distance": 8,
+          "gap": 0.0000485349318282281,
+          "finished": false
+        },
+        "standings": [
+          {
+            "id": "cpu-2",
+            "isPlayer": false,
+            "distance": 8.001171862741735,
+            "gap": 0,
+            "finished": false
+          },
+          {
+            "id": "cpu-1",
+            "isPlayer": false,
+            "distance": 8.001171177452838,
+            "gap": 2.8382547498508537e-8,
+            "finished": false
+          },
+          {
+            "id": "player",
+            "isPlayer": true,
+            "distance": 8,
+            "gap": 0.0000485349318282281,
+            "finished": false
+          },
+          {
+            "id": "cpu-4",
+            "isPlayer": false,
+            "distance": 0.0011705323531566725,
+            "gap": 0.33133532227606427,
+            "finished": false
+          },
+          {
+            "id": "cpu-3",
+            "isPlayer": false,
+            "distance": 0.0004703077321159821,
+            "gap": 0.3313643234150513,
+            "finished": false
+          }
+        ]
+      },
+      "samples": [
+        {
+          "at": 5,
+          "maxAbsGap": 1.0390338098368874,
+          "standings": [
+            {
+              "id": "cpu-1",
+              "isPlayer": false,
+              "distance": 50.73741194762427,
+              "gap": 0,
+              "finished": false
+            },
+            {
+              "id": "player",
+              "isPlayer": true,
+              "distance": 44.044967989517296,
+              "gap": 0.27718033836453954,
+              "finished": false
+            },
+            {
+              "id": "cpu-2",
+              "isPlayer": false,
+              "distance": 41.477546299142375,
+              "gap": 0.38351500733110244,
+              "finished": false
+            },
+            {
+              "id": "cpu-4",
+              "isPlayer": false,
+              "distance": 26.98537315214682,
+              "gap": 0.9837360150327429,
+              "finished": false
+            },
+            {
+              "id": "cpu-3",
+              "isPlayer": false,
+              "distance": 25.650222921372077,
+              "gap": 1.0390338098368874,
+              "finished": false
+            }
+          ]
+        },
+        {
+          "at": 10,
+          "maxAbsGap": 4.115347824263994,
+          "standings": [
+            {
+              "id": "cpu-1",
+              "isPlayer": false,
+              "distance": 143.40892303954016,
+              "gap": 0,
+              "finished": false
+            },
+            {
+              "id": "cpu-2",
+              "isPlayer": false,
+              "distance": 120.9867570169449,
+              "gap": 0.9286567962187027,
+              "finished": false
+            },
+            {
+              "id": "cpu-3",
+              "isPlayer": false,
+              "distance": 103.74862233595775,
+              "gap": 1.6426070412351814,
+              "finished": false
+            },
+            {
+              "id": "cpu-4",
+              "isPlayer": false,
+              "distance": 90.15915354594571,
+              "gap": 2.205440825274121,
+              "finished": false
+            },
+            {
+              "id": "player",
+              "isPlayer": true,
+              "distance": 44.044967989517296,
+              "gap": 4.115347824263994,
+              "finished": false
+            }
+          ]
+        },
+        {
+          "at": 20,
+          "maxAbsGap": 10.87428175884512,
+          "standings": [
+            {
+              "id": "cpu-1",
+              "isPlayer": false,
+              "distance": 306.60154644359085,
+              "gap": 0,
+              "finished": false
+            },
+            {
+              "id": "cpu-2",
+              "isPlayer": false,
+              "distance": 288.9704715612899,
+              "gap": 0.7302246133397647,
+              "finished": false
+            },
+            {
+              "id": "cpu-4",
+              "isPlayer": false,
+              "distance": 273.23024933178465,
+              "gap": 1.382135955566589,
+              "finished": false
+            },
+            {
+              "id": "cpu-3",
+              "isPlayer": false,
+              "distance": 271.71269728724815,
+              "gap": 1.4449882695827392,
+              "finished": false
+            },
+            {
+              "id": "player",
+              "isPlayer": true,
+              "distance": 44.044967989517296,
+              "gap": 10.87428175884512,
+              "finished": false
+            }
+          ]
+        },
+        {
+          "at": 30,
+          "maxAbsGap": 18.264550613118637,
+          "standings": [
+            {
+              "id": "cpu-1",
+              "isPlayer": false,
+              "distance": 485.037579945801,
+              "gap": 0,
+              "finished": false
+            },
+            {
+              "id": "cpu-2",
+              "isPlayer": false,
+              "distance": 464.47464719347164,
+              "gap": 0.8516531021755652,
+              "finished": false
+            },
+            {
+              "id": "cpu-4",
+              "isPlayer": false,
+              "distance": 451.10202422822914,
+              "gap": 1.4055058025537672,
+              "finished": false
+            },
+            {
+              "id": "cpu-3",
+              "isPlayer": false,
+              "distance": 450.8812042676972,
+              "gap": 1.4146514826313323,
+              "finished": false
+            },
+            {
+              "id": "player",
+              "isPlayer": true,
+              "distance": 44.044967989517296,
+              "gap": 18.264550613118637,
+              "finished": false
+            }
+          ]
+        }
+      ],
+      "problems": []
+    }
+  ]
+}
