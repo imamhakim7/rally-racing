@@ -53,6 +53,7 @@ export {
 export type {
   CarResult,
   CpuCarSpec,
+  DriverBody,
   RaceOptions,
   RaceResult,
   RacingLine,

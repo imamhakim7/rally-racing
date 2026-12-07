@@ -14,7 +14,7 @@
 import { clamp, clamp01, wrapAngle } from "../physics/util";
 import type { Surface } from "../physics/surface";
 import { Vehicle, type VehicleInput } from "../physics/vehicle";
-import type { RacingLine } from "./types";
+import type { DriverBody, RacingLine } from "./types";
 
 /** Tuning for {@link CpuDriver}. Exposed so #APEX-8 can scale difficulty. */
 export interface DriverTuning {
@@ -275,7 +275,7 @@ export class CpuDriver {
    * Compute the command for this step. Does **not** advance the vehicle — the
    * race loop owns stepping so it stays in lockstep with surface sampling.
    */
-  control(line: RacingLine, surface: Surface, opponents: readonly CpuDriver[]): VehicleInput {
+  control(line: RacingLine, surface: Surface, opponents: readonly DriverBody[]): VehicleInput {
     const state = this.vehicle.getState();
     const speed = this.speed();
 

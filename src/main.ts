@@ -42,8 +42,10 @@ import { createAiRaceScene, type AiRaceScene } from "./scenes/aiRaceScene";
 import { createPlayerCar, type PlayerCar } from "./scenes/playerCar";
 import { NEUTRAL_INPUT } from "./physics/vehicle";
 import { captureRace } from "./ai/capture";
-import { coerceDifficultyTier } from "./ai/difficulty";
+import { coerceDifficultyTier, type DifficultyTier } from "./ai/difficulty";
 import { physicsSurfaceAt } from "./ai";
+import { createRaceVsCpuScene, type RaceVsCpuScene } from "./scenes/raceVsCpuScene";
+import { VsCpuHud } from "./race/vsCpuHud";
 import {
   AudioMixer,
   createLocalStorageSettingsStore,
@@ -292,7 +294,30 @@ function bootGame(assessment: SupportAssessment): void {
     if (bootTime !== undefined) stageScene.sky.setTimeOfDay(bootTime);
     if (bootWeather) stageScene.sky.setWeather(bootWeather);
   }
-  const sceneHandle: SceneHandle = aiRace ?? stageScene!;
+  // The active scene is mutable so the menu can swap between the solo stage and
+  // the Race-vs-CPU scene without rebuilding the engine. The fixed-step loop
+  // reads the proxy, so a swap is picked up on the next tick; `resize` propagates.
+  let activeScene: SceneHandle = aiRace ?? stageScene!;
+  const sceneHandle: SceneHandle = {
+    get scene() {
+      return activeScene.scene;
+    },
+    get camera() {
+      return activeScene.camera;
+    },
+    update(dt: number) {
+      activeScene.update(dt);
+    },
+    interpolate(alpha: number) {
+      activeScene.interpolate(alpha);
+    },
+    resize(width: number, height: number) {
+      activeScene.resize(width, height);
+    },
+    dispose() {
+      activeScene.dispose();
+    },
+  };
 
   const catalog = library.list();
   const stageIds = catalog.map((entry) => entry.id);
@@ -599,70 +624,106 @@ function bootGame(assessment: SupportAssessment): void {
     loading.hide();
   };
 
+  // Race vs CPU (#APEX-63): lazily built when the player starts a vs-CPU run from
+  // the menu, swapped in as the active scene, and disposed on quit. The solo race
+  // loop and the `?race=` scene each own their clock and remain untouched.
+  let vsCpu: { scene: RaceVsCpuScene; hud: VsCpuHud } | null = null;
+
+  /** Audio for the vs-CPU scene: the player car drives the engine bus, CPU cars are HRTF opponents. */
+  const updateVsCpuAudio = (dt: number): void => {
+    if (!vsCpu) return;
+    const playerState = vsCpu.scene.controller.playerVehicle.getState();
+    const speed = Math.hypot(playerState.vLong, playerState.vLat);
+    const mix = audioMixer.step(
+      carAudioState(speed01FromKmh(kmhFromMetresPerSecond(speed)), "tarmac"),
+      audioEnv,
+      dt,
+    );
+    audio.setOpponents(
+      vsCpu.scene.controller.drivers.map((driver) => {
+        const state = driver.vehicle.getState();
+        return { id: driver.id, x: state.x, z: state.z };
+      }),
+    );
+    const camera = vsCpu.scene.camera.position;
+    audio.update(mix, { x: camera.x, y: camera.y, z: camera.z, yaw: 0 });
+  };
+
   const app: EngineApp = createEngine(canvas, {
     sceneHandle,
     renderer: { quality, maxPixelRatio: quality.maxPixelRatio },
-    onUpdate: race
-      ? (dt) => {
-          // #APEX-64: a paused shell stops the race clock and the sim step; the
-          // scene keeps rendering the frozen world behind the pause overlay.
-          if (paused) return;
-          race.update(dt);
-          if (tutorialActive && tutorial && tutorialInput && tutorialOverlay) {
-            const advanced = tutorial.observe(tutorialInput.read(), telemetry.read().speedKmh);
-            if (advanced) {
-              tutorialOverlay.update(tutorial);
-              // Let the "Tutorial complete" state paint before closing.
-              if (tutorial.complete && !tutorialFinishing) {
-                tutorialFinishing = true;
-                window.setTimeout(() => endTutorial(), 1200);
-              }
-            }
+    onUpdate: (dt) => {
+      if (aiRace) {
+        updateAiRaceAudio(dt);
+        return;
+      }
+      if (vsCpu) {
+        updateVsCpuAudio(dt);
+        return;
+      }
+      if (!race) return;
+      // #APEX-64: a paused shell stops the race clock and the sim step; the
+      // scene keeps rendering the frozen world behind the pause overlay.
+      if (paused) return;
+      race.update(dt);
+      if (tutorialActive && tutorial && tutorialInput && tutorialOverlay) {
+        const advanced = tutorial.observe(tutorialInput.read(), telemetry.read().speedKmh);
+        if (advanced) {
+          tutorialOverlay.update(tutorial);
+          // Let the "Tutorial complete" state paint before closing.
+          if (tutorial.complete && !tutorialFinishing) {
+            tutorialFinishing = true;
+            window.setTimeout(() => endTutorial(), 1200);
           }
-          if (paceTracker && race.session.phase === "countdown") paceTracker.reset();
-          if (paceTracker && paceSpline && telemetry.position) {
-            const position = telemetry.position();
-            if (position) {
-              // #APEX-47: the car's own position drives the pace-note scheduler.
-              paceTracker.setDistance(nearestDistanceOnSpline(paceSpline, position.x, position.z));
-            }
-          }
-          // #APEX-47: drive the mix from the in-world car — speed, the resolved
-          // physics surface under it and its tyre slip — all through the telemetry
-          // port, so the audio bus follows the same surface the player is on.
-          // Environment state defaults dry until #APEX-29.
-          const speed01 = speed01FromKmh(telemetry.read().speedKmh);
-          const surface = telemetry.surface?.().id ?? "tarmac";
-          const slip01 = telemetry.slip?.() ?? Math.min(1, speed01 * 0.7);
-          const mix = audioMixer.step(carAudioState(speed01, surface, slip01), audioEnv, dt);
-          const carPosition = telemetry.position?.() ?? null;
-          audio.update(mix, carPosition ? listenerFromCar(carPosition) : { x: 0, y: 0, z: 0, yaw: 0 });
         }
-      : aiRace
-        ? (dt) => updateAiRaceAudio(dt)
-        : undefined,
-    onRender: aiRace
-      ? () => {
-          // Speed motion blur (#APEX-12); hidden by CSS under reduced motion.
-          motionBlur?.setStrength(aiRace.cameraEffects().blur);
-          markPainted();
-          sampleFrame();
+      }
+      if (paceTracker && race.session.phase === "countdown") paceTracker.reset();
+      if (paceTracker && paceSpline && telemetry.position) {
+        const position = telemetry.position();
+        if (position) {
+          // #APEX-47: the car's own position drives the pace-note scheduler.
+          paceTracker.setDistance(nearestDistanceOnSpline(paceSpline, position.x, position.z));
         }
-      : race
-        ? () => {
-            syncMinimap();
-            race.render();
-            markPainted();
-            if (voiceEnabled && race.session.phase === "racing") {
-              const note = paceTracker?.pollAnnouncement();
-              if (note) voice.speak(note.call);
-            }
-            sampleFrame();
-          }
-        : () => {
-            markPainted();
-            sampleFrame();
-          },
+      }
+      // #APEX-47: drive the mix from the in-world car — speed, the resolved
+      // physics surface under it and its tyre slip — all through the telemetry
+      // port, so the audio bus follows the same surface the player is on.
+      // Environment state defaults dry until #APEX-29.
+      const speed01 = speed01FromKmh(telemetry.read().speedKmh);
+      const surface = telemetry.surface?.().id ?? "tarmac";
+      const slip01 = telemetry.slip?.() ?? Math.min(1, speed01 * 0.7);
+      const mix = audioMixer.step(carAudioState(speed01, surface, slip01), audioEnv, dt);
+      const carPosition = telemetry.position?.() ?? null;
+      audio.update(mix, carPosition ? listenerFromCar(carPosition) : { x: 0, y: 0, z: 0, yaw: 0 });
+    },
+    onRender: () => {
+      if (aiRace) {
+        // Speed motion blur (#APEX-12); hidden by CSS under reduced motion.
+        motionBlur?.setStrength(aiRace.cameraEffects().blur);
+        markPainted();
+        sampleFrame();
+        return;
+      }
+      if (vsCpu) {
+        vsCpu.hud.render(vsCpu.scene.controller);
+        markPainted();
+        sampleFrame();
+        return;
+      }
+      if (!race) {
+        markPainted();
+        sampleFrame();
+        return;
+      }
+      syncMinimap();
+      race.render();
+      markPainted();
+      if (voiceEnabled && race.session.phase === "racing") {
+        const note = paceTracker?.pollAnnouncement();
+        if (note) voice.speak(note.call);
+      }
+      sampleFrame();
+    },
   });
   // The overlay reports the counters the epic names (#APEX-43), read from the
   // renderer that just drew the frame. `info` is optional on the handle (test
@@ -761,6 +822,40 @@ function bootGame(assessment: SupportAssessment): void {
   }
 
   if (!aiRace) {
+    // Race vs CPU lifecycle (#APEX-63): boot the standalone vs-CPU scene, swap it
+    // in as the active scene, and return to the stage scene on quit. The solo
+    // race loop is untouched; this branch only starts on the menu's vs-CPU choice.
+    const startVsCpu = (id: string, tier: DifficultyTier): void => {
+      if (!stageScene) return;
+      vsCpu?.hud.dispose();
+      vsCpu?.scene.dispose();
+      const scene = createRaceVsCpuScene(library.load(id), {
+        tier,
+        motion,
+        input: () => input.read(),
+      });
+      const hud = new VsCpuHud({
+        onRestart: () => scene.controller.restart(),
+        onQuit: () => quitVsCpu(),
+      });
+      hud.mount(document.body);
+      vsCpu = { scene, hud };
+      activeScene = scene;
+      scene.controller.start();
+      app.resize();
+      if (menu) menu.element.hidden = true;
+    };
+    const quitVsCpu = (): void => {
+      if (!vsCpu) return;
+      vsCpu.hud.dispose();
+      vsCpu.scene.dispose();
+      vsCpu = null;
+      activeScene = stageScene!;
+      app.resize();
+      menu?.reset();
+      if (menu) menu.element.hidden = false;
+    };
+
     const menuHost = document.getElementById("menu") ?? document.body;
     menu = mountMenu(menuHost, catalog, settings, {
       onStageSelected: (id) => withLoading("Loading stage…", () => stageScene!.load(id)),
@@ -772,6 +867,7 @@ function bootGame(assessment: SupportAssessment): void {
           race!.session.startWith(raceDefinitionFor(id));
         });
       },
+      onRaceVsCpu: (id, tier) => startVsCpu(id, tier),
       onSettingsChange: (next) => onSettingsChange(next),
       onTutorial: () => startTutorial(),
     });
@@ -834,6 +930,10 @@ function bootGame(assessment: SupportAssessment): void {
         restartRace,
         quitRace,
       },
+      /** The active Race-vs-CPU scene (#APEX-63), exposed for tooling + evidence. */
+      get vsCpu(): RaceVsCpuScene | null {
+        return vsCpu?.scene ?? null;
+      },
     };
   } else {
     window.apexRace = { library, scene: aiRace, app, audio: audioDebug };
@@ -856,6 +956,8 @@ function bootGame(assessment: SupportAssessment): void {
       pause?.dispose();
       menu?.dispose();
       race?.dispose();
+      vsCpu?.hud.dispose();
+      vsCpu?.scene.dispose();
       settingsPanel?.dispose();
       motionBlur?.dispose();
       input.dispose();
@@ -939,6 +1041,8 @@ declare global {
         restartRace(): void;
         quitRace(): void;
       };
+      /** The active Race-vs-CPU scene (#APEX-63), exposed for tooling + evidence. */
+      vsCpu?: RaceVsCpuScene | null;
     };
     /** Exposed when running the visible CPU race (`?race=<id>`). */
     apexRace?: { library: StageLibrary; scene: AiRaceScene; app: EngineApp; audio?: AudioDebugHandle } | null;

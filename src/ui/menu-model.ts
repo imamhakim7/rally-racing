@@ -7,9 +7,42 @@
  */
 import type { StageCatalogEntry } from "../stage";
 import type { GameSettings, ReducedMotionPreference } from "../input/settings";
+import { DIFFICULTY_TIERS, difficultyTuning, type DifficultyTier } from "../ai/difficulty";
 
 /** The three actions from home to a race, in order (the AC1 contract). */
 export const THREE_ACTIONS = ["Play", "Select a stage", "Race"] as const;
+
+/** The two playable modes on the stage-select screen (#APEX-63). */
+export const RACE_MODES = ["time-trial", "vs-cpu"] as const;
+export type RaceMode = (typeof RACE_MODES)[number];
+
+export interface RaceModeView {
+  id: RaceMode;
+  label: string;
+  /** One-line description, never interpolates user input. */
+  description: string;
+}
+
+/** Render-ready mode choices for the stage-select screen. */
+export function raceModes(): RaceModeView[] {
+  return [
+    { id: "time-trial", label: "Time Trial", description: "Race the clock on the stage you chose." },
+    { id: "vs-cpu", label: "Race vs CPU", description: "Head-to-head against seeded CPU drivers." },
+  ];
+}
+
+export interface DifficultyTierView {
+  id: DifficultyTier;
+  label: string;
+}
+
+/**
+ * The #APEX-8 tiers, weakest first, for the vs-CPU difficulty selector. Reuses
+ * the tier table's human labels so the menu can never disagree with the field.
+ */
+export function difficultyTierChoices(): DifficultyTierView[] {
+  return DIFFICULTY_TIERS.map((tier) => ({ id: tier, label: difficultyTuning(tier).label }));
+}
 
 export interface StageCardView {
   id: string;

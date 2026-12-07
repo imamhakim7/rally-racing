@@ -1,0 +1,5 @@
+# APEX-63 — controller parity vs simulateRace oracle (ADR 0003)
+# bun run scripts/controller-parity.ts
+
+
+pass=96 fail=0

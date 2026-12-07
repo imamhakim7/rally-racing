@@ -94,6 +94,37 @@ export interface Standing {
   isPlayer: boolean;
 }
 
+/**
+ * One unified row in the Race vs CPU live standings and finish result (#APEX-63).
+ * The player and every CPU car share this shape, so the HUD and results screen
+ * describe the same race.
+ */
+export interface CarStanding {
+  id: string;
+  name: string;
+  isPlayer: boolean;
+  /** 1-based lap; `1` on the single-lap vs-CPU run (ADR 0003). */
+  lap: number;
+  /** 0..1 within the current lap (arc progress for CPU, gate progress for the player). */
+  progress: number;
+  /** Seconds behind the leader (negative = leading); `null` before the row runs. */
+  gap: number | null;
+  /** Actual live crossing time, or `null` until the car finishes. */
+  finishTime: number | null;
+  finished: boolean;
+}
+
+/** The merged finish result for a Race vs CPU run (#APEX-63). */
+export interface VsCpuResult {
+  /** `false` only when the player was invalidated (too many missed gates). */
+  valid: boolean;
+  /** Player + every CPU, in actual crossing order. */
+  standings: CarStanding[];
+  player: { position: number | null; totalTime: number; penaltySeconds: number };
+  /** Car ids in finishing order, one per car. */
+  finishOrder: string[];
+}
+
 /** The outcome of a finished (or invalidated) run. */
 export interface RaceResult {
   /** False when the run was invalidated by too many missed checkpoints. */
