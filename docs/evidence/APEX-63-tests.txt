@@ -1,0 +1,15 @@
+# APEX-63 — Race vs CPU (playable) — evidence
+
+## tests
+# bun run test
+
+$ vitest run
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-63
+
+
+ Test Files  78 passed (78)
+      Tests  643 passed (643)
+   Start at  12:47:18
+   Duration  26.44s (tests 96%, import 3%, transform 1%, worker 1%)
+

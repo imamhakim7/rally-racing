@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "test:e2e": "bun e2e/core-journey.mjs",
     "test:player-car": "bun e2e/player-car-gate.mjs",
+    "test:e2e:race": "bun e2e/race-vs-cpu.mjs",
     "a11y:shell": "bun scripts/check-a11y-shell.mjs",
     "screenshot:shell": "bun run build && bun scripts/screenshot-shell.mjs",
     "smoke:audio": "bun scripts/smoke-audio.mjs",

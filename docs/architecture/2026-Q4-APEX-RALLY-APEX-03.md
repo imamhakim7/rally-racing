@@ -157,6 +157,28 @@ ribbon. Balance gate: `scripts/ai-difficulty-report.ts`; player gate:
 | #APEX-8 | Difficulty tiers + fair bounded catch-up — parameterised `skill` tuning against the seeded harness. |
 | #APEX-9 | Deterministic headless harness + ghost replays — records traces, splits and finish order; CI determinism gate; ghost overlay. |
 | #APEX-27 / #APEX-31 / #APEX-32 | Bug fixes: containment (ribbon), finish window and car separation — all verified through this harness. |
+| #APEX-63 | Playable **Race vs CPU** from the menu — composes `createRaceField`/`CpuDriver` with the in-world player car under one clock; see below and `docs/adr/`. |
+
+## Playable Race vs CPU (#APEX-63)
+
+The menu's Race starts a solo time trial (`src/race/*`, fixed opponents) and `?race=`
+is watch-only (`src/scenes/aiRaceScene.ts`). #APEX-63 is the **playable merge**, as a
+new composition — it does **not** mutate `simulateRace` or `AiRaceScene`:
+
+- `src/race/raceVsCpu.ts` composes `createRaceField(circuit, { seed, tier })` with a
+  player run reused from `RaceController`, stepping player + CPU once per fixed `dt`.
+- The player enters the CPU field as a structural `DriverBody` (not a `CpuDriver`) so the
+  pack separates from and overtakes the driven car.
+- Live standings rank `(lap, arcProgress)` across both; the finish result lists every
+  car, and the **result-order contract** asserts CPU finish order equals
+  `simulateRace(...).finishOrder` in a non-interactive run.
+- `?race=` remains the attract/deep-link mode.
+
+Binding decisions: [ADR 0001](../adr/0001-race-vs-cpu-is-a-composition-not-a-core-change.md)
+(composition over the core), [ADR 0002](../adr/0002-player-enters-cpu-field-as-a-driver-body.md)
+(`DriverBody`), [ADR 0003](../adr/0003-live-standings-and-result-order-contract.md)
+(standings + result order, one-lap v1), [ADR 0004](../adr/0004-race-query-param-stays-an-attract-mode.md)
+(`?race=` preserved). Ticket spec: `docs/openspecs/APEX-63.md`.
 
 ## Epic acceptance (inherited by tickets)
 

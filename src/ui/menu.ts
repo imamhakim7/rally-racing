@@ -17,7 +17,15 @@
  * the WCAG audit are #APEX-12; the shell audit is #APEX-64.
  */
 import type { StageCatalogEntry } from "../stage";
-import { homeMenuContent, stageCards, settingsView } from "./menu-model";
+import {
+  difficultyTierChoices,
+  homeMenuContent,
+  raceModes,
+  settingsView,
+  stageCards,
+  type RaceMode,
+} from "./menu-model";
+import type { DifficultyTier } from "../ai/difficulty";
 import { ensureShellTokens } from "./tokens";
 import {
   REDUCED_MOTION_PREFERENCES,
@@ -31,8 +39,10 @@ export type MenuScreen = "home" | "stage_select" | "settings";
 export interface MenuHandlers {
   /** A stage card was chosen (load it into the background scene). */
   onStageSelected(stageId: string): void;
-  /** The Race button was pressed for the selected stage. */
+  /** The Race button was pressed for the selected stage (Time Trial mode). */
   onRace(stageId: string): void;
+  /** The Race button was pressed with mode "Race vs CPU" and a difficulty. */
+  onRaceVsCpu(stageId: string, tier: DifficultyTier): void;
   /** Settings changed — persist them. */
   onSettingsChange(settings: GameSettings): void;
   /** The player asked for the tutorial. */
@@ -44,6 +54,10 @@ export interface MenuHandle {
   readonly screen: MenuScreen;
   /** The currently selected stage id, or null before any selection. */
   readonly selectedId: string | null;
+  /** The selected play mode on the stage-select screen. */
+  readonly mode: RaceMode;
+  /** The selected difficulty tier (used by Race vs CPU). */
+  readonly tier: DifficultyTier;
   showScreen(screen: MenuScreen): void;
   /** Replace the settings snapshot (e.g. after the tutorial sets `tutorialSeen`). */
   setSettings(settings: GameSettings): void;
@@ -158,6 +172,23 @@ const STYLE = `
 }
 .apex-cards__empty[hidden] { display: none !important; }
 
+/* Race mode + difficulty (#APEX-63) ----------------------------------------- */
+.apex-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4); }
+.apex-mode {
+  text-align: left; cursor: pointer; font: inherit; color: var(--apex-fg);
+  background: var(--apex-glass); border: 1px solid var(--apex-hairline);
+  border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);
+  display: grid; gap: var(--space-1);
+}
+.apex-mode:hover { border-color: var(--apex-accent); }
+.apex-mode[aria-pressed="true"] { border-color: var(--apex-good); box-shadow: inset 0 0 0 2px rgba(110,231,160,.5); }
+.apex-mode__label { font-weight: 700; }
+.apex-mode__desc { color: var(--apex-muted); font-size: var(--fs-xs); }
+.apex-difficulty { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin: 0 0 var(--space-5); }
+.apex-difficulty label { font-weight: 700; }
+.apex-difficulty select { font: inherit; color: var(--apex-fg); background: var(--apex-glass); border: 1px solid var(--apex-hairline); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); }
+.apex-difficulty[hidden] { display: none !important; }
+
 /* Settings ----------------------------------------------------------------- */
 .apex-settings { display: grid; gap: var(--space-5); max-width: 540px; }
 .apex-setting { display: grid; gap: var(--space-1); }
@@ -260,12 +291,43 @@ export function mountMenu(
   cardsHost.setAttribute("aria-label", "Stages");
   const emptyCards = el("p", "apex-cards__empty", "No stages are installed yet.");
   emptyCards.hidden = true;
+
+  // ---- Mode + difficulty (part of stage select) --------------------------
+  const modesHost = el("div", "apex-modes");
+  modesHost.setAttribute("role", "group");
+  modesHost.setAttribute("aria-label", "Race mode");
+  const modeButtons: { id: RaceMode; button: HTMLButtonElement }[] = [];
+  for (const mode of raceModes()) {
+    const button = el("button", "apex-mode");
+    button.type = "button";
+    button.dataset.mode = mode.id;
+    button.setAttribute("aria-pressed", mode.id === "time-trial" ? "true" : "false");
+    button.append(el("span", "apex-mode__label", mode.label), el("span", "apex-mode__desc", mode.description));
+    button.addEventListener("click", () => chooseMode(mode.id));
+    modesHost.append(button);
+    modeButtons.push({ id: mode.id, button });
+  }
+
+  const difficultyField = el("div", "apex-difficulty");
+  const difficultyLabel = el("label", undefined, "Difficulty");
+  difficultyLabel.htmlFor = "apex-mode-difficulty";
+  const difficulty = el("select");
+  difficulty.id = "apex-mode-difficulty";
+  for (const tier of difficultyTierChoices()) {
+    const option = el("option");
+    option.value = tier.id;
+    option.textContent = tier.label;
+    difficulty.append(option);
+  }
+  difficultyField.append(difficultyLabel, difficulty);
+  difficultyField.hidden = true; // shown only for Race vs CPU
+
   const selectActions = el("div", "apex-menu__actions");
   const race = el("button", "apex-btn apex-btn--primary", "Race");
   race.type = "button";
   race.disabled = true;
   selectActions.append(race);
-  select.append(selectHeader, cardsHost, emptyCards, selectActions);
+  select.append(selectHeader, cardsHost, emptyCards, modesHost, difficultyField, selectActions);
 
   const cards: { id: string; button: HTMLButtonElement }[] = [];
   for (const card of stageCards(entries)) {
@@ -341,6 +403,7 @@ export function mountMenu(
   // ---- State --------------------------------------------------------------
   let currentScreen: MenuScreen = "home";
   let selectedId: string | null = null;
+  let mode: RaceMode = "time-trial";
   let settings: GameSettings = initialSettings;
 
   function setReducedMotion(): void {
@@ -386,6 +449,19 @@ export function mountMenu(
     announce(`Selected ${name}. Press Race to start.`);
   }
 
+  function chooseMode(next: RaceMode): void {
+    mode = next;
+    for (const item of modeButtons) {
+      item.button.setAttribute("aria-pressed", item.id === next ? "true" : "false");
+    }
+    difficultyField.hidden = next !== "vs-cpu";
+    announce(
+      next === "vs-cpu"
+        ? "Race vs CPU. Choose a difficulty, then Race."
+        : "Time Trial. Press Race to start.",
+    );
+  }
+
   function emitSettings(next: GameSettings, announceText: string): void {
     settings = next;
     handlers.onSettingsChange(settings);
@@ -415,6 +491,13 @@ export function mountMenu(
     firstRun.hidden = view.tutorialSeen;
   }
 
+  function renderMode(): void {
+    for (const item of modeButtons) {
+      item.button.setAttribute("aria-pressed", item.id === mode ? "true" : "false");
+    }
+    difficultyField.hidden = mode !== "vs-cpu";
+  }
+
   function setSettings(next: GameSettings): void {
     settings = next;
     renderSettings();
@@ -427,7 +510,12 @@ export function mountMenu(
   selectBack.addEventListener("click", () => showScreen("home"));
   settingsBack.addEventListener("click", () => showScreen("home"));
   race.addEventListener("click", () => {
-    if (selectedId) handlers.onRace(selectedId);
+    if (!selectedId) return;
+    if (mode === "vs-cpu") {
+      handlers.onRaceVsCpu(selectedId, difficulty.value as DifficultyTier);
+    } else {
+      handlers.onRace(selectedId);
+    }
   });
   volume.addEventListener("input", () =>
     emitSettings(
@@ -457,6 +545,8 @@ export function mountMenu(
   function reset(): void {
     selectedId = null;
     for (const card of cards) card.button.setAttribute("aria-pressed", "false");
+    mode = "time-trial";
+    renderMode();
     race.disabled = true;
     showScreen("home");
   }
@@ -468,6 +558,12 @@ export function mountMenu(
     },
     get selectedId() {
       return selectedId;
+    },
+    get mode() {
+      return mode;
+    },
+    get tier() {
+      return difficulty.value as DifficultyTier;
     },
     showScreen,
     setSettings,

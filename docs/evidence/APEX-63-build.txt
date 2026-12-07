@@ -1,0 +1,10 @@
+# APEX-63 — production build
+# bun run build
+
+headers: wrote public/_headers
+$ tsc --noEmit && vite build
+vite v7.3.8 building client environment for production...
+dist/index.html                  2.30 kB │ gzip:   0.98 kB
+dist/assets/index-N0UGxDZq.js  736.69 kB │ gzip: 202.78 kB │ map: 3,733.13 kB
+✓ built in 1.13s
+headers: wrote dist/_headers (8 immutable paths from the manifest)

@@ -1,0 +1,6 @@
+# APEX-63 — typecheck
+# bun run typecheck
+
+$ tsc --noEmit
+
+(exit 0 — no diagnostics)

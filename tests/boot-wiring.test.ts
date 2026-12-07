@@ -127,6 +127,42 @@ describe("src/main.ts boot wiring", () => {
   });
 });
 
+// #APEX-63 — the playable Race-vs-CPU mode must stay reachable from the menu and
+// must not be replaced by the watch-only `?race=` scene. These seams pin the
+// composition controller wiring so a rebase cannot refund it (mirrors #APEX-26).
+describe("#APEX-63 Race vs CPU wiring", () => {
+  it("boots a RaceVsCpuController-backed scene from the menu", () => {
+    // The menu entry ("Race vs CPU" + difficulty) reaches the standalone scene,
+    // which owns the pure controller (never the solo `AiRaceScene`).
+    expect(main).toMatch(/onRaceVsCpu:/);
+    expect(main).toMatch(/createRaceVsCpuScene\(/);
+    expect(main).toMatch(/new VsCpuHud\(/);
+    expect(main).toMatch(/scene\.controller\.start\(\)/);
+    expect(main).toMatch(/scene\.controller\.restart\(\)/);
+  });
+
+  it("swaps the active scene so a vs-CPU run renders, not the solo stage", () => {
+    // The engine holds a stable proxy; the menu swaps `activeScene` in/out so the
+    // fixed-step loop renders the vs-CPU world during a run and the stage on quit.
+    expect(main).toMatch(/activeScene = scene/);
+    expect(main).toMatch(/activeScene = stageScene/);
+    expect(main).toMatch(/app\.resize\(\)/);
+  });
+
+  it("feeds the shared input manager into the vs-CPU player (AC5)", () => {
+    expect(main).toMatch(/input:\s*\(\)\s*=>\s*input\.read\(\)/);
+  });
+
+  it("keeps ?race= as the attract-mode AiRaceScene, not the playable mode (AC6)", () => {
+    expect(main).toMatch(/get\("race"\)/);
+    expect(main).toMatch(/createAiRaceScene\(/);
+    // The playable controller is constructed inside the scene, never at boot.
+    expect(main).not.toMatch(/createRaceVsCpuController\(/);
+    // The vs-CPU branch is gated behind the menu (never reachable on ?race=).
+    expect(main).toMatch(/if \(!aiRace\) \{[\s\S]*?onRaceVsCpu:/);
+  });
+});
+
 // #APEX-48 — the entry slice over #APEX-45's player car. APEX-48 must not
 // re-compose a car/chase camera/gate sweep of its own (the #APEX-45 review's C1);
 // it only owns the default-entry boot, Menu -> Race and Quit-to-menu wiring.

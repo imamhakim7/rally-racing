@@ -9,6 +9,21 @@ import type { Vec3 } from "../stage/types";
 import type { TraceFrame } from "./trace";
 import type { DifficultyTier } from "./difficulty";
 
+/**
+ * A body another driver must see and avoid — the least the CPU needs to know
+ * about an opponent (ADR-0002). Both `CpuDriver` and the vs-CPU player adapter
+ * satisfy this, so the pack separates from and overtakes a human under the exact
+ * rules it uses for the CPU field.
+ */
+export interface DriverBody {
+  readonly id: string;
+  readonly finished: boolean;
+  /** Position on the ground plane (m). */
+  position(): { x: number; z: number };
+  /** Speed magnitude (m/s). */
+  speed(): number;
+}
+
 /** One point on the derived racing line, with the speed the car should hold. */
 export interface RacingLinePoint {
   /** Index into the source spline. */

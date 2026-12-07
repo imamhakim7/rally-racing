@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
 const hud = readFileSync(new URL("../src/race/hud.ts", import.meta.url), "utf8");
 const boot = readFileSync(new URL("../src/race/index.ts", import.meta.url), "utf8");
+const vsCpu = readFileSync(new URL("../src/race/raceVsCpu.ts", import.meta.url), "utf8");
 
 describe("src/main.ts — car-driven gate wiring (#APEX-46)", () => {
   it("feeds the detector from the player car's in-world position and the stage gates", () => {
@@ -54,5 +55,19 @@ describe("src/race/index.ts — bootRace owns the detector (#APEX-46)", () => {
     // per-lap gate order, so the in-world detector must re-arm at the line.
     expect(boot).toMatch(/currentLap/);
     expect(boot).toMatch(/detector\.reset\(\)/);
+  });
+});
+
+describe("src/race/raceVsCpu.ts — per-car detector re-arms (#APEX-63)", () => {
+  it("re-arms the player detector on start, restart and quit", () => {
+    // Every new run (menu start / restart) re-arms so the same gates can be
+    // crossed again, and quit clears the crossing state.
+    expect(vsCpu).toMatch(/detector\.reset\(\)/);
+    expect(vsCpu).toMatch(/new GateCrossingDetector\(/);
+  });
+
+  it("feeds the player's own in-world position into its detector", () => {
+    expect(vsCpu).toMatch(/detector\.update\(\{ x: next\.x, z: next\.z \}\)/);
+    expect(vsCpu).toMatch(/race\.crossGate\(gateId\)/);
   });
 });

@@ -3,9 +3,11 @@ import {
   THREE_ACTIONS,
   clampDifficulty,
   difficultyLabel,
+  difficultyTierChoices,
   formatLength,
   homeMenuContent,
   nextStageId,
+  raceModes,
   settingsView,
   stageCards,
   toStageCard,
@@ -88,5 +90,19 @@ describe("menu view models (#APEX-11)", () => {
     expect(settingsView(base).volumePercent).toBe(80);
     expect(settingsView({ ...base, game: { ...base.game, volume: 2 } }).volumePercent).toBe(100);
     expect(settingsView({ ...base, game: { ...base.game, volume: -1 } }).volumePercent).toBe(0);
+  });
+
+  it("offers exactly the two playable modes, Time Trial first (#APEX-63)", () => {
+    const modes = raceModes();
+    expect(modes.map((m) => m.id)).toEqual(["time-trial", "vs-cpu"]);
+    expect(modes[0]!.label).toBe("Time Trial");
+    expect(modes[1]!.label).toBe("Race vs CPU");
+    expect(modes.every((m) => m.description.length > 0)).toBe(true);
+  });
+
+  it("lists the #APEX-8 tiers weakest-first with human labels (#APEX-63)", () => {
+    const choices = difficultyTierChoices();
+    expect(choices.map((c) => c.id)).toEqual(["easy", "normal", "hard", "rally-legend"]);
+    expect(choices.map((c) => c.label)).toEqual(["Easy", "Normal", "Hard", "Rally Legend"]);
   });
 });

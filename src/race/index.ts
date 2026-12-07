@@ -42,6 +42,19 @@ export {
   type RaceGate,
   type PlanePosition,
 } from "./gate-crossing";
+export {
+  createRaceVsCpuController,
+  type RaceVsCpuController,
+  type VsCpuOptions,
+} from "./raceVsCpu";
+export {
+  buildResult,
+  finishOrder,
+  positionOf,
+  type BuildResultInput,
+  type StandingCard,
+} from "./vsCpu-results";
+export { VsCpuHud, type VsCpuHudHandlers } from "./vsCpuHud";
 export { createDemoStage, defineStage } from "./stage";
 export {
   formatDelta,
@@ -55,6 +68,7 @@ export {
   sumSplits,
 } from "./results";
 export type {
+  CarStanding,
   CheckpointDef,
   OpponentDef,
   RacePhase,
@@ -63,6 +77,7 @@ export type {
   Split,
   StageDefinition,
   Standing,
+  VsCpuResult,
 } from "./types";
 
 import { RaceHud, type HudMinimap, type RaceHudHandlers } from "./hud";
