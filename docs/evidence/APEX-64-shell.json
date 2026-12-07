@@ -1,0 +1,261 @@
+{
+  "ok": true,
+  "shots": [
+    {
+      "screen": "home",
+      "viewport": "360",
+      "file": "docs/evidence/APEX-64-home-360.png",
+      "worldVisibleBehind": true,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "stage_select",
+      "viewport": "360",
+      "file": "docs/evidence/APEX-64-stage_select-360.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "race_hud",
+      "viewport": "360",
+      "file": "docs/evidence/APEX-64-race_hud-360.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": true,
+        "gear": true,
+        "minimap": true,
+        "progress": true,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "results",
+      "viewport": "360",
+      "file": "docs/evidence/APEX-64-results-360.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 20,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "home",
+      "viewport": "768",
+      "file": "docs/evidence/APEX-64-home-768.png",
+      "worldVisibleBehind": true,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "stage_select",
+      "viewport": "768",
+      "file": "docs/evidence/APEX-64-stage_select-768.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "race_hud",
+      "viewport": "768",
+      "file": "docs/evidence/APEX-64-race_hud-768.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": true,
+        "gear": true,
+        "minimap": true,
+        "progress": true,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "results",
+      "viewport": "768",
+      "file": "docs/evidence/APEX-64-results-768.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 20,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "home",
+      "viewport": "1440",
+      "file": "docs/evidence/APEX-64-home-1440.png",
+      "worldVisibleBehind": true,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "stage_select",
+      "viewport": "1440",
+      "file": "docs/evidence/APEX-64-stage_select-1440.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "race_hud",
+      "viewport": "1440",
+      "file": "docs/evidence/APEX-64-race_hud-1440.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": true,
+        "gear": true,
+        "minimap": true,
+        "progress": true,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "results",
+      "viewport": "1440",
+      "file": "docs/evidence/APEX-64-results-1440.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 20,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "settings",
+      "viewport": "1440",
+      "file": "docs/evidence/APEX-64-settings-1440.png"
+    },
+    {
+      "screen": "pause",
+      "viewport": "1440",
+      "file": "docs/evidence/APEX-64-pause-1440.png"
+    },
+    {
+      "screen": "loading",
+      "viewport": "1440",
+      "file": "docs/evidence/APEX-64-loading-1440.png"
+    },
+    {
+      "screen": "home",
+      "viewport": "4k",
+      "file": "docs/evidence/APEX-64-home-4k.png",
+      "worldVisibleBehind": true,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "stage_select",
+      "viewport": "4k",
+      "file": "docs/evidence/APEX-64-stage_select-4k.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "race_hud",
+      "viewport": "4k",
+      "file": "docs/evidence/APEX-64-race_hud-4k.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": true,
+        "gear": true,
+        "minimap": true,
+        "progress": true,
+        "split": false,
+        "resultsRows": 0,
+        "stageCards": 6
+      }
+    },
+    {
+      "screen": "results",
+      "viewport": "4k",
+      "file": "docs/evidence/APEX-64-results-4k.png",
+      "worldVisibleBehind": null,
+      "probe": {
+        "speed": false,
+        "gear": false,
+        "minimap": false,
+        "progress": false,
+        "split": false,
+        "resultsRows": 20,
+        "stageCards": 6
+      }
+    }
+  ],
+  "problems": []
+}

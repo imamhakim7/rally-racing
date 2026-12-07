@@ -151,3 +151,15 @@ Binding decisions:
 | #APEX-10 | Race HUD (speed, time, splits, position, minimap) — this epic's first slice |
 | #APEX-11 | Menus, stage select, settings, first-run tutorial — consumes #APEX-12's settings module |
 | #APEX-12 | Input abstraction + accessibility (gamepad, touch, WCAG AA) |
+| #APEX-64 | Game-shell art direction: shared design tokens, menu/HUD/results rework, loading + pause states, axe audit + responsive screenshot evidence |
+
+## Shell design system (#APEX-64)
+
+#APEX-64 keeps invariant 6 (tokens declared once): `src/ui/tokens.ts` adds the
+type scale, spacing, radius, motion, elevation and "Night Stage" surface tokens as
+`:root` custom properties, and every overlay (menu, HUD, results, loading, pause,
+settings) consumes them. Semantic colour is still authored only in
+`src/ui/palette.ts` and projected by `src/ui/a11y.ts`; the shell tokens merely
+derive from `--apex-fg/--apex-muted/--apex-accent/--apex-good/--apex-bad`. The
+written spec, layouts and states live in
+[`docs/design/APEX-64-shell-design-spec.md`](../design/APEX-64-shell-design-spec.md).

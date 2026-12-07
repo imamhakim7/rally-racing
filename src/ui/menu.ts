@@ -1,17 +1,24 @@
 /**
- * The game menus (#APEX-11): home, stage select and settings.
+ * The game menus (#APEX-11, restyled #APEX-64): home, stage select and settings.
  *
  * A canvas-independent DOM overlay (epic principle 1) that paints pure view
  * models (`menu-model.ts`) and owns only navigation/focus — never race state.
  * The three-action flow lives here: `home → Play → select card → Race`.
  *
+ * #APEX-64 recasts it as the "Night Stage" shell: shared design tokens
+ * (`tokens.ts`), a condensed wordmark, a hazard-stripe accent, glass panels that
+ * let the live world read through, and an entry sweep that collapses under
+ * reduced motion. The live car/world is the backdrop — the root is transparent
+ * apart from a scrim + vignette, so the menu never masks the game behind it.
+ *
  * Accessibility baseline: real buttons, labelled controls, `aria-pressed` on the
  * active stage card, a polite live region for screen/selection changes, visible
  * `:focus-visible` outlines, and reduced-motion when requested. Full remapping and
- * the WCAG audit are #APEX-12.
+ * the WCAG audit are #APEX-12; the shell audit is #APEX-64.
  */
 import type { StageCatalogEntry } from "../stage";
 import { homeMenuContent, stageCards, settingsView } from "./menu-model";
+import { ensureShellTokens } from "./tokens";
 import {
   REDUCED_MOTION_PREFERENCES,
   type GamePreferences,
@@ -48,57 +55,129 @@ export interface MenuHandle {
 const STYLE = `
 .apex-menu, .apex-menu * { box-sizing: border-box; }
 .apex-menu {
-  --apex-bg: rgba(9, 13, 20, .86);
-  --apex-border: rgba(150, 196, 255, .25);
-  --apex-fg: #eaf2ff;
-  --apex-muted: #a9bdd6;
-  --apex-accent: #7fd0ff;
-  --apex-good: #6ee7a0;
-  --apex-radius: 12px;
   position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
-  padding: max(16px, env(safe-area-inset-top)) 16px; overflow: auto;
-  font: clamp(14px, .5vw + 12px, 20px)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--apex-fg); background: linear-gradient(180deg, rgba(4,7,12,.55), rgba(4,7,12,.9));
+  padding: calc(var(--gutter) + var(--safe-t)) var(--gutter) calc(var(--gutter) + var(--safe-b));
+  overflow: auto;
+  background: var(--apex-scrim);
+  background-image: var(--apex-grad-vignette);
 }
 .apex-menu[hidden] { display: none !important; }
-.apex-menu__screen { width: min(92vw, 960px); }
+.apex-menu__screen { width: min(100%, var(--maxw-shell)); }
 .apex-menu__screen[hidden] { display: none !important; }
-.apex-menu h1 { margin: 0 0 4px; font-size: clamp(30px, 4vw, 64px); letter-spacing: .12em; }
-.apex-menu h2 { margin: 0 0 12px; font-size: clamp(20px, 2vw, 32px); }
-.apex-menu__tagline { margin: 0 0 24px; color: var(--apex-muted); }
-.apex-menu__first-run { margin: 20px 0 0; color: var(--apex-muted); font-size: .9em; max-width: 640px; }
+.apex-menu__screen {
+  animation: apex-menu-in var(--dur-slow) var(--ease-swift) both;
+}
+@keyframes apex-menu-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.apex-menu h1, .apex-menu h2, .apex-menu .apex-menu__tagline { margin: 0; }
+
+/* Home hero ---------------------------------------------------------------- */
+.apex-menu__hero {
+  width: min(100%, 720px);
+  display: grid; gap: var(--space-4);
+  background: var(--apex-glass);
+  border: 1px solid var(--apex-hairline);
+  border-radius: var(--radius-lg);
+  padding: clamp(24px, 4vw, 48px);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(10px);
+}
+.apex-stripe {
+  width: 96px; height: 8px; border-radius: 2px;
+  background: var(--apex-grad-stripe);
+  box-shadow: 0 0 18px rgba(255, 179, 71, 0.25);
+}
+.apex-menu__title {
+  font-family: var(--apex-font-display);
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 0.98;
+  font-size: var(--fs-4xl);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+}
+.apex-menu__title em {
+  font-style: normal; color: var(--apex-amber);
+}
+.apex-menu__tagline {
+  color: var(--apex-muted); font-size: var(--fs-sm);
+  letter-spacing: 0.14em; text-transform: uppercase;
+}
+.apex-menu__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.apex-menu__first-run {
+  margin: var(--space-2) 0 0; color: var(--apex-muted); font-size: var(--fs-xs);
+  max-width: 56ch; line-height: 1.6;
+}
 .apex-menu__first-run[hidden] { display: none !important; }
-.apex-menu__actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.apex-btn {
-  cursor: pointer; font: inherit; color: #06121f; background: var(--apex-accent);
-  border: 1px solid transparent; border-radius: 999px; padding: 12px 28px; font-weight: 700;
+.apex-menu__footer {
+  width: min(100%, 720px); margin-top: var(--space-4);
+  display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between;
+  color: var(--apex-muted); font-size: var(--fs-2xs); letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
-.apex-btn.secondary { background: transparent; color: #cfe4ff; border-color: rgba(150,196,255,.4); }
-.apex-btn:disabled { opacity: .45; cursor: not-allowed; }
-.apex-btn:focus-visible, .apex-card:focus-visible, .apex-menu input:focus-visible {
-  outline: 3px solid var(--apex-good); outline-offset: 2px;
+
+/* Stage select ------------------------------------------------------------- */
+.apex-menu__header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4);
+  flex-wrap: wrap; margin-bottom: var(--space-5);
 }
-.apex-menu__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-.apex-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.apex-menu__header h2 {
+  font-family: var(--apex-font-display); text-transform: uppercase;
+  letter-spacing: 0.12em; font-size: var(--fs-2xl); font-weight: 800;
+}
+.apex-cards {
+  display: grid; gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  margin: 0 0 var(--space-5);
+}
 .apex-card {
   text-align: left; cursor: pointer; font: inherit; color: var(--apex-fg);
-  background: var(--apex-bg); border: 1px solid var(--apex-border); border-radius: var(--apex-radius);
-  padding: 16px; display: grid; gap: 6px; transition: border-color .15s, transform .15s;
+  background: var(--apex-glass); border: 1px solid var(--apex-hairline);
+  border-radius: var(--radius-md); padding: var(--space-4);
+  display: grid; gap: var(--space-1);
+  transition: border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
-.apex-card:hover { border-color: var(--apex-accent); }
-.apex-card[aria-pressed="true"] { border-color: var(--apex-good); box-shadow: inset 0 0 0 2px rgba(110,231,160,.5); }
-.apex-card__name { font-size: 1.15em; font-weight: 700; }
-.apex-card__meta { color: var(--apex-muted); font-size: .86em; }
-.apex-card__difficulty { color: var(--apex-accent); letter-spacing: .1em; }
-.apex-settings { display: grid; gap: 20px; max-width: 520px; }
-.apex-setting { display: grid; gap: 6px; }
+.apex-card:hover { border-color: var(--apex-accent); transform: translateY(-2px); }
+.apex-card[aria-pressed="true"] {
+  border-color: var(--apex-good);
+  background: linear-gradient(180deg, rgba(110, 231, 160, 0.12), var(--apex-glass));
+  box-shadow: inset 0 0 0 2px rgba(110, 231, 160, 0.5);
+}
+.apex-card__name {
+  font-family: var(--apex-font-display); text-transform: uppercase;
+  letter-spacing: 0.06em; font-size: var(--fs-lg); font-weight: 800;
+}
+.apex-card__meta { color: var(--apex-muted); font-size: var(--fs-xs); }
+.apex-card__difficulty { color: var(--apex-amber); letter-spacing: 0.12em; font-size: var(--fs-xs); }
+.apex-cards__empty {
+  grid-column: 1 / -1; color: var(--apex-muted); padding: var(--space-5);
+  border: 1px dashed var(--apex-hairline-strong); border-radius: var(--radius-md); text-align: center;
+}
+.apex-cards__empty[hidden] { display: none !important; }
+
+/* Settings ----------------------------------------------------------------- */
+.apex-settings { display: grid; gap: var(--space-5); max-width: 540px; }
+.apex-setting { display: grid; gap: var(--space-1); }
 .apex-setting label { font-weight: 700; }
-.apex-setting input[type="range"] { width: 100%; accent-color: var(--apex-accent); }
-.apex-setting .apex-hint { color: var(--apex-muted); font-size: .82em; }
-.apex-menu__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.apex-menu.reduced-motion *, .apex-menu.reduced-motion { transition: none !important; animation: none !important; }
+.apex-setting input[type="range"] { width: 100%; accent-color: var(--apex-accent); min-height: 32px; }
+.apex-setting .apex-hint { color: var(--apex-muted); font-size: var(--fs-2xs); }
+
+/* Screen-reader live region ------------------------------------------------- */
+.apex-menu__sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+html[data-motion="reduced"] .apex-menu__screen { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .apex-menu *, .apex-menu { transition: none !important; animation: none !important; }
+  .apex-menu__screen { animation: none !important; }
+  .apex-card:hover { transform: none; }
+}
+@media (max-width: 480px) {
+  .apex-menu__actions .apex-btn { flex: 1 1 100%; }
 }
 `;
 
@@ -119,10 +198,11 @@ export function mountMenu(
   initialSettings: GameSettings,
   handlers: MenuHandlers,
 ): MenuHandle {
+  ensureShellTokens(document);
   const style = el("style");
   style.textContent = STYLE;
 
-  const root = el("div", "apex-menu");
+  const root = el("div", "apex-menu apex-shell");
   root.setAttribute("data-testid", "apex-menu");
 
   const sr = el("div", "apex-menu__sr");
@@ -134,10 +214,18 @@ export function mountMenu(
   const home = el("section", "apex-menu__screen");
   home.setAttribute("aria-label", "Main menu");
   const content = homeMenuContent();
-  const title = el("h1", undefined, content.title);
+  const hero = el("div", "apex-menu__hero");
+  const stripe = el("div", "apex-stripe");
+  stripe.setAttribute("aria-hidden", "true");
+  const title = el("h1", "apex-menu__title");
+  // Two-tone wordmark: the second word is the warm accent. Built from text nodes
+  // (never innerHTML) so the XSS-safe invariant holds.
+  title.append(document.createTextNode("APEX "));
+  const accentWord = el("em", undefined, "RALLY");
+  title.append(accentWord);
   const tagline = el("p", "apex-menu__tagline", content.tagline);
   const homeActions = el("div", "apex-menu__actions");
-  const play = el("button", "apex-btn", content.playLabel);
+  const play = el("button", "apex-btn apex-btn--primary", content.playLabel);
   play.type = "button";
   play.setAttribute("data-autofocus", "");
   const tutorial = el("button", "apex-btn secondary", content.tutorialLabel);
@@ -151,7 +239,12 @@ export function mountMenu(
     "First time? The tutorial walks you through accelerate, brake, handbrake and steering.",
   );
   firstRun.setAttribute("role", "note");
-  home.append(title, tagline, homeActions, firstRun);
+  hero.append(stripe, title, tagline, homeActions, firstRun);
+  const homeFooter = el("div", "apex-menu__footer");
+  const hint = el("span", undefined, "Keyboard · Gamepad · Touch");
+  const version = el("span", undefined, "Apex Rally");
+  homeFooter.append(hint, version);
+  home.append(hero, homeFooter);
 
   // ---- Stage select -------------------------------------------------------
   const select = el("section", "apex-menu__screen");
@@ -165,12 +258,14 @@ export function mountMenu(
   const cardsHost = el("div", "apex-cards");
   cardsHost.setAttribute("role", "group");
   cardsHost.setAttribute("aria-label", "Stages");
+  const emptyCards = el("p", "apex-cards__empty", "No stages are installed yet.");
+  emptyCards.hidden = true;
   const selectActions = el("div", "apex-menu__actions");
-  const race = el("button", "apex-btn", "Race");
+  const race = el("button", "apex-btn apex-btn--primary", "Race");
   race.type = "button";
   race.disabled = true;
   selectActions.append(race);
-  select.append(selectHeader, cardsHost, selectActions);
+  select.append(selectHeader, cardsHost, emptyCards, selectActions);
 
   const cards: { id: string; button: HTMLButtonElement }[] = [];
   for (const card of stageCards(entries)) {
@@ -186,6 +281,7 @@ export function mountMenu(
     cardsHost.append(button);
     cards.push({ id: card.id, button });
   }
+  emptyCards.hidden = cards.length > 0;
 
   // ---- Settings -----------------------------------------------------------
   const settingsScreen = el("section", "apex-menu__screen");
