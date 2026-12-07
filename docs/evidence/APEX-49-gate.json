@@ -1,8 +1,8 @@
 {
   "ok": true,
   "mode": "good",
-  "generatedAt": "2026-12-04T09:00:21.388Z",
-  "origin": "http://127.0.0.1:45859",
+  "generatedAt": "2026-12-07T06:20:18.762Z",
+  "origin": "http://127.0.0.1:33519",
   "checks": {
     "exposed": true,
     "throttle": true,
@@ -16,11 +16,11 @@
       "carInScene": true,
       "meshChildren": 6,
       "x": 0,
-      "z": 0,
-      "yaw": 0.5934119456780721,
+      "z": 281.6,
+      "yaw": 2.047271212589348,
       "vLong": 0,
       "progress": 0,
-      "lateral": 0,
+      "lateral": 0.0000061016771352384755,
       "halfWidth": 8.5,
       "gates": [
         {
@@ -50,22 +50,22 @@
         }
       ]
     },
-    "travelled": 3.5513162958128,
+    "travelled": 3.1024456568827925,
     "throttled": {
-      "vLong": 6.893891101789576
+      "vLong": 6.464045150736073
     },
     "gate": {
       "driven": true,
       "crossed": {
         "id": "cp-crest",
         "t": 0.2,
-        "progress": 0.20168067226890757,
-        "step": 293
+        "progress": 0.2006880733944954,
+        "step": 1113
       },
       "onRoadAtCross": true,
-      "maxProgress": 0.20168067226890757,
-      "steps": 293,
-      "travelled": 91.71040635929204,
+      "maxProgress": 0.2006880733944954,
+      "steps": 1113,
+      "travelled": 313.8862645697348,
       "firstGate": {
         "id": "cp-crest",
         "t": 0.2

@@ -670,11 +670,15 @@ function bootGame(assessment: SupportAssessment): void {
       onTutorial: () => startTutorial(),
     });
 
-    // The menu is visible exactly while the race is not running (stage_select).
-    // Quitting a run returns here; per #APEX-11/L2 the menu resets to home and
-    // clears the prior selection rather than showing stale state. Every
-    // (re)start respawns the #APEX-45 player car on the start line, so a fresh
-    // run — from the default entry, Menu -> Race, or R — needs no page reload.
+    // #APEX-62: the default entry shows the menus. The session is left at its
+    // initial `stage_select` phase, so the home menu is visible over the already
+    // rendered world and #APEX-45 player car — the world/car are ready behind it
+    // (no reload, no loading screen) and a single Play → pick card → Race action
+    // starts the chosen stage. The menu is hidden exactly while a run is counting
+    // down / racing / showing results; Quit returns here. Per #APEX-11/L2 the menu
+    // resets to home and clears the prior selection rather than showing stale
+    // state. Every (re)start respawns the #APEX-45 player car on the start line,
+    // so a fresh run — from Menu -> Race or R — needs no page reload.
     race!.session.subscribe((controller) => {
       if (!menu || tutorialActive) return;
       race!.hud.setKeyboardEnabled(controller.phase !== "stage_select");
@@ -688,12 +692,6 @@ function bootGame(assessment: SupportAssessment): void {
         menu.element.hidden = true;
       }
     });
-
-    // #APEX-48: the default entry is an immediately playable car run — start the
-    // first stage's countdown on boot, without a menu interaction. The car and
-    // chase camera are #APEX-45's `playerCar` (built through `createStageScene`);
-    // Menu -> Race starts the chosen stage, and Quit returns to the menu.
-    race!.session.startWith(raceDefinitionFor(stageScene!.current.id));
 
     window.apexStage = {
       library,

@@ -8,7 +8,7 @@
 // — so the build could have been silent and every unit test still green.
 //
 // This boots the built bundle in headless Chromium, unlocks audio with a real
-// gesture, drives the auto-started stage race, and asserts:
+// gesture, drives a menu-started stage race, and asserts:
 //
 //   * `assets/manifest.json` ships engine/tyres/wind/rain as encoded
 //     audio/mpeg|audio/ogg content-addressed files;
@@ -112,10 +112,18 @@ async function run() {
     await page.goto(`${origin}/`, { waitUntil: "load" });
     await waitForFunction(page, () => Boolean(window.apexStage?.app), 20_000);
 
-    // #APEX-48 changed the default entry to boot an immediately playable run, so
-    // the shipped build goes straight into `countdown` -> `racing` and never
-    // renders `stage_select`. Accept that auto-run (the menu path is covered by
-    // e2e/core-journey.mjs AC2) and wait for it to be under way.
+    // #APEX-62: the default entry shows the home menu (no auto-started race), so
+    // start a stage through the real menu flow — Play -> stage select -> Race —
+    // before driving (the same flow e2e/core-journey.mjs drives). The HUD never
+    // renders `stage_select` on its own because the menu owns selection.
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await waitForFunction(
+      page,
+      () => window.apexStage?.menu?.screen === "stage_select",
+      5_000,
+    );
+    await page.locator(".apex-card").first().click();
+    await page.getByRole("button", { name: "Race", exact: true }).click();
     await waitForFunction(
       page,
       () => ["countdown", "racing"].includes(document.querySelector(".apex-hud")?.dataset.phase ?? ""),
