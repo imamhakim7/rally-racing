@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "cases": [
+    {
+      "viewport": "phone-390x844",
+      "headerTop": 12,
+      "headerBottom": 56,
+      "headerVisible": true,
+      "pillHidden": true,
+      "belowSafeArea": true,
+      "errors": []
+    },
+    {
+      "viewport": "phone-390x844",
+      "phase": "racing",
+      "menuHidden": true,
+      "pillHidden": false
+    },
+    {
+      "viewport": "desktop-1440x900",
+      "headerTop": 225.59375,
+      "headerBottom": 269.59375,
+      "headerVisible": true,
+      "pillHidden": true,
+      "belowSafeArea": true,
+      "errors": []
+    },
+    {
+      "viewport": "desktop-1440x900",
+      "phase": "racing",
+      "menuHidden": true,
+      "pillHidden": false
+    }
+  ],
+  "problems": []
+}
