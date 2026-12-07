@@ -98,9 +98,10 @@ circuits the player can lap**, and guarded against regression in CI.
 owns the world and drives the car on its fixed step. The in-world gate detector
 (#APEX-46) turns the car's swept position into gate events. `src/main.ts` is the
 composition root: it selects the scene (`?race=` CPU scene vs. player run), wires
-`StageSession`, the HUD, pace notes and audio, owns the menu transitions, and —
-for #APEX-48 — auto-starts the default stage, routes Menu → Race, and quits back
-to the menu.
+`StageSession`, the HUD, pace notes and audio, owns the menu transitions, and
+routes Menu → Race into the chosen stage; the default entry shows the home menu
+over the rendered world/car and starts a stage only via Play → stage select →
+Race (#APEX-48, corrected by #APEX-62). Quit returns to the menu.
 
 For #APEX-47 the composition root reads the car exactly once: a read-only
 `TelemetryFeed` is created over `stageScene.player` and its values are *projected*
@@ -188,9 +189,11 @@ interface RaceBoot {
 4. `load(id)` swaps the world, camera and car pose in place — **no page reload**.
 5. The engine's fixed-step loop calls `scene.update(dt)` **before** `onUpdate(dt)`
    (the race clock), so a gate crossed during a step is applied to the same step.
-6. On boot the default route (`/`, no `?race=`) starts the first stage's countdown
+6. On boot the default route (`/`, no `?race=`) shows the **home menu** over the
+   already rendered world and player car (the session stays at `stage_select`, no
+   auto-start). **Play → stage select → Race** starts the chosen stage's countdown
    and exposes the player car; **Quit** returns to `stage_select`, shows the menu
-   and respawns the car on the next start — no reload (#APEX-48).
+   and respawns the car on the next start — no reload (#APEX-48/#APEX-62).
 7. The unsupported-browser path is checked before any scene is constructed.
 8. HUD, minimap, pace notes and audio read the car through one read-only
    `TelemetryFeed` (`#APEX-47`); a missing car reads neutral, never throws, and
@@ -206,9 +209,10 @@ interface RaceBoot {
 
 ## Acceptance (epic level)
 
-- Opening `/` (no query parameter) and choosing **Start Race** in the menu each
-  produce a playable run: a visible, drivable car in a live stage, a chase
-  camera, a countdown then timer, in-world gate detection, and results.
+- Opening `/` (no query parameter) shows the **home menu** (world and car rendered
+  behind); **Play → stage select → Race** produces a playable run: a visible,
+  drivable car in a live stage, a chase camera, a countdown then timer, in-world
+  gate detection, and results.
 - Staying on the road lets the player complete continuous laps of a closed
   circuit; the lap counter advances at the line.
 - **Quit** returns to the menu; a fresh run needs no page reload.
@@ -225,11 +229,13 @@ interface RaceBoot {
 - **#APEX-50** Restore `src/main.ts` boot wiring lost in the PR #7 rebase
 - **#APEX-51** Re-land the cancelled integration and merge work
 - **#APEX-52** Extend circuit length and make it a closed loop to support laps
+- **#APEX-62** Default entry shows the menu (home); Play → stage select → Race (fixes #APEX-48 regression)
 
 ## Epic acceptance (inherited by tickets)
 
-- The default entry point (`index.html` → `src/main.ts`) and the menu **Start Race**
-  both reach an immediately drivable car in the live stage world.
+- The default entry point (`index.html` → `src/main.ts`) shows the **home menu**
+  over a rendered, drivable car in the live stage world, and **Play → stage
+  select → Race** reaches that car with no page reload.
 - The car is visible with a chase camera and moves under player input.
 - Passing gates (in order) records splits and advances HUD progress; missing gates
   applies the documented penalty and the miss limit invalidates the run; the finish

@@ -129,10 +129,14 @@ describe("src/main.ts boot wiring", () => {
 
 // #APEX-48 — the entry slice over #APEX-45's player car. APEX-48 must not
 // re-compose a car/chase camera/gate sweep of its own (the #APEX-45 review's C1);
-// it only owns the default-entry auto-start, Menu -> Race and Quit-to-menu wiring.
+// it only owns the default-entry boot, Menu -> Race and Quit-to-menu wiring.
 describe("#APEX-48 default entry and menu Start Race boot a playable car run", () => {
-  it("auto-starts the default stage's countdown on boot", () => {
-    expect(main).toMatch(/session\.startWith\(raceDefinitionFor\(stageScene!\.current\.id\)\)/);
+  it("shows the home menu on boot instead of auto-starting a stage (#APEX-62)", () => {
+    // The #APEX-48 regression auto-started the first stage on boot
+    // (`session.startWith(raceDefinitionFor(stageScene!.current.id))`), hiding the
+    // menu for every phase except stage_select. The session must stay at its
+    // initial `stage_select` so the home menu is visible at boot.
+    expect(main).not.toMatch(/session\.startWith\(raceDefinitionFor\(stageScene!\.current\.id\)\)/);
   });
 
   it("respawns the #APEX-45 player car on every (re)start", () => {

@@ -7,16 +7,27 @@
     "scene": true,
     "app": true,
     "race": true,
+    "player": true,
     "hud": true,
     "minimap": true,
-    "stageOptions": 6,
+    "menu": true,
+    "audio": true,
+    "stageCards": 6,
     "firstStage": "alpine-forest"
   },
   "race": {
     "race": true,
     "scene": true,
     "app": true,
-    "stageScene": false
+    "audio": true,
+    "stageScene": false,
+    "audioStats": {
+      "available": true,
+      "unlocked": true,
+      "updates": 37,
+      "activeVoices": 7,
+      "updateCostMs": 0
+    }
   },
   "problems": []
 }

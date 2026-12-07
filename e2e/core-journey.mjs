@@ -5,10 +5,10 @@
 // Serves the built bundle and drives the WHOLE journey in headless Chromium with
 // the same DOM and keyboard a player uses:
 //
-//   boot (default entry -> immediately playable car run #APEX-48)
-//        -> drive the car -> quit to the menu
-//        -> stage select -> pick a stage -> Race -> countdown -> racing
-//        -> drive the car through every stage gate + the finish -> finished
+//   boot (default entry -> home menu over the rendered world/car, NOT auto-started #APEX-62)
+//        -> Play -> stage select -> pick a stage -> Race -> countdown -> racing
+//        -> drive the car -> quit (Q) back to the menu (home, no stale selection)
+//        -> Play -> pick the card again -> Race -> drive every gate -> finished
 //        -> results table -> retry (R) -> countdown (clock reset)
 //
 // Gate crossings are produced by the in-world detector (#APEX-46) from the player
@@ -88,15 +88,12 @@ async function run() {
   });
 
   try {
-    // ---- AC1: default entry boots an immediately playable car run (#APEX-48) --
+    // ---- AC1: default entry boots to the home menu, not an auto-started race --
     await page.goto(`${origin}/`, { waitUntil: "load" });
     await waitForFunction(page, () => Boolean(window.apexStage?.app), 15_000);
-    // No query parameter: the run starts by itself (countdown, then racing).
-    await waitForFunction(
-      page,
-      () => ["countdown", "racing"].includes(document.querySelector(".apex-hud")?.dataset.phase),
-      15_000,
-    );
+    // #APEX-62: the default entry must NOT auto-start a stage. The session is
+    // left at `stage_select`, so the home menu is visible over the already
+    // rendered world and #APEX-45 player car (world/car ready, no loading screen).
     const boot = await page.evaluate(() => ({
       support: window.apexStage?.support?.level ?? null,
       running: Boolean(window.apexStage?.app?.running),
@@ -106,7 +103,12 @@ async function run() {
       race: Boolean(window.apexStage?.race),
       hasCanvas: Boolean(document.getElementById("app")),
       cards: document.querySelectorAll(".apex-card").length,
+      // The authoritative state, not just the DOM paint.
+      controllerPhase: window.apexStage?.race?.session?.controller?.phase ?? null,
       phase: document.querySelector(".apex-hud")?.dataset.phase ?? null,
+      menuHidden: window.apexStage?.menu?.element?.hidden ?? null,
+      menuScreen: window.apexStage?.menu?.screen ?? null,
+      selectedId: window.apexStage?.menu?.selectedId ?? null,
     }));
     checks.boot =
       boot.running &&
@@ -115,8 +117,48 @@ async function run() {
       boot.race &&
       boot.hasCanvas &&
       boot.cards >= 4 &&
-      (boot.phase === "countdown" || boot.phase === "racing");
+      boot.phase === "stage_select" &&
+      boot.controllerPhase === "stage_select" &&
+      boot.menuHidden === false &&
+      boot.menuScreen === "home" &&
+      boot.selectedId === null;
     if (!checks.boot) problems.push(`boot state incomplete: ${JSON.stringify(boot)}`);
+
+    // ---- AC2: Play -> stage select -> pick a card -> Race (REAL default) ------
+    // #APEX-62: the documented flow must be driven with real DOM/pointer input —
+    // no `menu.showScreen("stage_select")` workaround. The chosen card's id must
+    // be the stage the race runs (scene.current.id AND controller.stage.id).
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await waitForFunction(
+      page,
+      () => window.apexStage?.menu?.screen === "stage_select",
+      5_000,
+    );
+    const raceButton = page.getByRole("button", { name: "Race", exact: true });
+    const raceDisabledBeforePick = await raceButton.isDisabled();
+    const firstCard = page.locator(".apex-card").first();
+    const stageId = await firstCard.getAttribute("data-stage-id");
+    await firstCard.click();
+    await page.screenshot({ path: selectShot });
+    const raceDisabledAfterPick = await raceButton.isDisabled();
+    await raceButton.click();
+    await waitForPhase(page, "countdown");
+    const selected = await page.evaluate(() => ({
+      scene: window.apexStage?.scene?.current?.id ?? null,
+      stage: window.apexStage?.race?.session?.controller?.stage?.id ?? null,
+    }));
+    checks.stageSelect =
+      (await phaseOf(page)) === "countdown" &&
+      Boolean(stageId) &&
+      selected.scene === stageId &&
+      selected.stage === stageId &&
+      raceDisabledBeforePick === true &&
+      raceDisabledAfterPick === false;
+    if (!checks.stageSelect) {
+      problems.push(
+        `stage select did not start the race (card=${stageId}, scene=${selected.scene}, race=${selected.stage}, raceDisabled=${raceDisabledBeforePick}/${raceDisabledAfterPick})`,
+      );
+    }
 
     // The car is really drivable: hold throttle once racing and watch it move.
     await waitForPhase(page, "racing", 8000);
@@ -142,35 +184,35 @@ async function run() {
       problems.push(`player car is not drivable: ${JSON.stringify({ driveBefore, driveAfter })}`);
     }
 
-    // ---- AC2: quit returns to the menu, then stage select starts a run -------
+    // ---- AC3: quit returns to the menu with no stale stage selection ---------
     await page.keyboard.press("q");
     await waitForPhase(page, "stage_select");
     const quitMenu = await page.evaluate(() => {
       const menu = window.apexStage?.menu;
-      return Boolean(menu && !menu.element.hidden && menu.screen === "home");
+      return (
+        Boolean(menu && !menu.element.hidden && menu.screen === "home") &&
+        menu?.selectedId === null
+      );
     });
     checks.quit = quitMenu;
-    if (!checks.quit) problems.push("quit did not return to the menu");
+    if (!checks.quit) problems.push("quit did not return to the menu (home, no stale selection)");
 
-    const firstCard = page.locator(".apex-card").first();
-    const stageId = await firstCard.getAttribute("data-stage-id");
-    await page.evaluate(() => {
-      const menu = window.apexStage?.menu;
-      if (menu) {
-        menu.element.hidden = false;
-        menu.showScreen("stage_select");
-      }
-    });
-    await firstCard.click();
-    await page.screenshot({ path: selectShot });
+    // Re-enter through the REAL menu (no forced showScreen). The quit must have
+    // reset the menu, so Race is disabled again until a card is picked.
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await waitForFunction(
+      page,
+      () => window.apexStage?.menu?.screen === "stage_select",
+      5_000,
+    );
+    const reRaceDisabledBeforePick = await page
+      .getByRole("button", { name: "Race", exact: true })
+      .isDisabled();
+    await page.locator(".apex-card").first().click();
     await page.getByRole("button", { name: "Race", exact: true }).click();
     await waitForPhase(page, "countdown");
-    const selected = await page.evaluate(() => window.apexStage?.scene?.current?.id ?? null);
-    checks.stageSelect =
-      (await phaseOf(page)) === "countdown" && Boolean(stageId) && selected === stageId;
-    if (!checks.stageSelect) {
-      problems.push(`stage select did not start the race (card=${stageId}, current=${selected})`);
-    }
+    checks.cleanReselect = reRaceDisabledBeforePick === true;
+    if (!checks.cleanReselect) problems.push("quit left a stale stage selection behind");
 
     // Input during the countdown must be ignored (the gate contract): the race
     // gates the detector on `inputEnabled`, so no split can be recorded yet.

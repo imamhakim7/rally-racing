@@ -94,22 +94,11 @@ try {
   });
 
   await page.goto(`${origin}/`, { waitUntil: "load" });
-  // #APEX-48: the default entry auto-starts a player run, so quit to reach the menu.
-  await waitForFunction(
-    page,
-    () => ["countdown", "racing"].includes(document.querySelector(".apex-hud")?.dataset.phase),
-    15_000,
-  );
-  await page.keyboard.press("q");
-  await waitForPhase(page, "stage_select");
-  // #APEX-11: the menu owns stage selection; show it and capture the select screen.
-  await page.evaluate(() => {
-    const menu = window.apexStage?.menu;
-    if (menu) {
-      menu.element.hidden = false;
-      menu.showScreen("stage_select");
-    }
-  });
+  // #APEX-62: the default entry shows the home menu over the rendered world/car
+  // (no auto-started run), so drive the real flow: Play -> stage select -> Race.
+  await waitForFunction(page, () => Boolean(window.apexStage?.app), 15_000);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await waitForFunction(page, () => window.apexStage?.menu?.screen === "stage_select", 5_000);
   await page.screenshot({ path: shots.select });
 
   // Start the stage: select a card, then Race -> countdown gates input.

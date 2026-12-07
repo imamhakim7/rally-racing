@@ -27,3 +27,7 @@ dist/
 # artifact). A committed copy would be a local-run claim, like the audio probe.
 /docs/evidence/APEX-13-frame-budget.json
 /docs/evidence/APEX-13-overlay.png
+
+# #APEX-16: the Playwright trace of the run that executed it (CI artifact, ~MBs).
+# A committed copy would be a local-run claim and needless bulk.
+/docs/evidence/APEX-16-trace.zip
