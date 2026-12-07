@@ -46,6 +46,11 @@ jobs:
       - name: Browser smoke (support matrix + boot wiring)
         run: xvfb-run -a bun run smoke:browsers
 
+      # #APEX-64: axe-core must pass on every shell screen (home, stage select,
+      # settings, race HUD, results, pause, loading) at 360/768/1440/3840.
+      - name: Shell accessibility audit (#APEX-64)
+        run: xvfb-run -a bun run a11y:shell
+
       # #APEX-34: the shipped build must prove it fetches, decodes and starts the
       # encoded bus loops. Unit tests fake the AudioContext, so only a real
       # browser over dist/ can catch a silent release.
@@ -62,3 +67,4 @@ jobs:
             docs/evidence/APEX-14-fallback.png
             docs/evidence/APEX-26-wiring.json
             docs/evidence/APEX-34-audio-probe.json
+            docs/evidence/APEX-64-a11y.json

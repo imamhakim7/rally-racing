@@ -27,6 +27,7 @@ import {
   type ReducedMotionPreference,
 } from "../input/settings";
 import { PALETTES } from "./palette";
+import { ensureShellTokens } from "./tokens";
 
 export interface SettingsPanelOptions {
   settings: GameSettings;
@@ -117,10 +118,11 @@ export function mountSettingsPanel(
   let capture: { action: InputAction; button: HTMLButtonElement } | null = null;
   let notice = "";
 
+  ensureShellTokens(doc);
   const style = doc.createElement("style");
   style.textContent = STYLE;
 
-  const root = el(doc, "div", "apex-settings-root");
+  const root = el(doc, "div", "apex-settings-root apex-shell");
   const panelId = "apex-settings-panel";
   const toggle = el(doc, "button", "apex-settings__toggle", "Settings");
   toggle.type = "button";

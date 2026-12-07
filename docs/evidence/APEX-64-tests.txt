@@ -1,0 +1,16 @@
+$ bun run typecheck
+$ tsc --noEmit
+typecheck exit=0
+
+$ bun run test
+$ vitest run
+
+ RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-64
+
+
+ Test Files  75 passed (75)
+      Tests  620 passed (620)
+   Start at  06:23:04
+   Duration  51.90s (tests 91%, import 6%, transform 2%, worker 1%)
+
+test exit=0

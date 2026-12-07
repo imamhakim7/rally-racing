@@ -40,6 +40,7 @@ import { TutorialModel } from "./ui/tutorial";
 import { mountTutorialOverlay, type TutorialOverlayHandle } from "./ui/tutorialOverlay";
 import { createAiRaceScene, type AiRaceScene } from "./scenes/aiRaceScene";
 import { createPlayerCar, type PlayerCar } from "./scenes/playerCar";
+import { NEUTRAL_INPUT } from "./physics/vehicle";
 import { captureRace } from "./ai/capture";
 import { coerceDifficultyTier } from "./ai/difficulty";
 import { physicsSurfaceAt } from "./ai";
@@ -76,6 +77,9 @@ import { mountMotionBlur } from "./ui/motionBlur";
 import { createTouchControls } from "./ui/touchControls";
 import { mountSettingsPanel, type SettingsPanelHandle } from "./ui/settingsPanel";
 import { mountFrameOverlay, type FrameCounters, type FrameOverlayHandle } from "./ui/frameOverlay";
+import { mountLoading, type LoadingHandle } from "./ui/loading";
+import { mountPause, type PauseHandle } from "./ui/pause";
+import { ensureShellTokens } from "./ui/tokens";
 
 /**
  * Browser entry point. Boots the engine with the stage scene and wires the
@@ -204,6 +208,22 @@ function bootGame(assessment: SupportAssessment): void {
   });
   applySettingsToDocument(document, settings, systemReducedMotion);
 
+  // #APEX-64: the shared shell tokens must exist before any overlay paints, and
+  // the designed loading screen covers the very first frame so the boot is never
+  // a black flash — it is translucent, so the world reads through behind it.
+  ensureShellTokens(document);
+  const loading: LoadingHandle = mountLoading(document.body, document);
+  loading.show("Preparing stage…");
+  /** Show the loading scrim around a synchronous stage build, then retire it. */
+  const withLoading = (label: string, run: () => void): void => {
+    loading.show(label);
+    run();
+    requestAnimationFrame(() => requestAnimationFrame(() => loading.hide()));
+  };
+  // Shell-level pause (#APEX-64): stops race time and feeds the car neutral input
+  // without touching authoritative race state.
+  let paused = false;
+
   const library = new StageLibrary();
 
   // #APEX-7: the two scenes have different shapes (stage select vs. race field);
@@ -261,7 +281,12 @@ function bootGame(assessment: SupportAssessment): void {
         // the shared input manager (#APEX-12) through the fixed Vehicle step, on
         // the resolved StageWorld, and followed by its chase camera. The factory
         // is re-run on every stage swap, so each stage is drivable.
-        player: (context) => createPlayerCar(context, { input: () => input.read() }),
+        player: (context) =>
+          createPlayerCar(context, {
+            // #APEX-64: a paused shell feeds neutral input so the car coasts to a
+            // stop instead of the sim stepping under the pause overlay.
+            input: () => (paused ? { ...NEUTRAL_INPUT } : input.read()),
+          }),
       });
   if (stageScene) {
     if (bootTime !== undefined) stageScene.sky.setTimeOfDay(bootTime);
@@ -314,11 +339,13 @@ function bootGame(assessment: SupportAssessment): void {
       stageSelect: false,
       onNextStage: () => {
         if (!stageScene || !race) return;
-        const next = nextStageId(stageIds, stageScene.current.id);
-        stageScene.load(next);
-        spawnAtStart(stageScene);
-        race.setGates(toRaceGates(stageScene.world.gates));
-        race.session.startWith(raceDefinitionFor(next));
+        withLoading("Loading next stage…", () => {
+          const next = nextStageId(stageIds, stageScene!.current.id);
+          stageScene!.load(next);
+          spawnAtStart(stageScene!);
+          race!.setGates(toRaceGates(stageScene!.world.gates));
+          race!.session.startWith(raceDefinitionFor(next));
+        });
       },
     });
   }
@@ -563,11 +590,23 @@ function bootGame(assessment: SupportAssessment): void {
   };
   window.addEventListener("keydown", toggleFrameOverlay);
 
+  // #APEX-64: the first painted frame retires the loading scrim so the game is
+  // never a black flash. Idempotent.
+  let firstFramePainted = false;
+  const markPainted = (): void => {
+    if (firstFramePainted) return;
+    firstFramePainted = true;
+    loading.hide();
+  };
+
   const app: EngineApp = createEngine(canvas, {
     sceneHandle,
     renderer: { quality, maxPixelRatio: quality.maxPixelRatio },
     onUpdate: race
       ? (dt) => {
+          // #APEX-64: a paused shell stops the race clock and the sim step; the
+          // scene keeps rendering the frozen world behind the pause overlay.
+          if (paused) return;
           race.update(dt);
           if (tutorialActive && tutorial && tutorialInput && tutorialOverlay) {
             const advanced = tutorial.observe(tutorialInput.read(), telemetry.read().speedKmh);
@@ -606,19 +645,24 @@ function bootGame(assessment: SupportAssessment): void {
       ? () => {
           // Speed motion blur (#APEX-12); hidden by CSS under reduced motion.
           motionBlur?.setStrength(aiRace.cameraEffects().blur);
+          markPainted();
           sampleFrame();
         }
       : race
         ? () => {
             syncMinimap();
             race.render();
+            markPainted();
             if (voiceEnabled && race.session.phase === "racing") {
               const note = paceTracker?.pollAnnouncement();
               if (note) voice.speak(note.call);
             }
             sampleFrame();
           }
-        : () => sampleFrame(),
+        : () => {
+            markPainted();
+            sampleFrame();
+          },
   });
   // The overlay reports the counters the epic names (#APEX-43), read from the
   // renderer that just drew the frame. `info` is optional on the handle (test
@@ -656,15 +700,77 @@ function bootGame(assessment: SupportAssessment): void {
   // changes are persisted and applied live (palette, motion, text scale, bindings).
   settingsPanel = mountSettingsPanel(document.body, { settings, onChange: onSettingsChange });
 
+  // #APEX-64 pause/quit overlay + stage-transition loading (stage path only).
+  const restartRace = (): void => {
+    if (!race || !stageScene) return;
+    spawnAtStart(stageScene);
+    race.setGates(toRaceGates(stageScene.world.gates));
+    race.session.restart();
+  };
+  const quitRace = (): void => {
+    if (!race) return;
+    setPaused(false);
+    race.session.quit();
+  };
+  const pause: PauseHandle | null = aiRace
+    ? null
+    : mountPause(
+        document.body,
+        {
+          onResume: () => setPaused(false),
+          onRestart: () => {
+            setPaused(false);
+            restartRace();
+          },
+          onSettings: () => {
+            setPaused(false);
+            const toggle = document.querySelector(".apex-settings__toggle");
+            if (toggle instanceof HTMLElement) toggle.click();
+          },
+          onQuit: () => quitRace(),
+        },
+        document,
+      );
+
+  function setPaused(next: boolean): void {
+    if (!pause) return;
+    paused = next;
+    if (paused) {
+      loading.hide();
+      pause.open();
+    } else {
+      pause.close();
+    }
+  }
+
+  const onPauseKey = (event: KeyboardEvent): void => {
+    if (tutorialActive || !race || paused) return;
+    if (event.key !== "Escape" && event.key.toLowerCase() !== "p") return;
+    if (event.repeat || race.session.phase !== "racing") return;
+    event.preventDefault();
+    setPaused(true);
+  };
+  const onPauseEscape = (event: KeyboardEvent): void => {
+    if (!paused || event.key !== "Escape") return;
+    event.preventDefault();
+    setPaused(false);
+  };
+  if (!aiRace) {
+    window.addEventListener("keydown", onPauseKey);
+    window.addEventListener("keydown", onPauseEscape);
+  }
+
   if (!aiRace) {
     const menuHost = document.getElementById("menu") ?? document.body;
     menu = mountMenu(menuHost, catalog, settings, {
-      onStageSelected: (id) => stageScene!.load(id),
+      onStageSelected: (id) => withLoading("Loading stage…", () => stageScene!.load(id)),
       onRace: (id) => {
-        stageScene!.load(id);
-        spawnAtStart(stageScene!);
-        race!.setGates(toRaceGates(stageScene!.world.gates));
-        race!.session.startWith(raceDefinitionFor(id));
+        withLoading("Starting race…", () => {
+          stageScene!.load(id);
+          spawnAtStart(stageScene!);
+          race!.setGates(toRaceGates(stageScene!.world.gates));
+          race!.session.startWith(raceDefinitionFor(id));
+        });
       },
       onSettingsChange: (next) => onSettingsChange(next),
       onTutorial: () => startTutorial(),
@@ -681,6 +787,9 @@ function bootGame(assessment: SupportAssessment): void {
     // so a fresh run — from Menu -> Race or R — needs no page reload.
     race!.session.subscribe((controller) => {
       if (!menu || tutorialActive) return;
+      // #APEX-64: leaving the racing phase (finish / quit) must never strand the
+      // pause overlay open.
+      if (controller.phase !== "racing" && paused) setPaused(false);
       race!.hud.setKeyboardEnabled(controller.phase !== "stage_select");
       if (controller.phase === "countdown") {
         (stageScene?.player as PlayerCar | null)?.reset();
@@ -714,6 +823,17 @@ function bootGame(assessment: SupportAssessment): void {
       audio: audioDebug,
       /** #APEX-46: place the player car (x/z/yaw) — evidence + tooling hook. */
       placeCar,
+      /** #APEX-64: shell overlays (loading/pause) for evidence + e2e. */
+      shell: {
+        loading,
+        pause,
+        setPaused,
+        get paused() {
+          return paused;
+        },
+        restartRace,
+        quitRace,
+      },
     };
   } else {
     window.apexRace = { library, scene: aiRace, app, audio: audioDebug };
@@ -725,11 +845,15 @@ function bootGame(assessment: SupportAssessment): void {
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keydown", unlockAudio);
       window.removeEventListener("keydown", toggleFrameOverlay);
+      window.removeEventListener("keydown", onPauseKey);
+      window.removeEventListener("keydown", onPauseEscape);
       frameOverlay.dispose();
       audio.dispose();
       voice.cancel();
       tutorialInput?.dispose();
       tutorialOverlay?.dispose();
+      loading.dispose();
+      pause?.dispose();
       menu?.dispose();
       race?.dispose();
       settingsPanel?.dispose();
@@ -806,6 +930,15 @@ declare global {
       audio?: AudioDebugHandle;
       /** #APEX-46: place the player car (world x/z, yaw) for tooling/evidence. */
       placeCar?: (x: number, z: number, yaw?: number) => void;
+      /** #APEX-64: shell overlays (loading/pause) for tooling + evidence. */
+      shell?: {
+        loading: LoadingHandle;
+        pause: PauseHandle | null;
+        setPaused(next: boolean): void;
+        readonly paused: boolean;
+        restartRace(): void;
+        quitRace(): void;
+      };
     };
     /** Exposed when running the visible CPU race (`?race=<id>`). */
     apexRace?: { library: StageLibrary; scene: AiRaceScene; app: EngineApp; audio?: AudioDebugHandle } | null;

@@ -1,7 +1,8 @@
 import { buildHudState, buildPaceNoteHud, type HudTelemetry } from "./hud-model";
-import { formatTime } from "./results";
+import { formatTime, splitDelta } from "./results";
 import type { PaceNoteView } from "./pace-notes";
 import type { RaceController } from "./race";
+import { ensureShellTokens } from "../ui/tokens";
 
 export interface RaceHudHandlers {
   onStart: () => void;
@@ -21,17 +22,12 @@ export interface HudMinimap {
 const STYLE = `
 .apex-hud, .apex-hud * { box-sizing: border-box; }
 .apex-hud {
-  --apex-bg: rgba(9, 13, 20, .86);
-  --apex-border: rgba(150, 196, 255, .25);
-  --apex-fg: #eaf2ff;
-  --apex-muted: #a9bdd6;
-  --apex-accent: #7fd0ff;
-  --apex-good: #6ee7a0;
-  --apex-bad: #ff8f6b;
+  --apex-bg: var(--apex-glass);
+  --apex-border: var(--apex-hairline);
   --apex-gap: clamp(8px, 1.4vw, 18px);
   --apex-radius: clamp(8px, 1vw, 14px);
   --apex-safe: clamp(8px, 1.6vw, 28px);
-  --apex-font: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --apex-font: var(--apex-font-mono);
   position: fixed; inset: 0; pointer-events: none;
   font-family: var(--apex-font);
   line-height: 1.4;
@@ -43,17 +39,14 @@ const STYLE = `
   pointer-events: auto; position: absolute; background: var(--apex-bg);
   border: 1px solid var(--apex-border); border-radius: var(--apex-radius);
   padding: clamp(8px, 1vw, 18px) clamp(10px, 1.2vw, 22px);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(5px); box-shadow: var(--shadow-1);
+  animation: apex-hud-fade var(--dur) var(--ease-out) both;
 }
+@keyframes apex-hud-fade { from { opacity: 0; } to { opacity: 1; } }
 .apex-select { left: 50%; top: 42%; transform: translate(-50%,-50%); text-align: center; width: min(86vw, 360px); }
 .apex-title { font-size: 1.6em; letter-spacing: .12em; margin: 0 0 4px; }
 .apex-sub { color: var(--apex-muted); margin: 0 0 16px; }
-.apex-btn {
-  pointer-events: auto; cursor: pointer; font: inherit; color: #06121f; background: var(--apex-accent);
-  border: 0; border-radius: 6px; padding: 9px 16px; margin: 4px; font-weight: 700;
-}
-.apex-btn.secondary { background: transparent; color: #cfe4ff; border: 1px solid rgba(150,196,255,.4); }
-.apex-btn:focus-visible { outline: 3px solid var(--apex-good); outline-offset: 2px; }
+.apex-hud .apex-btn { pointer-events: auto; margin: 4px; }
 .apex-countdown {
   left: 50%; top: 40%; transform: translate(-50%,-50%); text-align: center;
   font-size: calc(clamp(48px, 9vw, 140px) * var(--apex-text-scale, 1)); font-weight: 800; letter-spacing: .04em;
@@ -125,6 +118,50 @@ const STYLE = `
 .apex-total td { border-top: 2px solid rgba(150,196,255,.4); font-weight: 700; }
 .apex-help { color: var(--apex-muted); margin-top: 14px; font-size: .82em; line-height: 1.6; }
 
+/* --- #APEX-64 identity --------------------------------------------------- */
+/* Telemetry panel carries a warm headlight tick so the cluster reads as a rig. */
+.apex-live { border-left: 3px solid transparent; padding-left: clamp(10px, 1.2vw, 20px); }
+.apex-live::before {
+  content: ""; position: absolute; left: -1px; top: 12%; bottom: 12%; width: 3px;
+  border-radius: 2px; background: var(--apex-grad-amber);
+}
+/* Route progress: a thin amber bar under the timing block. */
+.apex-progress {
+  margin-top: var(--space-2, 8px); height: 5px; border-radius: var(--radius-pill, 999px);
+  background: rgba(150, 196, 255, .16); overflow: hidden;
+}
+.apex-progress__fill {
+  height: 100%; width: 0%; background: var(--apex-grad-amber);
+  transition: width var(--dur) linear;
+}
+.apex-progress__label {
+  display: flex; justify-content: space-between; gap: 12px; margin-top: 3px;
+  color: var(--apex-muted); font-size: .6em; letter-spacing: .16em; text-transform: uppercase;
+}
+.apex-progress__label .apex-pct { color: var(--apex-fg); }
+/* Speed + gear cluster (bottom-right). */
+.apex-speed__row { display: flex; align-items: flex-end; justify-content: flex-end; gap: clamp(8px, 1vw, 18px); }
+.apex-gear { text-align: center; }
+.apex-gear .apex-gear__value {
+  font-size: calc(clamp(20px, 2vw, 52px) * var(--apex-text-scale, 1));
+  font-weight: 800; line-height: 1; color: var(--apex-amber);
+}
+.apex-gear .apex-gear__unit { color: var(--apex-muted); font-size: .5em; letter-spacing: .18em; text-transform: uppercase; }
+
+/* Results: smoked-glass instrument readout with per-gate sparkline bars. */
+.apex-results { background: var(--apex-glass-strong); width: min(92vw, 560px); }
+.apex-results h2 {
+  font-family: var(--apex-font-display); text-transform: uppercase;
+  letter-spacing: .1em; font-size: 1.7em; font-weight: 800;
+}
+.apex-splitbar { display: inline-block; height: 6px; min-width: 2px; max-width: 96px; border-radius: 3px; background: var(--apex-muted); vertical-align: middle; }
+.apex-splitbar.ahead { background: var(--apex-good); }
+.apex-splitbar.behind { background: var(--apex-bad); }
+
+/* Countdown: a bold amber-on-glass launch cue. */
+.apex-countdown { border-color: var(--apex-hairline-strong); box-shadow: var(--glow-accent); }
+.apex-countdown .apex-go { color: var(--apex-good); }
+
 .apex-hide { display: none !important; }
 /* Visually hidden but announced to screen readers. */
 .apex-sr {
@@ -195,6 +232,9 @@ export class RaceHud {
   private readonly nextNode: HTMLDivElement;
   private readonly splitNode: HTMLSpanElement;
   private readonly speedNode: HTMLSpanElement;
+  private readonly gearNode: HTMLDivElement;
+  private readonly progressFill: HTMLDivElement;
+  private readonly progressPct: HTMLSpanElement;
   private readonly mapPath: SVGPathElement;
   private readonly mapDot: SVGCircleElement;
   private readonly countdownNode: HTMLDivElement;
@@ -218,10 +258,11 @@ export class RaceHud {
 
   constructor(handlers: RaceHudHandlers) {
     this.handlers = handlers;
+    ensureShellTokens(document);
     const style = el("style");
     style.textContent = STYLE;
 
-    this.root = el("div", "apex-hud");
+    this.root = el("div", "apex-hud apex-shell");
     this.root.setAttribute("data-testid", "apex-hud");
 
     // Stage select
@@ -243,7 +284,15 @@ export class RaceHud {
     this.livePosNode = el("div", "apex-row apex-pos", "P–");
     this.nextNode = el("div", "apex-row", "");
     this.splitNode = el("span", "apex-split apex-hide", "");
-    this.livePanel.append(this.timeNode, this.livePosNode, this.nextNode, this.splitNode);
+    const progress = el("div", "apex-progress");
+    progress.setAttribute("aria-hidden", "true");
+    this.progressFill = el("div", "apex-progress__fill");
+    progress.append(this.progressFill);
+    const progressLabel = el("div", "apex-progress__label");
+    progressLabel.append(el("span", undefined, "Route"));
+    this.progressPct = el("span", "apex-pct", "0%");
+    progressLabel.append(this.progressPct);
+    this.livePanel.append(this.timeNode, this.livePosNode, this.nextNode, this.splitNode, progress, progressLabel);
 
     // Minimap (top-right, decorative).
     this.minimapPanel = el("div", "apex-panel apex-minimap");
@@ -258,11 +307,19 @@ export class RaceHud {
     svgRoot.append(this.mapPath, this.mapDot);
     this.minimapPanel.append(svgRoot);
 
-    // Speed (bottom-right).
+    // Speed + gear (bottom-right).
     this.speedPanel = el("div", "apex-panel apex-speed");
+    const speedRow = el("div", "apex-speed__row");
+    const speedBlock = el("div");
     this.speedNode = el("span", "apex-speed-value", "0");
     const speedUnit = el("div", "apex-speed-unit", "km/h");
-    this.speedPanel.append(this.speedNode, speedUnit);
+    speedBlock.append(this.speedNode, speedUnit);
+    const gearBlock = el("div", "apex-gear");
+    this.gearNode = el("div", "apex-gear__value", "N");
+    const gearUnit = el("div", "apex-gear__unit", "Gear");
+    gearBlock.append(this.gearNode, gearUnit);
+    speedRow.append(speedBlock, gearBlock);
+    this.speedPanel.append(speedRow);
 
     // Pace notes (bottom-left, #APEX-18).
     this.pacePanel = el("div", "apex-panel apex-notes apex-hide");
@@ -447,6 +504,10 @@ export class RaceHud {
         );
       }
       this.speedNode.textContent = state.speedText;
+      this.gearNode.textContent = state.gearText;
+      const pct = state.progressFraction === null ? 0 : Math.round(state.progressFraction * 100);
+      this.progressFill.style.width = `${pct}%`;
+      this.progressPct.textContent = state.progressText;
 
       // Co-driver pace notes (#APEX-18): a pure view of the tracker.
       const paceView = this.paceSource ? this.paceSource() : null;
@@ -510,11 +571,20 @@ export class RaceHud {
     for (const split of result.splits) {
       const row = el("tr");
       const name = split.checkpointId === finishId ? "Finish" : split.checkpointId;
-      row.append(
-        el("td", undefined, name),
-        el("td", undefined, formatTime(split.delta)),
-        el("td", undefined, formatTime(split.time)),
-      );
+      const splitCell = el("td");
+      const delta = splitDelta(split, controller.stage?.referenceSplits);
+      if (delta !== null) {
+        // A sparkline bar makes pace readable at a glance; direction is also
+        // carried by the signed text and an accessible label, never colour alone.
+        const bar = el("span", `apex-splitbar ${delta < 0 ? "ahead" : delta > 0 ? "behind" : ""}`);
+        const width = Math.min(96, Math.max(2, Math.round(Math.abs(delta) * 12)));
+        bar.style.width = `${width}px`;
+        bar.setAttribute("aria-hidden", "true");
+        splitCell.append(bar, document.createTextNode(" " + formatTime(split.delta)));
+      } else {
+        splitCell.textContent = formatTime(split.delta);
+      }
+      row.append(el("td", undefined, name), splitCell, el("td", undefined, formatTime(split.time)));
       this.resultsBody.append(row);
     }
     if (result.penaltySeconds > 0) {

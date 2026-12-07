@@ -38,6 +38,12 @@ export interface HudState {
   phase: RacePhase;
   /** Rounded km/h without the unit, e.g. `"128"`. */
   speedText: string;
+  /** Display gear, `"N"` at a standstill otherwise `"1".."6"` (#APEX-64). */
+  gearText: string;
+  /** Route completion as a whole percent, e.g. `"62%"`, or `"—"` when unknown. */
+  progressText: string;
+  /** Route completion `0..1`, or `null` when the stage has no measurable route. */
+  progressFraction: number | null;
   /** Total race time including penalties, e.g. `"1:07.482"`. */
   timeText: string;
   /** `"P2"` while a position is known, otherwise `"P–"`. */
@@ -94,6 +100,36 @@ function positionLabel(position: number | null): string {
   return position === null ? "P–" : `P${position}`;
 }
 
+/**
+ * Display gear from ground speed (#APEX-64).
+ *
+ * The physics model exposes no transmission yet, so the instrument cluster shows
+ * a speed-derived gear the way an arcade rally game does: `N` at a standstill,
+ * then six ratios stepping at fixed km/h bands. It is a *display* projection,
+ * kept pure and unit-tested, and it is replaced by real gearbox telemetry when
+ * that lands without changing the HUD.
+ */
+const GEAR_THRESHOLDS_KMH = [45, 85, 125, 165, 205] as const;
+
+export function gearForSpeed(kmh: number): number {
+  if (!Number.isFinite(kmh) || kmh < 1) return 0;
+  let gear = 1;
+  for (const threshold of GEAR_THRESHOLDS_KMH) {
+    if (kmh >= threshold) gear += 1;
+  }
+  return gear;
+}
+
+/** `"N"` for neutral, `"1".."6"` otherwise. */
+export function gearLabel(gear: number): string {
+  return gear <= 0 ? "N" : String(gear);
+}
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return value < 0 ? 0 : value > 1 ? 1 : value;
+}
+
 /** Project the controller + telemetry into the strings the overlay paints. */
 export function buildHudState(
   controller: RaceController,
@@ -102,6 +138,7 @@ export function buildHudState(
 ): HudState {
   const phase = controller.phase;
   const speedText = telemetry ? formatSpeed(telemetry.speedKmh) : "–";
+  const gearText = telemetry ? gearLabel(gearForSpeed(telemetry.speedKmh)) : "–";
   const totalSeconds = controller.elapsed + controller.penaltySeconds;
   const timeText = formatTime(totalSeconds);
   const nextText = controller.nextCheckpoint?.name ?? "to finish";
@@ -110,6 +147,8 @@ export function buildHudState(
   // ratio remains the fallback for callers without live car progress.
   const progressRatio = telemetry?.progressRatio ?? controller.progressRatio;
   const dot = minimapDot(minimap, progressRatio);
+  const progressFraction = Number.isFinite(progressRatio) ? clamp01(progressRatio) : null;
+  const progressText = progressFraction === null ? "—" : `${Math.round(progressFraction * 100)}%`;
 
   const lastSplit = controller.lastSplit;
   const delta = lastSplit ? splitDelta(lastSplit, controller.stage?.referenceSplits) : null;
@@ -137,6 +176,9 @@ export function buildHudState(
   return {
     phase,
     speedText,
+    gearText,
+    progressText,
+    progressFraction,
     timeText,
     positionText,
     nextText,
