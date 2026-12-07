@@ -1,11 +1,11 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-07T06:18:07.489Z",
-  "origin": "http://127.0.0.1:34119",
+  "generatedAt": "2026-12-07T15:25:23.576Z",
+  "origin": "http://127.0.0.1:33467",
   "stage": "alpine-forest",
   "checkpoints": 5,
   "position": 1,
-  "finishTime": 27.866666666666365,
+  "finishTime": 27.916666666666362,
   "checks": {
     "boot": true,
     "stageSelect": true,

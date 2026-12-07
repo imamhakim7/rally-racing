@@ -78,6 +78,7 @@ import { motionPolicy, resolveMotionState } from "./engine/motion";
 import { mountMotionBlur } from "./ui/motionBlur";
 import { createTouchControls } from "./ui/touchControls";
 import { mountSettingsPanel, type SettingsPanelHandle } from "./ui/settingsPanel";
+import { gameplayChromeVisible } from "./ui/gameplayChrome";
 import { mountFrameOverlay, type FrameCounters, type FrameOverlayHandle } from "./ui/frameOverlay";
 import { mountLoading, type LoadingHandle } from "./ui/loading";
 import { mountPause, type PauseHandle } from "./ui/pause";
@@ -202,7 +203,6 @@ function bootGame(assessment: SupportAssessment): void {
   const isTouch =
     "ontouchstart" in window || (navigator.maxTouchPoints ?? 0) > 0;
   const touch = isTouch ? createTouchControls(document.body, document) : null;
-  touch?.setVisible(true);
   const input = createInputManager({
     bindings: settings.input.bindings,
     deadzone: settings.input.deadzone,
@@ -872,19 +872,23 @@ function bootGame(assessment: SupportAssessment): void {
       onTutorial: () => startTutorial(),
     });
 
-    // #APEX-66: the persistent Settings pill (#APEX-12) floats fixed at the top and,
-    // on a phone, overlaps the stage-select header when the full-screen shell menu is
-    // open (the home screen only escapes because its card is vertically centred). Hide
-    // it while the menu is visible — the menu already carries its own Settings entry —
-    // and let it reappear over the live race, where pause → Settings still reaches it.
-    // A single observer of the menu's `hidden` attribute follows every show/hide path
+    // #APEX-66 / #APEX-67: gameplay chrome — the persistent Settings pill (#APEX-12)
+    // and the on-screen touch controls (#APEX-12) — may only paint over a live run.
+    // While the full-screen shell menu is visible it must hide, or on a phone the
+    // steering pad swallows the tap on the Race button and the Settings pill overlaps
+    // the stage-select header. ONE predicate (`gameplayChromeVisible`, keyed on the
+    // menu's `hidden` attribute) rules both surfaces, so they can never drift apart.
+    // The session subscribe toggles `menu.element.hidden` to `true` exactly for
+    // countdown/racing/finished, so this single observer follows every show/hide path
     // (session subscribe, tutorial, vs-CPU start/quit) without touching each call site.
-    const syncSettingsPillWithMenu = (): void => {
-      if (!menu || !settingsPanel) return;
-      settingsPanel.element.hidden = !menu.element.hidden;
+    const syncGameplayChromeWithMenu = (): void => {
+      if (!menu) return;
+      const visible = gameplayChromeVisible(menu.element.hidden);
+      settingsPanel.element.hidden = !visible;
+      touch?.setVisible(visible);
     };
-    syncSettingsPillWithMenu();
-    new MutationObserver(syncSettingsPillWithMenu).observe(menu.element, {
+    syncGameplayChromeWithMenu();
+    new MutationObserver(syncGameplayChromeWithMenu).observe(menu.element, {
       attributes: true,
       attributeFilter: ["hidden"],
     });
