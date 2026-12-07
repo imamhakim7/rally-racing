@@ -872,6 +872,23 @@ function bootGame(assessment: SupportAssessment): void {
       onTutorial: () => startTutorial(),
     });
 
+    // #APEX-66: the persistent Settings pill (#APEX-12) floats fixed at the top and,
+    // on a phone, overlaps the stage-select header when the full-screen shell menu is
+    // open (the home screen only escapes because its card is vertically centred). Hide
+    // it while the menu is visible — the menu already carries its own Settings entry —
+    // and let it reappear over the live race, where pause → Settings still reaches it.
+    // A single observer of the menu's `hidden` attribute follows every show/hide path
+    // (session subscribe, tutorial, vs-CPU start/quit) without touching each call site.
+    const syncSettingsPillWithMenu = (): void => {
+      if (!menu || !settingsPanel) return;
+      settingsPanel.element.hidden = !menu.element.hidden;
+    };
+    syncSettingsPillWithMenu();
+    new MutationObserver(syncSettingsPillWithMenu).observe(menu.element, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+
     // #APEX-62: the default entry shows the menus. The session is left at its
     // initial `stage_select` phase, so the home menu is visible over the already
     // rendered world and #APEX-45 player car — the world/car are ready behind it

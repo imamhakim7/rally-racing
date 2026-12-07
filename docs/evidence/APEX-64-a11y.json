@@ -9,7 +9,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 1,
-        "buttons": 4
+        "buttons": 3
       },
       "focusRing": {
         "tag": "button",
@@ -28,7 +28,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 0,
-        "buttons": 9
+        "buttons": 10
       },
       "focusRing": {
         "tag": "button",
@@ -47,7 +47,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 0,
-        "buttons": 2
+        "buttons": 1
       },
       "focusRing": {
         "tag": "input",
@@ -123,7 +123,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 2,
-        "buttons": 4
+        "buttons": 3
       },
       "focusRing": {
         "tag": "button",
@@ -148,7 +148,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 1,
-        "buttons": 4
+        "buttons": 3
       },
       "focusRing": {
         "tag": "button",
@@ -167,7 +167,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 0,
-        "buttons": 9
+        "buttons": 10
       },
       "focusRing": {
         "tag": "button",
@@ -186,7 +186,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 0,
-        "buttons": 2
+        "buttons": 1
       },
       "focusRing": {
         "tag": "input",
@@ -262,7 +262,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 2,
-        "buttons": 4
+        "buttons": 3
       },
       "focusRing": {
         "tag": "button",
@@ -287,7 +287,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 1,
-        "buttons": 4
+        "buttons": 3
       },
       "focusRing": {
         "tag": "button",
@@ -306,7 +306,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 0,
-        "buttons": 9
+        "buttons": 10
       },
       "focusRing": {
         "tag": "button",
@@ -325,7 +325,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 0,
-        "buttons": 2
+        "buttons": 1
       },
       "focusRing": {
         "tag": "input",
@@ -401,7 +401,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 2,
-        "buttons": 4
+        "buttons": 3
       },
       "focusRing": {
         "tag": "button",
@@ -426,7 +426,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 1,
-        "buttons": 4
+        "buttons": 3
       },
       "focusRing": {
         "tag": "button",
@@ -445,7 +445,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 0,
-        "buttons": 9
+        "buttons": 10
       },
       "focusRing": {
         "tag": "button",
@@ -464,7 +464,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 0,
-        "buttons": 2
+        "buttons": 1
       },
       "focusRing": {
         "tag": "input",
@@ -540,7 +540,7 @@
       "structure": {
         "liveRegions": 5,
         "h1": 2,
-        "buttons": 4
+        "buttons": 3
       },
       "focusRing": {
         "tag": "button",

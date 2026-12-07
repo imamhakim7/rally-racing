@@ -66,17 +66,20 @@ export interface MenuHandle {
   dispose(): void;
 }
 
-const STYLE = `
+export const MENU_STYLE = `
 .apex-menu, .apex-menu * { box-sizing: border-box; }
 .apex-menu {
-  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 20; display: grid;
   padding: calc(var(--gutter) + var(--safe-t)) var(--gutter) calc(var(--gutter) + var(--safe-b));
   overflow: auto;
   background: var(--apex-scrim);
   background-image: var(--apex-grad-vignette);
 }
 .apex-menu[hidden] { display: none !important; }
-.apex-menu__screen { width: min(100%, var(--maxw-shell)); }
+/* Centre a screen when it fits; stack it below the safe area when it overflows, so a
+   tall menu (the stage select on a phone) can never clip its header above the
+   viewport (#APEX-66). */
+.apex-menu__screen { width: min(100%, var(--maxw-shell)); margin: auto; }
 .apex-menu__screen[hidden] { display: none !important; }
 .apex-menu__screen {
   animation: apex-menu-in var(--dur-slow) var(--ease-swift) both;
@@ -231,7 +234,7 @@ export function mountMenu(
 ): MenuHandle {
   ensureShellTokens(document);
   const style = el("style");
-  style.textContent = STYLE;
+  style.textContent = MENU_STYLE;
 
   const root = el("div", "apex-menu apex-shell");
   root.setAttribute("data-testid", "apex-menu");
