@@ -37,10 +37,10 @@
 /assets/basis_transcoder-o4Hde_L7.js
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/index-CbwinDUo.js
+/assets/index--3726DbV.js
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/index-CbwinDUo.js.map
+/assets/index--3726DbV.js.map
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/models/boulder.683ad341.glb
@@ -49,7 +49,7 @@
 /assets/models/car-hero-lod1.87f9ad0e.glb
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/models/car-hero.42abdc3e.glb
+/assets/models/car-hero.342820e0.glb
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/models/gate-arch.f7717c9f.glb
@@ -64,26 +64,26 @@
 /assets/textures/clouds.6aa9970c.ktx2
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/dirt.b8f080b3.ktx2
+/assets/textures/dirt.1168873f.ktx2
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/grass.fddfd817.ktx2
+/assets/textures/grass.03e52051.ktx2
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/gravel.1627b0c2.ktx2
+/assets/textures/gravel.45f322d6.ktx2
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/mud.52b7821f.ktx2
+/assets/textures/mud.a0822924.ktx2
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/sand.59e70ded.ktx2
+/assets/textures/sand.3344cd8e.ktx2
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/snow.cd20e16d.ktx2
+/assets/textures/snow.8e9f7f68.ktx2
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/tarmac.4d8ea45f.ktx2
+/assets/textures/tarmac.a16b381e.ktx2
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/water.35c05eab.ktx2
+/assets/textures/water.16c44f3b.ktx2
   Cache-Control: public, max-age=31536000, immutable

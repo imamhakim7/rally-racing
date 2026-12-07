@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T16:37:03.414Z",
+  "generatedAt": "2026-12-07T17:50:42.988Z",
   "assets": [
     {
       "logicalName": "apex-logo",
@@ -22,8 +22,8 @@
     },
     {
       "logicalName": "car-hero",
-      "url": "/assets/models/car-hero.42abdc3e.glb",
-      "hash": "42abdc3e",
+      "url": "/assets/models/car-hero.342820e0.glb",
+      "hash": "342820e0",
       "bytes": 10224,
       "kind": "model",
       "contentType": "model/gltf-binary",
@@ -49,9 +49,9 @@
     },
     {
       "logicalName": "dirt",
-      "url": "/assets/textures/dirt.b8f080b3.ktx2",
-      "hash": "b8f080b3",
-      "bytes": 2479,
+      "url": "/assets/textures/dirt.1168873f.ktx2",
+      "hash": "1168873f",
+      "bytes": 2466,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
@@ -76,18 +76,18 @@
     },
     {
       "logicalName": "grass",
-      "url": "/assets/textures/grass.fddfd817.ktx2",
-      "hash": "fddfd817",
-      "bytes": 2586,
+      "url": "/assets/textures/grass.03e52051.ktx2",
+      "hash": "03e52051",
+      "bytes": 2831,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
     },
     {
       "logicalName": "gravel",
-      "url": "/assets/textures/gravel.1627b0c2.ktx2",
-      "hash": "1627b0c2",
-      "bytes": 2579,
+      "url": "/assets/textures/gravel.45f322d6.ktx2",
+      "hash": "45f322d6",
+      "bytes": 3001,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
@@ -103,9 +103,9 @@
     },
     {
       "logicalName": "mud",
-      "url": "/assets/textures/mud.52b7821f.ktx2",
-      "hash": "52b7821f",
-      "bytes": 2243,
+      "url": "/assets/textures/mud.a0822924.ktx2",
+      "hash": "a0822924",
+      "bytes": 2416,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
@@ -139,27 +139,27 @@
     },
     {
       "logicalName": "sand",
-      "url": "/assets/textures/sand.59e70ded.ktx2",
-      "hash": "59e70ded",
-      "bytes": 2290,
+      "url": "/assets/textures/sand.3344cd8e.ktx2",
+      "hash": "3344cd8e",
+      "bytes": 2218,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
     },
     {
       "logicalName": "snow",
-      "url": "/assets/textures/snow.cd20e16d.ktx2",
-      "hash": "cd20e16d",
-      "bytes": 751,
+      "url": "/assets/textures/snow.8e9f7f68.ktx2",
+      "hash": "8e9f7f68",
+      "bytes": 677,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
     },
     {
       "logicalName": "tarmac",
-      "url": "/assets/textures/tarmac.4d8ea45f.ktx2",
-      "hash": "4d8ea45f",
-      "bytes": 1497,
+      "url": "/assets/textures/tarmac.a16b381e.ktx2",
+      "hash": "a16b381e",
+      "bytes": 2593,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
@@ -175,9 +175,9 @@
     },
     {
       "logicalName": "water",
-      "url": "/assets/textures/water.35c05eab.ktx2",
-      "hash": "35c05eab",
-      "bytes": 2147,
+      "url": "/assets/textures/water.16c44f3b.ktx2",
+      "hash": "16c44f3b",
+      "bytes": 2407,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
@@ -193,10 +193,10 @@
     }
   ],
   "totals": {
-    "bytes": 85071,
+    "bytes": 87108,
     "count": 21,
     "byKind": {
-      "texture": 35501,
+      "texture": 37538,
       "model": 21988,
       "audio": 27582
     }
