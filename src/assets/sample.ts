@@ -3,11 +3,13 @@
  * Generates the deterministic sample-stage source assets under `assets/source/`:
  *
  *   gate-arch.glb    — a start/finish gantry mesh (3 boxes) with an embedded texture
- *   tarmac.png       — a standalone ground/road texture
  *   engine.wav       — a 60 Hz harmonic engine loop (#APEX-17)
  *   tyres.wav        — a low-passed tyre-scrub loop (#APEX-17)
  *   wind.wav         — a brown-noise wind loop (#APEX-17)
  *   rain.wav         — a high-frequency rain loop (#APEX-17)
+ *
+ * #APEX-65 adds the real asset pack via `buildHeroAssets()` (`./hero.ts`): the
+ * hero car LODs, biome surface/sky/UI sources and the impact/opponent loops.
  *
  * Deterministic: the same bytes every run, so the committed sources and their hashes
  * are reproducible. Run `bun run assets:sample` to regenerate.
@@ -16,6 +18,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Document, NodeIO } from "@gltf-transform/core";
 import sharp from "sharp";
+import { buildHeroAssets } from "./hero.ts";
 
 const ROOT = process.cwd();
 const SOURCE_DIR = join(ROOT, "assets/source");
@@ -263,8 +266,8 @@ async function main(): Promise<void> {
   mkdirSync(SOURCE_DIR, { recursive: true });
   const outputs: [string, Uint8Array][] = [
     ["gate-arch.glb", await buildGateArch()],
-    ["tarmac.png", await makeTexturePng()],
     ...makeAudioLoops(),
+    ...(await buildHeroAssets()),
   ];
   for (const [name, bytes] of outputs) {
     writeFileSync(join(SOURCE_DIR, name), bytes);

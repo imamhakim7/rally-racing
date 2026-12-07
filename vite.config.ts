@@ -29,6 +29,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".wav": "audio/wav",
   ".glb": "model/gltf-binary",
   ".ktx2": "image/ktx2",
+  ".svg": "image/svg+xml",
 };
 
 function serveAssetDist(): (req: unknown, res: unknown, next: () => void) => void {

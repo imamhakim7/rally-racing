@@ -48,6 +48,9 @@ async function optimizeByKind(
     case "model":
       return { ext: "glb", bytes: await optimizeGlb(bytes, { geometry }) };
     case "texture":
+      // SVG is vector UI art — served as-is (it is not a raster GPU texture, so
+      // it bypasses the KTX2/Basis encoder that raster PNGs go through).
+      if (ext.toLowerCase() === "svg") return { ext: "svg", bytes };
       return { ext: "ktx2", bytes: await encodeKtx2(bytes) };
     case "audio":
       // Source loops are 16-bit PCM WAV; encode to MP3 so the load budget

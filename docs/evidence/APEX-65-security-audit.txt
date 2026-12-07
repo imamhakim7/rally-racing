@@ -1,0 +1,89 @@
+APEX-65 — security audit transcript (raw evidence)
+Reviewer: seat-security · PR #65 · branch feat/APEX-65-real-asset-pack-hero-car
+Base: origin/main   Head: 2015918
+
+================================================================================
+1) Dependency risk (OWASP A06)
+================================================================================
+$ git diff origin/main...HEAD --name-only | grep -E 'package.json|bun.lock'
+NONE (no dependency changes in this PR)
+
+$ bun audit
+bun audit v1.4.4 (38afee6c8)
+No vulnerabilities found (checked 146 packages) [360.00ms]
+
+================================================================================
+2) Secret scan (added lines only)
+================================================================================
+$ git diff origin/main...HEAD | grep -E '^\+' | grep -iE \
+    "AKIA|ASIA|ghp_|gho_|github_pat|sk-|xox[baprs]-|-----BEGIN|eyJ[A-Za-z0-9_-]{10,}|password|secret|api[_-]?key|token=|Authorization"
+(no matches)
+
+$ grep -rniE "process\.env|SARAWEDI|API_KEY|TOKEN" \
+    docs/evidence/APEX-65-*.json docs/evidence/APEX-65-*.txt docs/openspecs/APEX-65.md
+(no matches)
+
+================================================================================
+3) Injection scan (OWASP A03)
+================================================================================
+$ git diff origin/main...HEAD -- src scripts vite.config.ts | \
+    grep -inE "innerHTML|outerHTML|document.write|eval\(|new Function|dangerouslySet"
+(only a comment stating innerHTML is avoided; no sinks)
+
+$ grep -rn "fetch(" src/assets/*.ts
+src/assets/loader.ts:164:  const response = await fetch(url);   # manifest fetch, url = resolveAssetUrl('assets/manifest.json', document.baseURI)
+
+================================================================================
+4) SVG asset inspection
+================================================================================
+$ cat assets/source/apex-logo.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="160" viewBox="0 0 640 160"
+     role="img" aria-label="Apex Rally"><path .../><path .../><rect .../>…</svg>
+# 8 <path>/<rect> nodes; no <script>, no on*= handlers, no external refs.
+# Loaded via an <img> element built with document.createElement (no innerHTML).
+
+================================================================================
+5) Same-origin runtime network audit (Playwright, built bundle)
+================================================================================
+stages: alpine-forest, desert-dunes, valley-rally
+{
+  "origin": "http://127.0.0.1:<ephemeral>",
+  "totalRequests": 84,
+  "externalRequests": []
+}
+same-origin asset fetches observed:
+  /assets/manifest.json
+  /assets/models/car-hero.42abdc3e.glb
+  /assets/models/car-hero-lod1.87f9ad0e.glb
+  /assets/textures/{tarmac,gravel,dirt,grass,water,sand,snow,mud,clouds}.*.ktx2
+  /assets/textures/apex-logo.d245f055.svg
+  /assets/audio/{engine,impact,opponent,rain,tyres,wind}.*.mp3
+  /assets/basis_transcoder-*.js  /assets/basis_transcoder-*.wasm
+
+$ grep -rohE "https?://[a-zA-Z0-9._-]+" dist/assets/*.js dist/index.html | sort -u
+http://localhost
+http://www.w3.org
+
+================================================================================
+6) Cache headers (OWASP A05 / acceptance: cache headers verified)
+================================================================================
+$ bun run verify:headers   (exit 0)
+PASS  /assets/textures/apex-logo.d245f055.svg   public, max-age=31536000, immutable
+PASS  /assets/models/car-hero.42abdc3e.glb       public, max-age=31536000, immutable
+PASS  /assets/textures/*.ktx2                    public, max-age=31536000, immutable
+PASS  /index.html                                no-store
+(no FAIL)
+
+================================================================================
+7) Binary asset strings scan
+================================================================================
+$ for f in assets/source/*.{glb,wav,png}; do strings -n 8 "$f" | \
+    grep -iE "https?://|BEGIN |PRIVATE|AKIA|password|<script|javascript:|onerror=|onload=" ; done
+(no matches; glTF/WAV/PNG carry data only)
+
+================================================================================
+RESULT
+================================================================================
+No Critical or High findings. No exploitable issue. No blocking bug ticket.
+SEC-1 (loader accepts absolute manifest URLs) — Low / defense-in-depth, not reachable.
+SEC-2 (no CSP / nosniff)            — Informational, pre-existing, out of scope.

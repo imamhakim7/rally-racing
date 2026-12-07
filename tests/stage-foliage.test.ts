@@ -144,6 +144,27 @@ describe("#APEX-29 foliage layer", () => {
       geometry.dispose();
     }
   });
+
+  it("sits every instance on the rendered terrain surface (no floating bushes)", () => {
+    const c = circuit();
+    const { terrain, foliage } = layer(c);
+    terrain.mesh.updateMatrixWorld(true);
+    const raycaster = new THREE.Raycaster();
+    const down = new THREE.Vector3(0, -1, 0);
+    const meshes = foliage.group.children as THREE.InstancedMesh[];
+    for (const mesh of meshes) {
+      for (let i = 0; i < mesh.count; i += 1) {
+        const matrix = instanceMatrix(mesh, i);
+        const position = new THREE.Vector3().setFromMatrixPosition(matrix);
+        raycaster.set(new THREE.Vector3(position.x, 2000, position.z), down);
+        const [hit] = raycaster.intersectObject(terrain.mesh, false);
+        expect(hit, mesh.name).toBeDefined();
+        // The instance base (y=0 of the unit primitive) must rest on the terrain
+        // mesh it was scattered over — any gap is a "floating" shrub/rock.
+        expect(Math.abs(position.y - (hit?.point.y ?? position.y))).toBeLessThan(0.05);
+      }
+    }
+  });
 });
 
 /** The nearest spline sample's position (samples are ~0.5 m apart, so lateral

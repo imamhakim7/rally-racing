@@ -113,6 +113,25 @@ describe("stage world", () => {
     expect(minimumUp).toBeGreaterThan(0.9);
     disposeStageWorld(world);
   });
+
+  it("keeps the start line inside the road ribbon (never on the shoulder)", () => {
+    const circuit = fixtureCircuit();
+    const world = buildStageWorld(circuit);
+    const line = world.group.getObjectByName("start-line") as THREE.Mesh;
+    expect(line).toBeDefined();
+
+    const half = circuit.road.width / 2;
+    const position = line.geometry.getAttribute("position");
+    for (let i = 0; i < position.count; i += 1) {
+      const x = position.getX(i);
+      const z = position.getZ(i);
+      const projection = world.containment.project(x, z);
+      // A ribbon swept across the road stays within the road half-width at every
+      // vertex; a straight `boxMesh` over a curved/banked start would not.
+      expect(Math.abs(projection.lateral)).toBeLessThanOrEqual(half + 1e-4);
+    }
+    disposeStageWorld(world);
+  });
 });
 
 describe("#APEX-29 world foliage", () => {

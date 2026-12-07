@@ -1,0 +1,53 @@
+Asset budget report — APEX-65
+profile=slow-4g geometry=meshopt generatedAt=2026-12-07T19:35:37.831Z
+
+ASSET BUDGET: PASS
+  ok  apex-logo                       656 /     131072 B (texture)
+  ok  boulder                        2348 /     262144 B (model)
+  ok  car-hero                       8232 /     262144 B (model)
+  ok  car-hero-lod1                  2716 /     262144 B (model)
+  ok  clouds                        18273 /     131072 B (texture)
+  ok  dirt                           2466 /     131072 B (texture)
+  ok  engine                         4597 /      65536 B (audio)
+  ok  gate-arch                      4416 /     262144 B (model)
+  ok  grass                          2831 /     131072 B (texture)
+  ok  gravel                         3001 /     131072 B (texture)
+  ok  impact                         4597 /      65536 B (audio)
+  ok  mud                            2416 /     131072 B (texture)
+  ok  opponent                       4597 /      65536 B (audio)
+  ok  pine                           2284 /     262144 B (model)
+  ok  rain                           4597 /      65536 B (audio)
+  ok  sand                           2218 /     131072 B (texture)
+  ok  snow                            677 /     131072 B (texture)
+  ok  tarmac                         2593 /     131072 B (texture)
+  ok  tyres                          4597 /      65536 B (audio)
+  ok  water                          2407 /     131072 B (texture)
+  ok  wind                           4597 /      65536 B (audio)
+  total      85116 /     524288 B
+
+Content-addressed assets:
+  /assets/textures/apex-logo.d245f055.svg  (656 B, sha256:d245f055)
+  /assets/models/boulder.683ad341.glb  (2348 B, sha256:683ad341)
+  /assets/models/car-hero.29297d94.glb  (8232 B, sha256:29297d94)
+  /assets/models/car-hero-lod1.87f9ad0e.glb  (2716 B, sha256:87f9ad0e)
+  /assets/textures/clouds.6aa9970c.ktx2  (18273 B, sha256:6aa9970c)
+  /assets/textures/dirt.1168873f.ktx2  (2466 B, sha256:1168873f)
+  /assets/audio/engine.ab4f8d1b.mp3  (4597 B, sha256:ab4f8d1b)
+  /assets/models/gate-arch.f7717c9f.glb  (4416 B, sha256:f7717c9f)
+  /assets/textures/grass.03e52051.ktx2  (2831 B, sha256:03e52051)
+  /assets/textures/gravel.45f322d6.ktx2  (3001 B, sha256:45f322d6)
+  /assets/audio/impact.3e0bbe47.mp3  (4597 B, sha256:3e0bbe47)
+  /assets/textures/mud.a0822924.ktx2  (2416 B, sha256:a0822924)
+  /assets/audio/opponent.d8ed608e.mp3  (4597 B, sha256:d8ed608e)
+  /assets/models/pine.94367336.glb  (2284 B, sha256:94367336)
+  /assets/audio/rain.a4996fe0.mp3  (4597 B, sha256:a4996fe0)
+  /assets/textures/sand.3344cd8e.ktx2  (2218 B, sha256:3344cd8e)
+  /assets/textures/snow.8e9f7f68.ktx2  (677 B, sha256:8e9f7f68)
+  /assets/textures/tarmac.a16b381e.ktx2  (2593 B, sha256:a16b381e)
+  /assets/audio/tyres.1b345026.mp3  (4597 B, sha256:1b345026)
+  /assets/textures/water.16c44f3b.ktx2  (2407 B, sha256:16c44f3b)
+  /assets/audio/wind.6327af18.mp3  (4597 B, sha256:6327af18)
+
+Cold-start load [slow-4g] trials=200 seed=1: p50=1334.9ms (budget 1500ms), p95=1392.2ms (budget 2500ms) → PASS
+
+OVERALL: PASS

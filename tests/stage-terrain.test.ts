@@ -60,6 +60,30 @@ describe("stage terrain (#APEX-28)", () => {
     }
   });
 
+  it("confines every road/surface vertex to the road half-width (no water spans the edge)", () => {
+    // The reviewer flag "water span crosses the road edge" was traced to the road
+    // surface paint (the water ford is a per-vertex colour on the ROAD ribbon,
+    // there is no separate water mesh). Defensive proof: every road vertex — and
+    // therefore every surface colour, water included — lies ON the centreline ±
+    // half-width, never a hair past the road edge onto the shoulder.
+    for (const circuit of stages) {
+      const spline = sampleSpline(circuit.spline, circuit.road.sampleStep);
+      const world = buildStageWorld(circuit);
+      const position = world.road.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const half = circuit.road.width / 2;
+      for (let i = 0; i < spline.count; i += 1) {
+        const center = spline.positionAt(i);
+        for (const edge of [0, 1]) {
+          const x = position.getX(i * 2 + edge);
+          const z = position.getZ(i * 2 + edge);
+          const lateral = Math.hypot(x - center.x, z - center.z);
+          expect(lateral, `${circuit.id} vertex ${i}/${edge}`).toBeLessThanOrEqual(half + 1e-3);
+        }
+      }
+      disposeStageWorld(world);
+    }
+  });
+
   it("is deterministic per stage seed (AC4)", () => {
     const circuit = stages[0]!;
     const spline = sampleSpline(circuit.spline, circuit.road.sampleStep);

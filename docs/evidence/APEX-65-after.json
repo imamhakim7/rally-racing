@@ -1,0 +1,195 @@
+{
+  "ok": true,
+  "label": "after",
+  "origin": "http://127.0.0.1:44219",
+  "stages": [
+    {
+      "id": "alpine-forest",
+      "biome": "forest",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-65-after-alpine-forest.png"
+    },
+    {
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-65-after-canyon-sprint.png"
+    },
+    {
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-65-after-coastal-cliffs.png"
+    },
+    {
+      "id": "desert-dunes",
+      "biome": "desert",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-65-after-desert-dunes.png"
+    },
+    {
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-65-after-mountain-pass.png"
+    },
+    {
+      "id": "valley-rally",
+      "biome": "valley",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-65-after-valley-rally.png"
+    }
+  ],
+  "menu": {
+    "count": 2,
+    "png": "APEX-65-after-menu.png"
+  },
+  "vsCpu": "APEX-65-after-vs-cpu.png",
+  "pixel": [
+    {
+      "id": "alpine-forest",
+      "meanLum": 74.2,
+      "skyRatio": 0.072,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 17
+    },
+    {
+      "id": "canyon-sprint",
+      "meanLum": 83.8,
+      "skyRatio": 0.061,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 0
+    },
+    {
+      "id": "coastal-cliffs",
+      "meanLum": 120.5,
+      "skyRatio": 0.201,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 5
+    },
+    {
+      "id": "desert-dunes",
+      "meanLum": 131.2,
+      "skyRatio": 0.23,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 8
+    },
+    {
+      "id": "mountain-pass",
+      "meanLum": 90.3,
+      "skyRatio": 0.035,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 28
+    },
+    {
+      "id": "valley-rally",
+      "meanLum": 93,
+      "skyRatio": 0.14,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 29
+    }
+  ],
+  "problems": []
+}

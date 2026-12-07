@@ -57,23 +57,64 @@ describe("runPipeline", () => {
       seed: 1,
     });
 
-    expect(result.manifest.assets).toHaveLength(6);
-    expect(result.manifest.assets.map((a) => a.kind).sort()).toEqual([
-      "audio",
-      "audio",
-      "audio",
-      "audio",
-      "model",
-      "texture",
-    ]);
+    expect(result.manifest.assets).toHaveLength(21);
+    const kinds = result.manifest.assets.map((a) => a.kind);
+    expect(kinds.filter((k) => k === "audio")).toHaveLength(6);
+    expect(kinds.filter((k) => k === "model")).toHaveLength(5);
+    expect(kinds.filter((k) => k === "texture")).toHaveLength(10);
+
     // #APEX-17: source WAV loops are encoded to MP3 within the audio budget.
     const audio = result.manifest.assets.filter((a) => a.kind === "audio");
-    expect(audio.map((a) => a.logicalName).sort()).toEqual(["engine", "rain", "tyres", "wind"]);
+    expect(audio.map((a) => a.logicalName).sort()).toEqual([
+      "engine",
+      "impact",
+      "opponent",
+      "rain",
+      "tyres",
+      "wind",
+    ]);
     for (const asset of audio) {
       expect(asset.contentType).toBe("audio/mpeg");
       expect(asset.url).toMatch(/\.mp3$/);
       expect(asset.bytes).toBeLessThanOrEqual(budgets.perAsset.audio);
     }
+
+    // #APEX-65: the hero car LODs + biome kits ship as glb models.
+    const models = result.manifest.assets.filter((a) => a.kind === "model");
+    expect(models.map((a) => a.logicalName).sort()).toEqual([
+      "boulder",
+      "car-hero",
+      "car-hero-lod1",
+      "gate-arch",
+      "pine",
+    ]);
+    for (const asset of models) {
+      expect(asset.contentType).toBe("model/gltf-binary");
+      expect(asset.url).toMatch(/\.glb$/);
+    }
+
+    // #APEX-65: biome ground + sky textures compress to KTX2; the UI logo stays SVG.
+    const textures = result.manifest.assets.filter((a) => a.kind === "texture");
+    expect(textures.map((a) => a.logicalName).sort()).toEqual([
+      "apex-logo",
+      "clouds",
+      "dirt",
+      "grass",
+      "gravel",
+      "mud",
+      "sand",
+      "snow",
+      "tarmac",
+      "water",
+    ]);
+    const svg = textures.find((a) => a.logicalName === "apex-logo");
+    expect(svg?.contentType).toBe("image/svg+xml");
+    expect(svg?.url).toMatch(/\.svg$/);
+    for (const asset of textures.filter((a) => a.logicalName !== "apex-logo")) {
+      expect(asset.contentType).toBe("image/ktx2");
+      expect(asset.url).toMatch(/\.ktx2$/);
+    }
+
     expect(result.budget.ok).toBe(true);
     expect(result.load.ok).toBe(true);
 
@@ -84,7 +125,7 @@ describe("runPipeline", () => {
       expect(existsSync(join(outDir, rel))).toBe(true);
     }
     const manifest = readManifest(join(outDir, "manifest.json"));
-    expect(manifest.totals.count).toBe(6);
+    expect(manifest.totals.count).toBe(21);
   });
 
   it("is reproducible: identical manifests for unchanged inputs", async () => {

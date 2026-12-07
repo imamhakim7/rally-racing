@@ -78,6 +78,8 @@ export interface AiRaceScene extends SceneHandle {
   readonly world: StageWorld;
   /** Sky/weather rig (#APEX-29): owns the lights, background and fog. */
   readonly sky: SkyRig;
+  /** Hero-car skin targets (#APEX-65); upgraded in place once the GLB arrives. */
+  readonly carMeshes: readonly THREE.Group[];
   /** The weather preset the race physics is currently driving under (#APEX-42). */
   readonly weather: WeatherPreset;
   /** Switch weather at runtime; the grip the cars read follows on the next step. */
@@ -283,6 +285,7 @@ export function createAiRaceScene(
     setWeather(preset: WeatherPreset) {
       return sky.setWeather(preset).weather;
     },
+    carMeshes,
     ghostFinishOrder() {
       return ghost ? ghost.finishOrder : null;
     },

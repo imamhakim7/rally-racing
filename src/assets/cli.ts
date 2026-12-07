@@ -24,7 +24,7 @@ const ROOT = process.cwd();
 const SOURCE_DIR = join(ROOT, "assets/source");
 const OUT_DIR = join(ROOT, "assets/dist");
 const EVIDENCE_DIR = join(ROOT, "docs/evidence");
-const TICKET = "APEX-6";
+const TICKET = "APEX-65";
 
 function loadJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, "utf8")) as T;
