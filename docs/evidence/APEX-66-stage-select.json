@@ -12,9 +12,38 @@
     },
     {
       "viewport": "phone-390x844",
+      "phase": "stage_select_hit",
+      "raceFound": true,
+      "hitIsRace": true,
+      "hitClass": "apex-btn apex-btn--primary",
+      "hasTouch": true,
+      "touchHidden": true,
+      "touchVisible": false
+    },
+    {
+      "viewport": "phone-390x844",
       "phase": "racing",
       "menuHidden": true,
-      "pillHidden": false
+      "pillHidden": false,
+      "hasTouch": true,
+      "touchHidden": false
+    },
+    {
+      "viewport": "phone-390x844",
+      "phase": "racing_throttle",
+      "throttleMoved": true
+    },
+    {
+      "viewport": "phone-390x844",
+      "phase": "chrome_sync",
+      "whileMenuHidden": {
+        "pillHidden": false,
+        "touchHidden": false
+      },
+      "whileMenuShown": {
+        "pillHidden": true,
+        "touchHidden": true
+      }
     },
     {
       "viewport": "desktop-1440x900",
@@ -27,9 +56,21 @@
     },
     {
       "viewport": "desktop-1440x900",
+      "phase": "stage_select_hit",
+      "raceFound": true,
+      "hitIsRace": true,
+      "hitClass": "apex-btn apex-btn--primary",
+      "hasTouch": false,
+      "touchHidden": null,
+      "touchVisible": false
+    },
+    {
+      "viewport": "desktop-1440x900",
       "phase": "racing",
       "menuHidden": true,
-      "pillHidden": false
+      "pillHidden": false,
+      "hasTouch": false,
+      "touchHidden": null
     }
   ],
   "problems": []

@@ -23,13 +23,23 @@ describe("menu shell layout (#APEX-66)", () => {
   });
 });
 
-// #APEX-66 — hide the persistent Settings pill while the shell menu is open.
-describe("settings-pill visibility coordination (#APEX-66)", () => {
+// #APEX-66 / #APEX-67 — hide gameplay chrome (the persistent Settings pill AND the
+// on-screen touch controls) while the shell menu is open, through ONE predicate.
+describe("gameplay-chrome visibility coordination (#APEX-66)", () => {
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
 
-  it("hides the persistent pill while the menu is visible and shows it when the menu hides", () => {
-    expect(main).toMatch(/settingsPanel\.element\.hidden = !menu\.element\.hidden/);
-    expect(main).toMatch(/new MutationObserver\(syncSettingsPillWithMenu\)\.observe\(menu\.element/);
+  it("drives both chrome surfaces from the shared predicate keyed on the menu's hidden attribute", () => {
+    expect(main).toMatch(/const visible = gameplayChromeVisible\(menu\.element\.hidden\)/);
+    expect(main).toMatch(/settingsPanel\.element\.hidden = !visible/);
+    expect(main).toMatch(/touch\?\.setVisible\(visible\)/);
+  });
+
+  it("observes the menu hidden attribute with the single sync function", () => {
+    expect(main).toMatch(/new MutationObserver\(syncGameplayChromeWithMenu\)\.observe\(menu\.element/);
     expect(main).toMatch(/attributeFilter:\s*\["hidden"\]/);
+  });
+
+  it("never shows the touch layer unconditionally at boot", () => {
+    expect(main).not.toMatch(/touch\?\.setVisible\(true\)/);
   });
 });

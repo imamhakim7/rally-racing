@@ -173,8 +173,38 @@ try {
     if (measure.pillToggleRect) {
       fail(`${viewport.name}: persistent Settings pill still has geometry while the menu is open`);
     }
-    if (errors.length > 0) {
-      for (const e of errors) fail(`${viewport.name}: ${e}`);
+
+    // #APEX-67 — a tap on the Race button must hit the button, never the steering
+    // pad or any other gameplay-chrome overlay.
+    const hitTest = await page.evaluate(() => {
+      const race = [...document.querySelectorAll("#menu .apex-btn--primary")].find(
+        (b) => (b.textContent ?? "").trim() === "Race",
+      );
+      if (!race) return { raceFound: false, touchVisible: false };
+      race.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const rect = race.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(cx, cy);
+      const touch = document.querySelector(".apex-touch");
+      const touchVisible = Boolean(touch && !touch.hidden);
+      return {
+        raceFound: true,
+        hitIsRace: hit === race || (hit instanceof Element && race.contains(hit)),
+        hitClass: hit instanceof Element ? hit.className : null,
+        hasTouch: Boolean(touch),
+        touchHidden: touch ? touch.hidden : null,
+        touchVisible,
+      };
+    });
+    report.cases.push({ viewport: viewport.name, phase: "stage_select_hit", ...hitTest });
+    if (!hitTest.raceFound) {
+      fail(`${viewport.name}: Race button not found during stage select`);
+    } else if (!hitTest.hitIsRace) {
+      fail(`${viewport.name}: elementFromPoint(Race centre) = ${hitTest.hitClass ?? "null"} (expected the Race button)`);
+    }
+    if (hitTest.touchVisible) {
+      fail(`${viewport.name}: a .apex-touch control is visible over the stage-select menu`);
     }
 
     // Prove the pill returns over the live race (the #APEX-12 surface stays reachable).
@@ -185,15 +215,100 @@ try {
       () => document.querySelector(".apex-hud")?.dataset.phase === "racing",
       15_000,
     );
-    const racingPill = await page.evaluate(() => {
+    const racingState = await page.evaluate(() => {
       const menu = document.querySelector("#menu .apex-menu");
       const pill = document.querySelector(".apex-settings-root");
-      return { menuHidden: menu ? menu.hidden : null, pillHidden: pill ? pill.hidden : null };
+      const touch = document.querySelector(".apex-touch");
+      return {
+        menuHidden: menu ? menu.hidden : null,
+        pillHidden: pill ? pill.hidden : null,
+        hasTouch: Boolean(touch),
+        touchHidden: touch ? touch.hidden : null,
+      };
     });
-    if (racingPill.pillHidden !== false) {
+    if (racingState.pillHidden !== false) {
       fail(`${viewport.name}: Settings pill hidden during the race (pause → Settings would be unreachable)`);
     }
-    report.cases.push({ viewport: viewport.name, phase: "racing", ...racingPill });
+    report.cases.push({ viewport: viewport.name, phase: "racing", ...racingState });
+
+    if (viewport.hasTouch) {
+      // The touch layer must stay live during the race: visible, and a synthetic
+      // throttle hold still drives the car (#APEX-67 fold — the fix must not break
+      // touch steering).
+      if (racingState.touchHidden !== false) {
+        fail(`${viewport.name}: touch controls hidden during the race (a phone player could not steer)`);
+      }
+      const beforePos = await page.evaluate(() => {
+        const p = window.apexStage?.player?.position?.();
+        return p ? { x: p.x, z: p.z } : null;
+      });
+      try {
+        await page.locator(".apex-touch__btn--throttle").dispatchEvent("pointerdown", {
+          pointerId: 1,
+          pointerType: "touch",
+          isPrimary: true,
+          bubbles: true,
+        });
+        await page.waitForTimeout(900);
+        await page.locator(".apex-touch__btn--throttle").dispatchEvent("pointerup", {
+          pointerId: 1,
+          pointerType: "touch",
+          isPrimary: true,
+          bubbles: true,
+        });
+      } catch {
+        // Leave throttleMoved false; the assertion below reports it.
+      }
+      const afterPos = await page.evaluate(() => {
+        const p = window.apexStage?.player?.position?.();
+        return p ? { x: p.x, z: p.z } : null;
+      });
+      const throttleMoved =
+        beforePos !== null &&
+        afterPos !== null &&
+        Math.hypot(afterPos.x - beforePos.x, afterPos.z - beforePos.z) > 0.3;
+      report.cases.push({ viewport: viewport.name, phase: "racing_throttle", throttleMoved });
+      if (!throttleMoved) {
+        fail(`${viewport.name}: synthetic throttle touch did not move the car during the race`);
+      }
+
+      // One predicate rules both surfaces: toggling menu.hidden flips the settings
+      // pill and the touch layer together (the #APEX-67 drift guard).
+      const chromeSync = await page.evaluate(async () => {
+        const menu = document.querySelector("#menu .apex-menu");
+        const pill = document.querySelector(".apex-settings-root");
+        const touch = document.querySelector(".apex-touch");
+        const read = () => ({
+          pillHidden: pill ? pill.hidden : null,
+          touchHidden: touch ? touch.hidden : null,
+        });
+        const tick = () => new Promise((resolve) => setTimeout(resolve, 30));
+        menu.hidden = true;
+        await tick();
+        const whileMenuHidden = read();
+        menu.hidden = false;
+        await tick();
+        const whileMenuShown = read();
+        return { whileMenuHidden, whileMenuShown };
+      });
+      report.cases.push({ viewport: viewport.name, phase: "chrome_sync", ...chromeSync });
+      const hiddenStateValid =
+        chromeSync.whileMenuHidden.pillHidden === false && chromeSync.whileMenuHidden.touchHidden === false;
+      const shownStateValid =
+        chromeSync.whileMenuShown.pillHidden === true && chromeSync.whileMenuShown.touchHidden === true;
+      if (!hiddenStateValid || !shownStateValid) {
+        fail(
+          `${viewport.name}: settings pill and touch layer drifted (menu hidden: ${JSON.stringify(chromeSync.whileMenuHidden)}, shown: ${JSON.stringify(chromeSync.whileMenuShown)})`,
+        );
+      }
+    } else if (racingState.hasTouch) {
+      // The keyboard path on desktop must be unchanged: no touch layer at all.
+      fail(`${viewport.name}: desktop unexpectedly has a .apex-touch layer`);
+    }
+
+    if (errors.length > 0) {
+      for (const e of errors) fail(`${viewport.name}: ${e}`);
+    }
 
     await page.close();
   }

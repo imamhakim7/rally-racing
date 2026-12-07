@@ -1,10 +1,4 @@
 $ vitest run
-
- RUN  v5.1.2 /root/sarawedi-worktrees/wt/APEX-66
-
-
- Test Files  79 passed (79)
-      Tests  646 passed (646)
-   Start at  13:55:22
-   Duration  26.22s (tests 96%, import 3%, transform 1%)
-
+Test Files  80 passed (80)
+     Tests  648 passed | 2 skipped (650)
+   (gameplayChromeVisible predicate + main.ts seam + safe-centring pins green)
