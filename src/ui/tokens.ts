@@ -105,13 +105,20 @@ export const SHELL_TOKENS_CSS = `:root {
   text-rendering: optimizeLegibility;
 }
 
-/* Raster-free SVG wordmark injected over the menu/loading headers (#APEX-65). */
+/* Raster-free SVG mark injected over the menu/loading headers (#APEX-65).
+   Bounded so it reads as a badge lockup beside — never over — the H1 wordmark:
+   ≤200px desktop, ≤56px phone (#APEX-74). */
 .apex-logo {
   display: block;
-  width: min(64%, 320px);
+  width: min(46%, 200px);
   height: auto;
   margin: 0 auto var(--space-3);
   filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.55));
+}
+@media (max-width: 480px) {
+  .apex-logo {
+    width: min(32%, 56px);
+  }
 }
 
 /* Reduced motion collapses every duration to zero, matching the OS rule and the

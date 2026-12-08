@@ -1,0 +1,6 @@
+
+ Test Files  87 passed (87)
+      Tests  694 passed (694)
+   Start at  07:21:18
+   Duration  36.94s (tests 97%, import 2%)
+
