@@ -1,7 +1,7 @@
 {
   "ok": true,
   "label": "after",
-  "origin": "http://127.0.0.1:44219",
+  "origin": "http://127.0.0.1:43955",
   "stages": [
     {
       "id": "alpine-forest",
@@ -160,7 +160,7 @@
     },
     {
       "id": "coastal-cliffs",
-      "meanLum": 120.5,
+      "meanLum": 122.3,
       "skyRatio": 0.201,
       "skyOk": true,
       "marginWhite": 0,
@@ -191,5 +191,6 @@
       "marginCyan": 29
     }
   ],
+  "beforeProcedural": true,
   "problems": []
 }

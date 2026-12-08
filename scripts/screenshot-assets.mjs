@@ -106,6 +106,15 @@ const HIDE_MENU = () => {
 // look — no hero clone, no ground textures. Bounce through a different stage when
 // the target is already current so the rebuild (and therefore the procedural
 // world) is guaranteed even for the boot stage.
+//
+// #APEX-71: this is only honest if the boot-time `applyVisuals()` can no longer
+// fire. `loadVisualAssets()` runs once at boot and skins the CURRENT world when its
+// assets resolve, so a "before" rebuild made while that load is still pending can
+// be re-skinned in place — the first stage then captured the "after" look
+// (committed `APEX-65-before.json` shows `alpine-forest` with `terrainMap:'ground'`).
+// `captureBefore` therefore waits for `window.apexAssetUsage.ready` (which settles
+// on success AND failure) before the first rebuild, so no skinning can land between
+// a rebuild and its screenshot.
 const FORCE_PROCEDURAL = (target) => {
   const sc = window.apexStage?.scene;
   if (!sc) return null;
@@ -223,6 +232,20 @@ try {
   await beforePage.goto(`${origin}/`, { waitUntil: "load" });
   await waitForFunction(beforePage, () => Boolean(window.apexStage?.app), 15_000);
   await beforePage.evaluate(HIDE_MENU);
+  // #APEX-71: wait for the boot-time visual-asset load to *settle* before any
+  // "before" capture. `applyVisuals()` runs exactly once, at the end of
+  // `loadVisualAssets()`, so a procedural rebuild while that promise is pending
+  // can still be re-skinned in place afterwards — the first stage's "before" would
+  // then show the "after" look. Once `ready` is settled no further skinning can
+  // happen, so `FORCE_PROCEDURAL` below stays procedural through the screenshot.
+  await beforePage.evaluate(async () => {
+    try {
+      await window.apexAssetUsage?.ready;
+    } catch {
+      // Unreachable: `loadVisualAssets` catches its own failures, so `ready`
+      // resolves empty-handed and the world simply stays procedural.
+    }
+  });
 
   // ---- after (asset pack, player camera) --------------------------------
   const captureAfter = async (id) => {
@@ -321,12 +344,30 @@ try {
         s.carCount === 1,
     ) &&
     pixel.every((row) => row.skyOk);
-  const beforeReport = { ok: problems.length === 0, label: "before", origin, stages: staging, problems };
-  const report = { ok, label, origin, stages, menu: logo, vsCpu: vsCpuShot, pixel, problems };
+  // #APEX-71: the "before" capture is only honest if every stage is still the
+  // procedural world — no ground `terrainMap` and (by construction) `asset:null`.
+  // The released race let `alpine-forest` capture `terrainMap:'ground'` while still
+  // reporting `ok:true`, so the invariant is now asserted instead of assumed.
+  const beforeOk =
+    staging.length === STAGES.length &&
+    staging.every((s) => s.terrainMap === null) &&
+    problems.length === 0;
+  const beforeReport = { ok: beforeOk, label: "before", origin, stages: staging, problems };
+  const report = {
+    ok,
+    label,
+    origin,
+    stages,
+    menu: logo,
+    vsCpu: vsCpuShot,
+    pixel,
+    beforeProcedural: beforeOk,
+    problems,
+  };
   await writeFile(join(outDir, "APEX-65-before.json"), `${JSON.stringify(beforeReport, null, 2)}\n`);
   await writeFile(join(outDir, `APEX-65-${label}.json`), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
-  if (!report.ok) process.exitCode = 1;
+  if (!report.ok || !beforeOk) process.exitCode = 1;
 } finally {
   await browser.close().catch(() => {});
   server.close();
