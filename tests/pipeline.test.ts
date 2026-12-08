@@ -57,11 +57,11 @@ describe("runPipeline", () => {
       seed: 1,
     });
 
-    expect(result.manifest.assets).toHaveLength(21);
+    expect(result.manifest.assets).toHaveLength(29);
     const kinds = result.manifest.assets.map((a) => a.kind);
     expect(kinds.filter((k) => k === "audio")).toHaveLength(6);
     expect(kinds.filter((k) => k === "model")).toHaveLength(5);
-    expect(kinds.filter((k) => k === "texture")).toHaveLength(10);
+    expect(kinds.filter((k) => k === "texture")).toHaveLength(18);
 
     // #APEX-17: source WAV loops are encoded to MP3 within the audio budget.
     const audio = result.manifest.assets.filter((a) => a.kind === "audio");
@@ -93,19 +93,28 @@ describe("runPipeline", () => {
       expect(asset.url).toMatch(/\.glb$/);
     }
 
-    // #APEX-65: biome ground + sky textures compress to KTX2; the UI logo stays SVG.
+    // #APEX-65/#APEX-73: biome ground + sky compress to KTX2; the UI logo stays SVG,
+    // and every ground surface also ships a generated normal map.
     const textures = result.manifest.assets.filter((a) => a.kind === "texture");
     expect(textures.map((a) => a.logicalName).sort()).toEqual([
       "apex-logo",
       "clouds",
       "dirt",
+      "dirt-normal",
       "grass",
+      "grass-normal",
       "gravel",
+      "gravel-normal",
       "mud",
+      "mud-normal",
       "sand",
+      "sand-normal",
       "snow",
+      "snow-normal",
       "tarmac",
+      "tarmac-normal",
       "water",
+      "water-normal",
     ]);
     const svg = textures.find((a) => a.logicalName === "apex-logo");
     expect(svg?.contentType).toBe("image/svg+xml");
@@ -125,7 +134,7 @@ describe("runPipeline", () => {
       expect(existsSync(join(outDir, rel))).toBe(true);
     }
     const manifest = readManifest(join(outDir, "manifest.json"));
-    expect(manifest.totals.count).toBe(21);
+    expect(manifest.totals.count).toBe(29);
   });
 
   it("is reproducible: identical manifests for unchanged inputs", async () => {

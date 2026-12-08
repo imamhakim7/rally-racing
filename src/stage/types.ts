@@ -65,7 +65,7 @@ export type WeatherPreset = (typeof WEATHER_PRESETS)[number];
  * The low-poly primitive a foliage species is drawn with. The builder resolves
  * this through `FOLIAGE_GEOMETRY` (a lookup table), never a `biome` branch.
  */
-export const FOLIAGE_KINDS = ["conifer", "broadleaf", "shrub", "rock"] as const;
+export const FOLIAGE_KINDS = ["conifer", "broadleaf", "shrub", "rock", "tuft"] as const;
 
 export type FoliageKind = (typeof FOLIAGE_KINDS)[number];
 

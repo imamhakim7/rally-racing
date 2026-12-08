@@ -1,16 +1,16 @@
 {
   "ticket": "APEX-65",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T19:35:37.831Z",
+  "generatedAt": "2026-12-08T06:21:59.339Z",
   "profile": "slow-4g",
   "geometry": "meshopt",
   "ok": true,
   "totals": {
-    "bytes": 85116,
-    "count": 21,
+    "bytes": 85022,
+    "count": 29,
     "byKind": {
-      "texture": 37538,
-      "model": 19996,
+      "texture": 23584,
+      "model": 33856,
       "audio": 27582
     },
     "limitBytes": 524288
@@ -45,30 +45,37 @@
     {
       "logicalName": "car-hero",
       "kind": "model",
-      "url": "/assets/models/car-hero.29297d94.glb",
-      "hash": "29297d94",
-      "bytes": 8232
+      "url": "/assets/models/car-hero.bbe0503c.glb",
+      "hash": "bbe0503c",
+      "bytes": 18244
     },
     {
       "logicalName": "car-hero-lod1",
       "kind": "model",
-      "url": "/assets/models/car-hero-lod1.87f9ad0e.glb",
-      "hash": "87f9ad0e",
-      "bytes": 2716
+      "url": "/assets/models/car-hero-lod1.c1cf2d12.glb",
+      "hash": "c1cf2d12",
+      "bytes": 6564
     },
     {
       "logicalName": "clouds",
       "kind": "texture",
-      "url": "/assets/textures/clouds.6aa9970c.ktx2",
-      "hash": "6aa9970c",
-      "bytes": 18273
+      "url": "/assets/textures/clouds.c44881f8.ktx2",
+      "hash": "c44881f8",
+      "bytes": 2768
     },
     {
       "logicalName": "dirt",
       "kind": "texture",
-      "url": "/assets/textures/dirt.1168873f.ktx2",
-      "hash": "1168873f",
-      "bytes": 2466
+      "url": "/assets/textures/dirt.2af02214.ktx2",
+      "hash": "2af02214",
+      "bytes": 1486
+    },
+    {
+      "logicalName": "dirt-normal",
+      "kind": "texture",
+      "url": "/assets/textures/dirt-normal.887b8ed9.ktx2",
+      "hash": "887b8ed9",
+      "bytes": 1064
     },
     {
       "logicalName": "engine",
@@ -87,16 +94,30 @@
     {
       "logicalName": "grass",
       "kind": "texture",
-      "url": "/assets/textures/grass.03e52051.ktx2",
-      "hash": "03e52051",
-      "bytes": 2831
+      "url": "/assets/textures/grass.8eacf473.ktx2",
+      "hash": "8eacf473",
+      "bytes": 1601
+    },
+    {
+      "logicalName": "grass-normal",
+      "kind": "texture",
+      "url": "/assets/textures/grass-normal.81f45483.ktx2",
+      "hash": "81f45483",
+      "bytes": 1082
     },
     {
       "logicalName": "gravel",
       "kind": "texture",
-      "url": "/assets/textures/gravel.45f322d6.ktx2",
-      "hash": "45f322d6",
-      "bytes": 3001
+      "url": "/assets/textures/gravel.8fb7c974.ktx2",
+      "hash": "8fb7c974",
+      "bytes": 1583
+    },
+    {
+      "logicalName": "gravel-normal",
+      "kind": "texture",
+      "url": "/assets/textures/gravel-normal.10fb54a0.ktx2",
+      "hash": "10fb54a0",
+      "bytes": 1071
     },
     {
       "logicalName": "impact",
@@ -108,9 +129,16 @@
     {
       "logicalName": "mud",
       "kind": "texture",
-      "url": "/assets/textures/mud.a0822924.ktx2",
-      "hash": "a0822924",
-      "bytes": 2416
+      "url": "/assets/textures/mud.2d2834f7.ktx2",
+      "hash": "2d2834f7",
+      "bytes": 1470
+    },
+    {
+      "logicalName": "mud-normal",
+      "kind": "texture",
+      "url": "/assets/textures/mud-normal.dd0d9007.ktx2",
+      "hash": "dd0d9007",
+      "bytes": 1073
     },
     {
       "logicalName": "opponent",
@@ -136,23 +164,44 @@
     {
       "logicalName": "sand",
       "kind": "texture",
-      "url": "/assets/textures/sand.3344cd8e.ktx2",
-      "hash": "3344cd8e",
-      "bytes": 2218
+      "url": "/assets/textures/sand.973421fb.ktx2",
+      "hash": "973421fb",
+      "bytes": 1426
+    },
+    {
+      "logicalName": "sand-normal",
+      "kind": "texture",
+      "url": "/assets/textures/sand-normal.d8d7364a.ktx2",
+      "hash": "d8d7364a",
+      "bytes": 1092
     },
     {
       "logicalName": "snow",
       "kind": "texture",
-      "url": "/assets/textures/snow.8e9f7f68.ktx2",
-      "hash": "8e9f7f68",
-      "bytes": 677
+      "url": "/assets/textures/snow.a237b658.ktx2",
+      "hash": "a237b658",
+      "bytes": 1287
+    },
+    {
+      "logicalName": "snow-normal",
+      "kind": "texture",
+      "url": "/assets/textures/snow-normal.1e5c3382.ktx2",
+      "hash": "1e5c3382",
+      "bytes": 1061
     },
     {
       "logicalName": "tarmac",
       "kind": "texture",
-      "url": "/assets/textures/tarmac.a16b381e.ktx2",
-      "hash": "a16b381e",
-      "bytes": 2593
+      "url": "/assets/textures/tarmac.18102d8c.ktx2",
+      "hash": "18102d8c",
+      "bytes": 1372
+    },
+    {
+      "logicalName": "tarmac-normal",
+      "kind": "texture",
+      "url": "/assets/textures/tarmac-normal.0c48d66f.ktx2",
+      "hash": "0c48d66f",
+      "bytes": 1079
     },
     {
       "logicalName": "tyres",
@@ -164,9 +213,16 @@
     {
       "logicalName": "water",
       "kind": "texture",
-      "url": "/assets/textures/water.16c44f3b.ktx2",
-      "hash": "16c44f3b",
-      "bytes": 2407
+      "url": "/assets/textures/water.3d1f86f0.ktx2",
+      "hash": "3d1f86f0",
+      "bytes": 1336
+    },
+    {
+      "logicalName": "water-normal",
+      "kind": "texture",
+      "url": "/assets/textures/water-normal.ac2e5e50.ktx2",
+      "hash": "ac2e5e50",
+      "bytes": 1077
     },
     {
       "logicalName": "wind",
@@ -180,11 +236,11 @@
     "profile": "slow-4g",
     "trials": 200,
     "seed": 1,
-    "totalBytes": 85116,
-    "p50Ms": 1334.9086614362293,
-    "p95Ms": 1392.2460128897872,
-    "minMs": 1270.2157010451947,
-    "maxMs": 1400.1993860982777,
+    "totalBytes": 85022,
+    "p50Ms": 1484.4283590938378,
+    "p95Ms": 1541.7023885980957,
+    "minMs": 1419.8068440042362,
+    "maxMs": 1549.6469782984136,
     "budgetP50Ms": 1500,
     "budgetP95Ms": 2500,
     "ok": true

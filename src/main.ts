@@ -760,6 +760,7 @@ function bootGame(assessment: SupportAssessment): void {
   const heroCarColors = CAR_COLORS;
   let heroTemplate: Object3D | null = null;
   let groundTextures: GroundTextures = {};
+  let groundNormals: GroundTextures = {};
   let logoUrl: string | null = null;
 
   const usage: AssetUsageHandle = {
@@ -807,7 +808,7 @@ function bootGame(assessment: SupportAssessment): void {
     }
     // Biome ground textures on the current world (terrain + road surfaces).
     if (Object.keys(groundTextures).length > 0) {
-      skinWorldGround(aiRace ? aiRace.world : stageScene!.world, groundTextures);
+      skinWorldGround(aiRace ? aiRace.world : stageScene!.world, groundTextures, groundNormals);
       usage.groundTextures = GROUND_SURFACES.filter((s) => !!groundTextures[s]);
     }
   };
@@ -826,6 +827,15 @@ function bootGame(assessment: SupportAssessment): void {
       for (const [surface, texture] of textures) {
         if (texture) kept[surface] = texture;
       }
+      const normals = await Promise.all(
+        GROUND_SURFACES.map(
+          async (surface) => [surface, await loader.loadTexture(`${surface}-normal`)] as const,
+        ),
+      );
+      const keptNormals: GroundTextures = {};
+      for (const [surface, normal] of normals) {
+        if (normal) keptNormals[surface] = normal;
+      }
       const [hero, lod1, clouds] = await Promise.all([
         loader.loadModel("car-hero"),
         loader.loadModel("car-hero-lod1"),
@@ -834,6 +844,7 @@ function bootGame(assessment: SupportAssessment): void {
       heroTemplate = hero;
       logoUrl = loader.resolve("apex-logo") ?? null;
       groundTextures = kept;
+      groundNormals = keptNormals;
       usage.lod1Loaded = lod1 !== null;
 
       if (clouds) {

@@ -55,6 +55,9 @@ export const FOLIAGE_GEOMETRY: Record<FoliageKind, () => THREE.BufferGeometry> =
   shrub: () => unitPrimitive(new THREE.OctahedronGeometry(0.5, 0).scale(1, 0.8, 1)),
   // A flattened dodecahedron half-buried in the terrain.
   rock: () => unitPrimitive(new THREE.DodecahedronGeometry(0.5, 0).scale(1, 0.45, 1)),
+  // A thin 4-segment cone: 8 triangles (4 sides + 4 base) that reads as a grass
+  // tuft at racing distance; the instance radius keeps it a fine spike, not a bush.
+  tuft: () => unitPrimitive(new THREE.ConeGeometry(1, 1, 4, 1)),
 };
 
 /**
@@ -76,6 +79,7 @@ export const FOLIAGE_STYLE: Record<Biome, FoliageStyle> = {
     species: [
       { kind: "conifer", color: 0x2b4f3c, height: 10, radius: 2, per100m: 36, roughness: 0.9 },
       { kind: "rock", color: 0x8d8f94, height: 1.8, radius: 2.4, per100m: 26, roughness: 0.8 },
+      { kind: "tuft", color: 0x6f8f3f, height: 0.5, radius: 0.35, per100m: 40, roughness: 0.95 },
     ],
   },
   coastal: {
@@ -83,6 +87,7 @@ export const FOLIAGE_STYLE: Record<Biome, FoliageStyle> = {
     species: [
       { kind: "broadleaf", color: 0x5b8a4e, height: 5, radius: 2.8, per100m: 30, roughness: 0.85 },
       { kind: "shrub", color: 0x7f9a52, height: 1, radius: 1.2, per100m: 58, roughness: 0.95 },
+      { kind: "tuft", color: 0x8fb05a, height: 0.6, radius: 0.3, per100m: 50, roughness: 0.95 },
     ],
   },
   valley: {
@@ -90,6 +95,7 @@ export const FOLIAGE_STYLE: Record<Biome, FoliageStyle> = {
     species: [
       { kind: "broadleaf", color: 0x527f43, height: 7, radius: 3, per100m: 38, roughness: 0.85 },
       { kind: "shrub", color: 0x74924a, height: 1.3, radius: 1.2, per100m: 66, roughness: 0.95 },
+      { kind: "tuft", color: 0x6f9a4a, height: 0.55, radius: 0.35, per100m: 55, roughness: 0.95 },
     ],
   },
   canyon: {
@@ -97,6 +103,7 @@ export const FOLIAGE_STYLE: Record<Biome, FoliageStyle> = {
     species: [
       { kind: "rock", color: 0x9c7b5c, height: 2.6, radius: 3, per100m: 30, roughness: 0.82 },
       { kind: "shrub", color: 0x7a7442, height: 0.9, radius: 1, per100m: 44, roughness: 0.95 },
+      { kind: "tuft", color: 0xa08a4a, height: 0.45, radius: 0.3, per100m: 40, roughness: 0.95 },
     ],
   },
   desert: {
@@ -104,6 +111,7 @@ export const FOLIAGE_STYLE: Record<Biome, FoliageStyle> = {
     species: [
       { kind: "rock", color: 0xb08a5e, height: 2.2, radius: 2.6, per100m: 24, roughness: 0.8 },
       { kind: "shrub", color: 0x8b8b52, height: 0.8, radius: 0.9, per100m: 34, roughness: 0.95 },
+      { kind: "tuft", color: 0xb09a5e, height: 0.4, radius: 0.3, per100m: 30, roughness: 0.95 },
     ],
   },
   tundra: {
@@ -121,6 +129,7 @@ export const FOLIAGE_TRIANGLES: Record<FoliageKind, number> = {
   broadleaf: 20,
   shrub: 8,
   rock: 36,
+  tuft: 8,
 };
 
 /**
