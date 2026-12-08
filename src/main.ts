@@ -769,6 +769,13 @@ function bootGame(assessment: SupportAssessment): void {
     groundTextures: [],
     sky: false,
     logo: false,
+    // Settles when the boot-time `loadVisualAssets()` finishes (success OR the
+    // catch on failure): `applyVisuals()` runs at most once, at the end of that
+    // load, so evidence that must capture the un-skinned procedural world
+    // (#APEX-71) awaits this before rebuilding the stage — no in-place skinning
+    // can land between the rebuild and the screenshot. Reassigned when the load
+    // actually starts, below.
+    ready: Promise.resolve(),
     get count() {
       return (
         (this.loaded ? 1 : 0) +
@@ -839,7 +846,12 @@ function bootGame(assessment: SupportAssessment): void {
       // Assets unavailable: stay procedural, never break the boot.
     }
   };
-  void loadVisualAssets();
+  // #APEX-71: keep the settle signal for the boot-time load so the screenshot
+  // evidence script can wait for the ONE `applyVisuals()` call (above) to have
+  // already fired — and therefore never fire again mid-"before" capture — instead
+  // of racing it on the first stage. `loadVisualAssets` never rejects (the catch
+  // above), so `ready` resolves on success and failure alike.
+  usage.ready = loadVisualAssets();
 
   // #APEX-13: expose the frame-budget instrument for evidence scripts and the
   // browser smoke. The monitor owns the preset, the overlay is the display.
@@ -1176,6 +1188,12 @@ declare global {
     groundTextures: string[];
     sky: boolean;
     logo: boolean;
+    /**
+     * Settles when the boot-time visual-asset load finishes (success OR failure):
+     * `applyVisuals()` runs at most once, at the end of that load, so evidence that
+     * must capture the un-skinned procedural world awaits this before rebuilding.
+     */
+    ready: Promise<void>;
     /** Number of visuals applied (manifest + hero + LOD1 + ground + sky + logo). */
     count: number;
   }
