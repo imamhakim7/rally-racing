@@ -1,0 +1,135 @@
+{
+  "ok": true,
+  "origin": "http://127.0.0.1:43805",
+  "contact": [
+    {
+      "view": "front34",
+      "width": 1440,
+      "png": "APEX-73-contact-front34-1440.png",
+      "ndc": {
+        "xMin": -0.329,
+        "xMax": 0.302,
+        "yMin": -0.223,
+        "yMax": 0.231
+      },
+      "inFrame": true,
+      "fracW": 0.32,
+      "fracH": 0.23,
+      "ok": true
+    },
+    {
+      "view": "rear34",
+      "width": 1440,
+      "png": "APEX-73-contact-rear34-1440.png",
+      "ndc": {
+        "xMin": -0.342,
+        "xMax": 0.295,
+        "yMin": -0.227,
+        "yMax": 0.232
+      },
+      "inFrame": true,
+      "fracW": 0.32,
+      "fracH": 0.23,
+      "ok": true
+    },
+    {
+      "view": "side",
+      "width": 1440,
+      "png": "APEX-73-contact-side-1440.png",
+      "ndc": {
+        "xMin": -0.36,
+        "xMax": 0.378,
+        "yMin": -0.189,
+        "yMax": 0.269
+      },
+      "inFrame": true,
+      "fracW": 0.37,
+      "fracH": 0.23,
+      "ok": true
+    },
+    {
+      "view": "front34",
+      "width": 390,
+      "png": "APEX-73-contact-front34-390.png",
+      "ndc": {
+        "xMin": -0.814,
+        "xMax": 0.77,
+        "yMin": -0.14,
+        "yMax": 0.164
+      },
+      "inFrame": true,
+      "fracW": 0.79,
+      "fracH": 0.15,
+      "ok": true
+    },
+    {
+      "view": "rear34",
+      "width": 390,
+      "png": "APEX-73-contact-rear34-390.png",
+      "ndc": {
+        "xMin": -0.844,
+        "xMax": 0.752,
+        "yMin": -0.141,
+        "yMax": 0.164
+      },
+      "inFrame": true,
+      "fracW": 0.8,
+      "fracH": 0.15,
+      "ok": true
+    },
+    {
+      "view": "side",
+      "width": 390,
+      "png": "APEX-73-contact-side-390.png",
+      "ndc": {
+        "xMin": -0.86,
+        "xMax": 0.903,
+        "yMin": -0.128,
+        "yMax": 0.189
+      },
+      "inFrame": true,
+      "fracW": 0.88,
+      "fracH": 0.16,
+      "ok": true
+    }
+  ],
+  "races": [
+    {
+      "id": "alpine-forest",
+      "biome": "forest",
+      "png": "APEX-73-race-alpine-forest.png",
+      "speedKmh": 69
+    },
+    {
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "png": "APEX-73-race-canyon-sprint.png",
+      "speedKmh": 47.2
+    },
+    {
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "png": "APEX-73-race-coastal-cliffs.png",
+      "speedKmh": 69
+    },
+    {
+      "id": "desert-dunes",
+      "biome": "desert",
+      "png": "APEX-73-race-desert-dunes.png",
+      "speedKmh": 43.4
+    },
+    {
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "png": "APEX-73-race-mountain-pass.png",
+      "speedKmh": 4.8
+    },
+    {
+      "id": "valley-rally",
+      "biome": "valley",
+      "png": "APEX-73-race-valley-rally.png",
+      "speedKmh": 66.9
+    }
+  ],
+  "problems": []
+}

@@ -37,6 +37,21 @@ export function configureGroundTexture(texture: THREE.Texture, repeat = 32): THR
   return texture;
 }
 
+/**
+ * Configure a tiled tangent-space normal map in place (idempotent). Normal maps
+ * are linear data, not sRGB, so the colour space must NOT be marked sRGB or the
+ * relief would come out double-gamma (#APEX-73).
+ */
+export function configureNormalMap(texture: THREE.Texture, repeat = 32): THREE.Texture {
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.repeat.set(repeat, repeat);
+  texture.needsUpdate = true;
+  if (!texture.name) texture.name = "normal";
+  return texture;
+}
+
 /** Bind a ground texture to a standard material's base-colour map. */
 export function bindGroundTexture(
   material: THREE.MeshStandardMaterial,
@@ -48,30 +63,55 @@ export function bindGroundTexture(
   material.needsUpdate = true;
 }
 
+/** Bind a tiled normal map to a standard material (#APEX-73). */
+export function bindGroundNormalMap(
+  material: THREE.MeshStandardMaterial,
+  texture: THREE.Texture,
+  repeat = 32,
+): void {
+  configureNormalMap(texture, repeat);
+  material.normalMap = texture;
+  material.needsUpdate = true;
+}
+
 /**
- * Skin a built world with its biome ground textures: the terrain's own surface and
- * the road's asphalt. The road is always bound to the **tarmac** texture (grey
- * asphalt) so the driving surface reads as a road in every biome; the terrain keeps
- * its authored surface texture, which stays the dirt/grass/sand/snow "shoulder"
- * around the ribbon (the REWORK "ROAD IDENTITY" fix). Vertex colours (per-surface
- * tint + ridge gradient) are preserved — the texture multiplies them, adding the
- * noise/material detail. Returns the number of distinct textures bound (up to 2).
+ * Skin a built world with its biome ground textures (and, when provided, their
+ * generated normal maps): the terrain's own surface and the road's asphalt. The
+ * road is always bound to the **tarmac** texture (grey asphalt) so the driving
+ * surface reads as a road in every biome; the terrain keeps its authored surface
+ * texture, which stays the dirt/grass/sand/snow "shoulder" around the ribbon (the
+ * REWORK "ROAD IDENTITY" fix). Vertex colours (per-surface tint + ridge gradient)
+ * are preserved — the texture multiplies them, adding the noise/material detail.
+ * Returns the number of distinct textures bound (up to 2, not counting normals).
  */
-export function skinWorldGround(world: StageWorld, ground: GroundTextures): number {
+export function skinWorldGround(
+  world: StageWorld,
+  ground: GroundTextures,
+  normals: GroundTextures = {},
+): number {
   const bound = new Set<string>();
   const terrainSurface = world.terrain.surface;
   const terrainTexture = ground[terrainSurface];
+  const terrainNormal = normals[terrainSurface];
   const roadTexture = ground.tarmac;
+  const roadNormal = normals.tarmac;
   if (terrainTexture) {
     bindGroundTexture(world.terrain.mesh.material as THREE.MeshStandardMaterial, terrainTexture, 48);
+    if (terrainNormal) {
+      bindGroundNormalMap(world.terrain.mesh.material as THREE.MeshStandardMaterial, terrainNormal, 48);
+    }
     bound.add(terrainSurface);
   }
   if (roadTexture) {
     // A terrain surface that is also tarmac would otherwise bind the same Texture
     // instance twice with two different `repeat`s (48 then 40, last write wins).
-    // Clone so the road tiles independently of the terrain.
+    // Clone so the road tiles independently of the terrain (albedo and normal).
     const material = terrainSurface === "tarmac" ? roadTexture.clone() : roadTexture;
     bindGroundTexture(world.road.material as THREE.MeshStandardMaterial, material, 40);
+    if (roadNormal) {
+      const normal = terrainSurface === "tarmac" ? roadNormal.clone() : roadNormal;
+      bindGroundNormalMap(world.road.material as THREE.MeshStandardMaterial, normal, 40);
+    }
     bound.add("tarmac");
   }
   return bound.size;
