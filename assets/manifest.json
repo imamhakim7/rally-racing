@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T06:44:53.063Z",
+  "generatedAt": "2026-12-08T07:43:27.366Z",
   "assets": [
     {
       "logicalName": "apex-logo",
-      "url": "/assets/textures/apex-logo.d245f055.svg",
-      "hash": "d245f055",
-      "bytes": 656,
+      "url": "/assets/textures/apex-logo.e14a73e0.svg",
+      "hash": "e14a73e0",
+      "bytes": 640,
       "kind": "texture",
       "contentType": "image/svg+xml",
       "cacheControl": "public, max-age=31536000, immutable"
@@ -193,10 +193,10 @@
     }
   ],
   "totals": {
-    "bytes": 85116,
+    "bytes": 85100,
     "count": 21,
     "byKind": {
-      "texture": 37538,
+      "texture": 37522,
       "model": 19996,
       "audio": 27582
     }
