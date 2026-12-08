@@ -316,6 +316,9 @@ function bootGame(assessment: SupportAssessment): void {
       return activeScene.camera;
     },
     update(dt: number) {
+      // #APEX-70: a paused shell also stops the active vs-CPU scene's fixed step
+      // (its controller would otherwise keep racing under the pause overlay).
+      if (paused && vsCpu) return;
       activeScene.update(dt);
     },
     interpolate(alpha: number) {
@@ -858,7 +861,24 @@ function bootGame(assessment: SupportAssessment): void {
 
   // Accessibility + controls settings surface (#APEX-12). Mounted on both paths;
   // changes are persisted and applied live (palette, motion, text scale, bindings).
-  settingsPanel = mountSettingsPanel(document.body, { settings, onChange: onSettingsChange });
+  settingsPanel = mountSettingsPanel(document.body, {
+    settings,
+    onChange: onSettingsChange,
+    // #APEX-70: opening Settings while a run is racing pauses first — the pill is the
+    // reachable touch control, so a phone player pauses (and can Resume/Restart/Quit
+    // from the pause overlay) instead of the car running while they change bindings.
+    onBeforeOpen: () => {
+      if (paused) return false;
+      const racing =
+        (race !== null && race.session.phase === "racing") ||
+        (vsCpu !== null && vsCpu.scene.controller.phase === "racing");
+      if (racing) {
+        setPaused(true);
+        return true;
+      }
+      return false;
+    },
+  });
 
   // #APEX-64 pause/quit overlay + stage-transition loading (stage path only).
   const restartRace = (): void => {
@@ -872,6 +892,47 @@ function bootGame(assessment: SupportAssessment): void {
     setPaused(false);
     race.session.quit();
   };
+  // Race vs CPU lifecycle (#APEX-63): boot the standalone vs-CPU scene, swap it in
+  // as the active scene, and return to the stage scene on quit. Declared here (not
+  // inside the menu block) so the pause overlay can dispatch Restart/Quit to the
+  // active run — solo or vs-CPU — instead of always touching the solo race (#APEX-70).
+  const startVsCpu = (id: string, tier: DifficultyTier): void => {
+    if (!stageScene) return;
+    vsCpu?.hud.dispose();
+    vsCpu?.scene.dispose();
+    const scene = createRaceVsCpuScene(library.load(id), {
+      tier,
+      motion,
+      input: () => input.read(),
+    });
+    const hud = new VsCpuHud({
+      // R restarts, Q quits (#APEX-63). Reset the paused flag first so the shell
+      // pause overlay (now reachable mid-run, #APEX-70) is not left open if R/Q is
+      // pressed while paused.
+      onRestart: () => {
+        setPaused(false);
+        scene.controller.restart();
+      },
+      onQuit: () => quitVsCpu(),
+    });
+    hud.mount(document.body);
+    vsCpu = { scene, hud };
+    activeScene = scene;
+    scene.controller.start();
+    app.resize();
+    if (menu) menu.element.hidden = true;
+  };
+  const quitVsCpu = (): void => {
+    if (!vsCpu) return;
+    setPaused(false);
+    vsCpu.hud.dispose();
+    vsCpu.scene.dispose();
+    vsCpu = null;
+    activeScene = stageScene!;
+    app.resize();
+    menu?.reset();
+    if (menu) menu.element.hidden = false;
+  };
   const pause: PauseHandle | null = aiRace
     ? null
     : mountPause(
@@ -880,14 +941,20 @@ function bootGame(assessment: SupportAssessment): void {
           onResume: () => setPaused(false),
           onRestart: () => {
             setPaused(false);
-            restartRace();
+            if (vsCpu) vsCpu.scene.controller.restart();
+            else restartRace();
           },
           onSettings: () => {
-            setPaused(false);
+            // #APEX-70: keep the race paused while the sheet opens above the scrim,
+            // so the car never runs while the player changes bindings.
             const toggle = document.querySelector(".apex-settings__toggle");
             if (toggle instanceof HTMLElement) toggle.click();
           },
-          onQuit: () => quitRace(),
+          onQuit: () => {
+            setPaused(false);
+            if (vsCpu) quitVsCpu();
+            else quitRace();
+          },
         },
         document,
       );
@@ -903,58 +970,41 @@ function bootGame(assessment: SupportAssessment): void {
     }
   }
 
+  // Escape toggles; P pauses only. Handled in ONE listener so an Escape press that
+  // pauses is not instantly un-paused by a second Escape listener firing on the
+  // same `keydown` (#APEX-70: Escape-to-pause was a no-op, only P could pause).
   const onPauseKey = (event: KeyboardEvent): void => {
-    if (tutorialActive || !race || paused) return;
-    if (event.key !== "Escape" && event.key.toLowerCase() !== "p") return;
-    if (event.repeat || race.session.phase !== "racing") return;
+    if (tutorialActive) return;
+    const isEscape = event.key === "Escape";
+    if (!isEscape && event.key.toLowerCase() !== "p") return;
+    if (event.repeat) return;
+
+    // Escape while paused resumes (the overlay hint: "Esc resumes").
+    if (paused) {
+      if (isEscape) {
+        event.preventDefault();
+        setPaused(false);
+      }
+      return;
+    }
+
+    // #APEX-70: pause also works during a vs-CPU run (the solo session is idle
+    // there), and is unchanged for the solo race.
+    const racing =
+      (race !== null && race.session.phase === "racing") ||
+      (vsCpu !== null && vsCpu.scene.controller.phase === "racing");
+    if (!racing) return;
     event.preventDefault();
     setPaused(true);
   };
-  const onPauseEscape = (event: KeyboardEvent): void => {
-    if (!paused || event.key !== "Escape") return;
-    event.preventDefault();
-    setPaused(false);
-  };
   if (!aiRace) {
     window.addEventListener("keydown", onPauseKey);
-    window.addEventListener("keydown", onPauseEscape);
   }
 
   if (!aiRace) {
-    // Race vs CPU lifecycle (#APEX-63): boot the standalone vs-CPU scene, swap it
-    // in as the active scene, and return to the stage scene on quit. The solo
-    // race loop is untouched; this branch only starts on the menu's vs-CPU choice.
-    const startVsCpu = (id: string, tier: DifficultyTier): void => {
-      if (!stageScene) return;
-      vsCpu?.hud.dispose();
-      vsCpu?.scene.dispose();
-      const scene = createRaceVsCpuScene(library.load(id), {
-        tier,
-        motion,
-        input: () => input.read(),
-      });
-      const hud = new VsCpuHud({
-        onRestart: () => scene.controller.restart(),
-        onQuit: () => quitVsCpu(),
-      });
-      hud.mount(document.body);
-      vsCpu = { scene, hud };
-      activeScene = scene;
-      scene.controller.start();
-      app.resize();
-      if (menu) menu.element.hidden = true;
-    };
-    const quitVsCpu = (): void => {
-      if (!vsCpu) return;
-      vsCpu.hud.dispose();
-      vsCpu.scene.dispose();
-      vsCpu = null;
-      activeScene = stageScene!;
-      app.resize();
-      menu?.reset();
-      if (menu) menu.element.hidden = false;
-    };
-
+    // Race vs CPU lifecycle (#APEX-63): `startVsCpu`/`quitVsCpu` are declared
+    // above so the pause overlay can dispatch to them; this branch only wires the
+    // menu entry that reaches them.
     const menuHost = document.getElementById("menu") ?? document.body;
     menu = mountMenu(menuHost, catalog, settings, {
       onStageSelected: (id) =>
@@ -1071,7 +1121,6 @@ function bootGame(assessment: SupportAssessment): void {
       window.removeEventListener("keydown", unlockAudio);
       window.removeEventListener("keydown", toggleFrameOverlay);
       window.removeEventListener("keydown", onPauseKey);
-      window.removeEventListener("keydown", onPauseEscape);
       frameOverlay.dispose();
       audio.dispose();
       voice.cancel();

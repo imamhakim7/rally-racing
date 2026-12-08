@@ -1,0 +1,6 @@
+
+
+ Test Files  85 passed (85)
+      Tests  685 passed (685)
+   Start at  04:39:55
+   Duration  25.26s (tests 97%, import 2%, transform 1%)

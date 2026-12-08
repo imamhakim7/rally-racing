@@ -1,0 +1,325 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-08T04:39:44.674Z",
+  "viewports": [
+    {
+      "viewport": "390",
+      "kind": "touch",
+      "ok": true,
+      "overlap": {
+        "ok": true,
+        "intersects": false,
+        "pillRect": {
+          "left": 158.78125,
+          "right": 231.21875,
+          "top": 8,
+          "bottom": 48
+        },
+        "standingsRect": {
+          "left": 14,
+          "right": 214,
+          "top": 56,
+          "bottom": 185.40625
+        },
+        "hits": [
+          "other",
+          "other",
+          "other",
+          "other",
+          "other"
+        ]
+      },
+      "sheetBefore": {
+        "open": false,
+        "closed": true,
+        "paused": false
+      },
+      "sheetAfterPause": {
+        "open": false,
+        "closed": true,
+        "paused": true
+      },
+      "pausedVisible": true,
+      "frozen": true,
+      "before": {
+        "x": 7.988109264777905,
+        "z": 281.10139494466983,
+        "standings": [
+          {
+            "id": "cpu-2",
+            "distance": 8.00547277403827,
+            "gap": 0
+          },
+          {
+            "id": "cpu-1",
+            "distance": 8.005402006308142,
+            "gap": 0.0000032732674293264693
+          },
+          {
+            "id": "player",
+            "distance": 8,
+            "gap": 0.00025313589930408696
+          },
+          {
+            "id": "cpu-4",
+            "distance": 0.005217216832656031,
+            "gap": 0.37004120231798154
+          },
+          {
+            "id": "cpu-3",
+            "distance": 0.00044728271616987364,
+            "gap": 0.37026182928956025
+          }
+        ]
+      },
+      "after": {
+        "x": 7.988109264777905,
+        "z": 281.10139494466983,
+        "standings": [
+          {
+            "id": "cpu-2",
+            "distance": 8.00547277403827,
+            "gap": 0
+          },
+          {
+            "id": "cpu-1",
+            "distance": 8.005402006308142,
+            "gap": 0.0000032732674293264693
+          },
+          {
+            "id": "player",
+            "distance": 8,
+            "gap": 0.00025313589930408696
+          },
+          {
+            "id": "cpu-4",
+            "distance": 0.005217216832656031,
+            "gap": 0.37004120231798154
+          },
+          {
+            "id": "cpu-3",
+            "distance": 0.00044728271616987364,
+            "gap": 0.37026182928956025
+          }
+        ]
+      },
+      "quitToMenu": true,
+      "problems": []
+    },
+    {
+      "viewport": "360",
+      "kind": "touch",
+      "ok": true,
+      "overlap": {
+        "ok": true,
+        "intersects": false,
+        "pillRect": {
+          "left": 143.953125,
+          "right": 216.046875,
+          "top": 8,
+          "bottom": 48
+        },
+        "standingsRect": {
+          "left": 14,
+          "right": 214,
+          "top": 56,
+          "bottom": 185.40625
+        },
+        "hits": [
+          "other",
+          "other",
+          "other",
+          "other",
+          "other"
+        ]
+      },
+      "sheetBefore": {
+        "open": false,
+        "closed": true,
+        "paused": false
+      },
+      "sheetAfterPause": {
+        "open": false,
+        "closed": true,
+        "paused": true
+      },
+      "pausedVisible": true,
+      "frozen": true,
+      "before": {
+        "x": 7.988109264777905,
+        "z": 281.10139494466983,
+        "standings": [
+          {
+            "id": "cpu-1",
+            "distance": 8.006662750281473,
+            "gap": 0
+          },
+          {
+            "id": "cpu-2",
+            "distance": 8.006618070357817,
+            "gap": 0.0000020666105664889843
+          },
+          {
+            "id": "player",
+            "distance": 8,
+            "gap": 0.00030817667101647753
+          },
+          {
+            "id": "cpu-4",
+            "distance": 0.005901261563206868,
+            "gap": 0.37006460350859277
+          },
+          {
+            "id": "cpu-3",
+            "distance": 0.00044728271616987364,
+            "gap": 0.3703168700612727
+          }
+        ]
+      },
+      "after": {
+        "x": 7.988109264777905,
+        "z": 281.10139494466983,
+        "standings": [
+          {
+            "id": "cpu-1",
+            "distance": 8.006662750281473,
+            "gap": 0
+          },
+          {
+            "id": "cpu-2",
+            "distance": 8.006618070357817,
+            "gap": 0.0000020666105664889843
+          },
+          {
+            "id": "player",
+            "distance": 8,
+            "gap": 0.00030817667101647753
+          },
+          {
+            "id": "cpu-4",
+            "distance": 0.005901261563206868,
+            "gap": 0.37006460350859277
+          },
+          {
+            "id": "cpu-3",
+            "distance": 0.00044728271616987364,
+            "gap": 0.3703168700612727
+          }
+        ]
+      },
+      "quitToMenu": true,
+      "problems": []
+    },
+    {
+      "viewport": "1440",
+      "kind": "desktop",
+      "ok": true,
+      "overlap": {
+        "ok": true,
+        "intersects": false,
+        "pillRect": {
+          "left": 678.109375,
+          "right": 761.890625,
+          "top": 8,
+          "bottom": 48
+        },
+        "standingsRect": {
+          "left": 14,
+          "right": 216.140625,
+          "top": 14,
+          "bottom": 188.1875
+        },
+        "hits": [
+          "other",
+          "other",
+          "other",
+          "other",
+          "other"
+        ]
+      },
+      "frozen": true,
+      "resumed": true,
+      "pPauses": true,
+      "sheetBefore": {
+        "open": false,
+        "closed": true,
+        "paused": true
+      },
+      "sheetOpenWhilePaused": {
+        "open": true,
+        "closed": false,
+        "paused": true
+      },
+      "frozenWhileSheetOpen": true,
+      "escapeKeepsPaused": {
+        "open": false,
+        "closed": true,
+        "paused": true
+      },
+      "resumedAfterSheet": true,
+      "before": {
+        "x": 7.988109264777905,
+        "z": 281.10139494466983,
+        "standings": [
+          {
+            "id": "cpu-2",
+            "distance": 8.000433996290802,
+            "gap": 0
+          },
+          {
+            "id": "cpu-1",
+            "distance": 8.000303506532,
+            "gap": 0.000006035630598585657
+          },
+          {
+            "id": "player",
+            "distance": 8,
+            "gap": 0.000020073922401799553
+          },
+          {
+            "id": "cpu-3",
+            "distance": 0.00037307397996656777,
+            "gap": 0.3700321997392562
+          },
+          {
+            "id": "cpu-4",
+            "distance": 0.00037306726622243075,
+            "gap": 0.37003220004979154
+          }
+        ]
+      },
+      "after": {
+        "x": 7.988109264777905,
+        "z": 281.10139494466983,
+        "standings": [
+          {
+            "id": "cpu-2",
+            "distance": 8.000433996290802,
+            "gap": 0
+          },
+          {
+            "id": "cpu-1",
+            "distance": 8.000303506532,
+            "gap": 0.000006035630598585657
+          },
+          {
+            "id": "player",
+            "distance": 8,
+            "gap": 0.000020073922401799553
+          },
+          {
+            "id": "cpu-3",
+            "distance": 0.00037307397996656777,
+            "gap": 0.3700321997392562
+          },
+          {
+            "id": "cpu-4",
+            "distance": 0.00037306726622243075,
+            "gap": 0.37003220004979154
+          }
+        ]
+      },
+      "problems": []
+    }
+  ]
+}

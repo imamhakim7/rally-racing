@@ -30,6 +30,11 @@ const STYLE = `
 .apex-vscpu .countdown { left: 50%; top: 40%; transform: translate(-50%,-50%); font-size: clamp(48px, 9vw, 130px); font-weight: 800; }
 .apex-vscpu .countdown.go { color: var(--good); }
 .apex-vscpu .standings { left: 14px; top: 14px; min-width: 200px; }
+@media (max-width: 520px) {
+  /* #APEX-70: below the top-centre Settings pill (bottom ≈ 48px) so the standings
+     card never intersects it on a phone. */
+  .apex-vscpu .standings { top: 56px; }
+}
 .apex-vscpu .standings h2 { margin: 0 0 6px; font-size: .8em; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .apex-vscpu ol { list-style: none; margin: 0; padding: 0; }
 .apex-vscpu li { display: flex; justify-content: space-between; gap: 14px; white-space: nowrap; }
