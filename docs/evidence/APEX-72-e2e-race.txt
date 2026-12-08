@@ -1,0 +1,24 @@
+$ bun e2e/race-vs-cpu.mjs
+{
+  "ok": true,
+  "generatedAt": "2026-12-08T05:31:32.661Z",
+  "origin": "http://127.0.0.1:46319",
+  "stage": "alpine-forest",
+  "opponentCount": 4,
+  "finishOrder": [
+    "player",
+    "cpu-2",
+    "cpu-1",
+    "cpu-4",
+    "cpu-3"
+  ],
+  "checks": {
+    "menuReachable": true,
+    "standings": true,
+    "playerDrives": true,
+    "cpuDrive": true,
+    "droveGates": true,
+    "results": true
+  },
+  "problems": []
+}
