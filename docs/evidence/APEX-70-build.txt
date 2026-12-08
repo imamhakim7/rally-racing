@@ -1,0 +1,3 @@
+$ bun run gen:headers --dist
+$ bun scripts/gen-headers.mjs --dist
+headers: wrote dist/_headers (25 immutable paths from the manifest)

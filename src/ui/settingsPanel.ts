@@ -33,6 +33,15 @@ export interface SettingsPanelOptions {
   settings: GameSettings;
   onChange: (settings: GameSettings) => void;
   doc?: Document;
+  /**
+   * Called immediately before a *closed* panel opens via the toggle. The toggle
+   * handler reaches this on any click — user or programmatic (`toggle.click()`),
+   * which is how the pause overlay opens the sheet (#APEX-70) — so it runs there
+   * too; it is not called on close and not once the panel is already open.
+   * Returning `true` defers the open so the caller can do something else first —
+   * e.g. pause a live race.
+   */
+  onBeforeOpen?: () => boolean;
 }
 
 export interface SettingsPanelHandle {
@@ -48,6 +57,10 @@ const STYLE = `
   font: clamp(12px, 0.7rem + 0.3vw, 16px)/1.5 system-ui, -apple-system, sans-serif;
   color: var(--apex-fg, #eaf2ff);
 }
+/* While the sheet is open it must render above the pause scrim (35) so Settings can
+   open over a paused race (#APEX-70) without resuming it; the closed pill stays at
+   30 so it is hidden behind the scrim while paused. Below the loading scrim (40). */
+.apex-settings-root.is-open { z-index: 38; }
 .apex-settings__toggle {
   pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700;
   color: #06121f; background: var(--apex-accent, #7fd0ff); border: 0; border-radius: 8px;
@@ -292,6 +305,7 @@ export function mountSettingsPanel(
 
   const setOpen = (open: boolean): void => {
     panel.hidden = !open;
+    root.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) {
       motionSelect.focus();
@@ -301,10 +315,19 @@ export function mountSettingsPanel(
     }
   };
 
-  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  toggle.addEventListener("click", () => {
+    if (panel.hidden && options.onBeforeOpen?.()) return;
+    setOpen(panel.hidden);
+  });
   closeButton.addEventListener("click", () => setOpen(false));
   panel.addEventListener("keydown", (event) => {
-    if ((event as KeyboardEvent).key === "Escape" && !capture) setOpen(false);
+    if ((event as KeyboardEvent).key === "Escape" && !capture) {
+      // #APEX-70: consume Escape here so a global listener (the shell pause key)
+      // does not also fire on the same press — closing Settings over a paused race
+      // keeps the race paused instead of resuming it out from under the sheet.
+      event.stopPropagation();
+      setOpen(false);
+    }
   });
 
   motionSelect.addEventListener("change", () =>
