@@ -108,7 +108,10 @@ async function startRacing(page) {
   await waitForFunction(
     page,
     () => document.querySelector(".apex-hud")?.dataset.phase === "racing",
-    15_000,
+    // 4K viewports boot the heavy asset pack (hero GLB + KTX2 textures) first; the
+    // race phase reaches `racing` slower at 3840 than at 768, so the wait is held
+    // to 30s (the frame-budget probe's headroom) to stop a slow-boot flake red.
+    30_000,
   );
 }
 

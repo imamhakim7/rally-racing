@@ -105,6 +105,15 @@ export const SHELL_TOKENS_CSS = `:root {
   text-rendering: optimizeLegibility;
 }
 
+/* Raster-free SVG wordmark injected over the menu/loading headers (#APEX-65). */
+.apex-logo {
+  display: block;
+  width: min(64%, 320px);
+  height: auto;
+  margin: 0 auto var(--space-3);
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.55));
+}
+
 /* Reduced motion collapses every duration to zero, matching the OS rule and the
    in-app Reduce-motion setting (#APEX-12). One place, every overlay. */
 html[data-motion="reduced"] {

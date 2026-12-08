@@ -17,14 +17,14 @@ import type { SampledSpline } from "./spline";
 
 /** Colour per surface type (used for the vertex-colour paint + the legend). */
 export const SURFACE_COLORS: Record<SurfaceType, number> = {
-  tarmac: 0x4a4f57,
-  gravel: 0x9c8b6a,
-  dirt: 0x6f543a,
-  grass: 0x5f7a3f,
-  water: 0x2f6f8f,
-  sand: 0xd8c48c,
-  snow: 0xe8eef2,
-  mud: 0x4b3b2a,
+  tarmac: 0xa8adb5,
+  gravel: 0xaca69a,
+  dirt: 0xac9a86,
+  grass: 0x6f9455,
+  water: 0x3d82b8,
+  sand: 0xc9b891,
+  snow: 0xdde3e9,
+  mud: 0x9a8c7a,
 };
 
 export interface RoadBuild {

@@ -1,5 +1,5 @@
 # APEX-15 — cache-header contract against the production build
-# 2026-12-02T23:02:15.983Z
+# 2026-12-07T16:34:00.208Z
 # serve: bun scripts/serve-static.mjs dist  (policy: src/deploy/cache-policy.ts)
 
 PASS  /
@@ -12,7 +12,32 @@ PASS  /index.html
         actual:   no-store
         entry document is never cached
 
+PASS  /assets/basis_transcoder-o4Hde_L7.js
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
 PASS  /assets/models/gate-arch.f7717c9f.glb
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/models/pine.94367336.glb
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/models/car-hero-lod1.87f9ad0e.glb
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/models/car-hero.42abdc3e.glb
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/models/boulder.683ad341.glb
         expected: public, max-age=31536000, immutable
         actual:   public, max-age=31536000, immutable
         content-hashed asset caches immutably
@@ -27,6 +52,11 @@ PASS  /assets/audio/rain.a4996fe0.mp3
         actual:   public, max-age=31536000, immutable
         content-hashed asset caches immutably
 
+PASS  /assets/audio/opponent.d8ed608e.mp3
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
 PASS  /assets/audio/wind.6327af18.mp3
         expected: public, max-age=31536000, immutable
         actual:   public, max-age=31536000, immutable
@@ -37,9 +67,59 @@ PASS  /assets/audio/tyres.1b345026.mp3
         actual:   public, max-age=31536000, immutable
         content-hashed asset caches immutably
 
+PASS  /assets/audio/impact.3e0bbe47.mp3
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
 PASS  /assets/manifest.json
         expected: public, max-age=0, must-revalidate
         actual:   public, max-age=0, must-revalidate
+        content-hashed asset caches immutably
+
+PASS  /assets/basis_transcoder-VXdx5NbI.wasm
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/index-CbwinDUo.js
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/textures/water.35c05eab.ktx2
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/textures/snow.cd20e16d.ktx2
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/textures/mud.52b7821f.ktx2
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/textures/sand.59e70ded.ktx2
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/textures/apex-logo.d245f055.svg
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/textures/grass.fddfd817.ktx2
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/textures/dirt.b8f080b3.ktx2
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
         content-hashed asset caches immutably
 
 PASS  /assets/textures/tarmac.4d8ea45f.ktx2
@@ -47,12 +127,17 @@ PASS  /assets/textures/tarmac.4d8ea45f.ktx2
         actual:   public, max-age=31536000, immutable
         content-hashed asset caches immutably
 
-PASS  /assets/index-BFCQbMoA.js
+PASS  /assets/textures/clouds.6aa9970c.ktx2
         expected: public, max-age=31536000, immutable
         actual:   public, max-age=31536000, immutable
         content-hashed asset caches immutably
 
-PASS  /assets/index-BFCQbMoA.js.map
+PASS  /assets/textures/gravel.1627b0c2.ktx2
+        expected: public, max-age=31536000, immutable
+        actual:   public, max-age=31536000, immutable
+        content-hashed asset caches immutably
+
+PASS  /assets/index-CbwinDUo.js.map
         expected: public, max-age=31536000, immutable
         actual:   public, max-age=31536000, immutable
         content-hashed asset caches immutably

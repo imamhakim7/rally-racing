@@ -227,6 +227,7 @@ export function buildTerrain(circuit: StageCircuit, spline: SampledSpline): Terr
   const vertexCount = sections * columns;
 
   const positions = new Float32Array(vertexCount * 3);
+  const uvs = new Float32Array(vertexCount * 2);
   const colors = new Float32Array(vertexCount * 3);
   const ground = new THREE.Color(appearance.ground);
   const ridge = new THREE.Color(appearance.ridge);
@@ -244,6 +245,9 @@ export function buildTerrain(circuit: StageCircuit, spline: SampledSpline): Terr
       positions[base] = frame.position.x + frame.normal.x * lateral;
       positions[base + 1] = y;
       positions[base + 2] = frame.position.z + frame.normal.z * lateral;
+      const uvBase = (i * columns + j) * 2;
+      uvs[uvBase] = lateralFrac;
+      uvs[uvBase + 1] = sections === 1 ? 0 : i / (sections - 1);
 
       const lift = clamp((y - (frame.position.y - ROAD_EPSILON)) / Math.max(maxHeight, 1e-3), 0, 1);
       color.copy(ground).lerp(ridge, lift);
@@ -267,6 +271,7 @@ export function buildTerrain(circuit: StageCircuit, spline: SampledSpline): Terr
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();

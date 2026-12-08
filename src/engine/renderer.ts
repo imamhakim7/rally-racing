@@ -26,6 +26,11 @@ export interface RendererHandle {
    */
   readonly info?: RendererInfoSnapshot;
   render(scene: THREE.Scene, camera: THREE.Camera): void;
+  /**
+   * The underlying WebGL renderer. Optional so test fakes need not supply one;
+   * the #APEX-65 asset loader uses it to `detectSupport` for KTX2 textures.
+   */
+  readonly raw?: THREE.WebGLRenderer;
   /** Resize the drawing buffer to CSS pixels × devicePixelRatio. */
   setSize(width: number, height: number): void;
   /**
@@ -123,6 +128,9 @@ function buildRenderer(
     },
     get info() {
       return renderer.info;
+    },
+    get raw() {
+      return renderer;
     },
     render(scene, camera) {
       renderer.render(scene, camera);

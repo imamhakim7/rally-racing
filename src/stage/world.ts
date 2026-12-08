@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import type {
   ResolvedGate,
+  RoadDef,
   StageCircuit,
   StageWorld,
   Vec3,
@@ -55,6 +56,49 @@ function createGate(width: number, height: number, color: number): THREE.Group {
 
 function headingFromTangent(tangent: Vec3): number {
   return Math.atan2(tangent.x, tangent.z);
+}
+
+/**
+ * The start line as a thin **ribbon** across the road at t=0, not a straight box.
+ *
+ * A straight box of `road.width` is only correct when the start straight is dead
+ * flat; on a curved start the box's straight lateral edge overhangs the shoulder.
+ * This sweeps two cross-sections a few tenths of a metre apart with the same ±half
+ * the road ribbon uses, so the stripe spans exactly the road at both edges and can
+ * never paint on the verge (REWORK blocker "start line paints on the shoulder").
+ */
+function buildStartLine(spline: SampledSpline, road: RoadDef, color: number): THREE.Mesh {
+  const half = road.width / 2;
+  const bank = (road.bankingDeg * Math.PI) / 180;
+  const stripeLength = 0.5;
+  const dt = Math.min(stripeLength / Math.max(spline.length, 1e-3), 0.04);
+  const a = spline.sampleAtT(0);
+  const b = spline.sampleAtT(dt);
+  const positions = new Float32Array(4 * 3);
+  const baseY = a.position.y + 0.04;
+  for (const [k, frame] of [a, b].entries()) {
+    const tangent = new THREE.Vector3(frame.tangent.x, frame.tangent.y, frame.tangent.z).normalize();
+    const right = new THREE.Vector3(frame.normal.x, frame.normal.y, frame.normal.z).normalize();
+    if (bank !== 0) right.applyAxisAngle(tangent, bank);
+    // Left then right edge (the same banked sweep order as `buildRoadGeometry`),
+    // lifted a hair so the stripe z-decals above the asphalt without climbing the
+    // shoulder — the ribbon can only ever cover the road, never the verge.
+    positions[k * 6 + 0] = frame.position.x - right.x * half;
+    positions[k * 6 + 1] = baseY - right.y * half;
+    positions[k * 6 + 2] = frame.position.z - right.z * half;
+    positions[k * 6 + 3] = frame.position.x + right.x * half;
+    positions[k * 6 + 4] = baseY + right.y * half;
+    positions[k * 6 + 5] = frame.position.z + right.z * half;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setIndex([0, 2, 1, 1, 2, 3]);
+  geometry.computeVertexNormals();
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.05 }));
+  mesh.name = "start-line";
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 function resolveGate(
@@ -115,12 +159,9 @@ export function buildStageWorld(circuit: StageCircuit): StageWorld {
   road.receiveShadow = true;
   group.add(road);
 
-  // Start line: a thin stripe across the road at t=0.
-  const startFrame = spline.sampleAtT(0);
-  const startLine = boxMesh(circuit.road.width, 0.05, 0.6, START_COLOR);
-  startLine.name = "start-line";
-  startLine.position.set(startFrame.position.x, startFrame.position.y + 0.03, startFrame.position.z);
-  startLine.rotation.y = headingFromTangent(startFrame.tangent);
+  // Start line: a thin ribbon across the road at t=0, swept with the road's
+  // half-width so it follows the curve instead of overhanging the shoulder.
+  const startLine = buildStartLine(spline, circuit.road, START_COLOR);
   group.add(startLine);
 
   const gates: ResolvedGate[] = [];

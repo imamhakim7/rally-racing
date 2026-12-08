@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "label": "before",
+  "origin": "http://127.0.0.1:44219",
+  "stages": [
+    {
+      "id": "alpine-forest",
+      "biome": "forest",
+      "asset": null,
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-65-before-alpine-forest.png"
+    },
+    {
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "asset": null,
+      "terrainMap": null,
+      "carCount": 1,
+      "png": "APEX-65-before-canyon-sprint.png"
+    },
+    {
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "asset": null,
+      "terrainMap": null,
+      "carCount": 1,
+      "png": "APEX-65-before-coastal-cliffs.png"
+    },
+    {
+      "id": "desert-dunes",
+      "biome": "desert",
+      "asset": null,
+      "terrainMap": null,
+      "carCount": 1,
+      "png": "APEX-65-before-desert-dunes.png"
+    },
+    {
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "asset": null,
+      "terrainMap": null,
+      "carCount": 1,
+      "png": "APEX-65-before-mountain-pass.png"
+    },
+    {
+      "id": "valley-rally",
+      "biome": "valley",
+      "asset": null,
+      "terrainMap": null,
+      "carCount": 1,
+      "png": "APEX-65-before-valley-rally.png"
+    }
+  ],
+  "problems": []
+}

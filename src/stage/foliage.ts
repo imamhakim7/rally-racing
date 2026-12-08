@@ -10,8 +10,8 @@
  * Placement is data-driven: the corridor band comes from `circuit.terrain`
  * (`corridorWidth`, shared with the terrain ribbon) and each species' `band`
  * fraction, so nothing is scattered on the road and nothing floats off the
- * terrain — every instance's height is sampled from `buildTerrain`'s height
- * function instead of being invented here.
+ * terrain — every instance's y is raycast onto the built terrain mesh, so it sits
+ * exactly on the rendered surface instead of being invented here.
  */
 import * as THREE from "three";
 import type { SampledSpline } from "./spline";
@@ -226,10 +226,10 @@ export function foliageStats(circuit: StageCircuit, spline: SampledSpline): Foli
 /**
  * Build the foliage layer for a circuit.
  *
- * Every instance sits in the corridor band outside the road, at the terrain's
- * height for its `(t, lateral)` (so it is never floating or buried), with a
- * jittered yaw/scale from the seeded PRNG. Instance count per species follows
- * `per100m × stage length × density`, capped by `FOLIAGE_BUDGET`.
+ * Every instance sits in the corridor band outside the road, raycast onto the
+ * terrain mesh height for its `(t, lateral)` (so it is never floating or buried),
+ * with a jittered yaw/scale from the seeded PRNG. Instance count per species
+ * follows `per100m × stage length × density`, capped by `FOLIAGE_BUDGET`.
  */
 export function buildFoliage(
   circuit: StageCircuit,
@@ -275,22 +275,39 @@ export function buildFoliage(
     const scale = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
 
+    // Ground-truth height comes from the *rendered* terrain mesh, not the analytic
+    // `heightAt` field: the mesh is a coarse grid whose triangles interpolate the
+    // heights linearly, so recomputing the continuous surface leaves scatter hung a
+    // few decimetres in the air on a curved ridge (the REWORK "floating foliage"
+    // blocker). A single reused raycaster drops each instance onto the actual
+    // triangle beneath it; the analytic height is only the fallback when a scatter
+    // lands past the ribbon edge (it never does for authored stages, whose corridor
+    // swallows the foliage band).
+    const raycaster = new THREE.Raycaster();
+    const rayOrigin = new THREE.Vector3();
+    const downward = new THREE.Vector3(0, -1, 0);
+    terrain.mesh.updateMatrixWorld(true);
+    const groundY = (x: number, z: number, fallback: number): number => {
+      rayOrigin.set(x, fallback + 256, z);
+      raycaster.set(rayOrigin, downward);
+      const [hit] = raycaster.intersectObject(terrain.mesh, false);
+      return hit ? hit.point.y : fallback;
+    };
+
     for (let i = 0; i < capacity; i += 1) {
       // Stratified along the stage: one instance per equal slice, offset by the
       // PRNG, so a species never clumps into one corner of the circuit.
-      const t = capacity === 1 ? rand() : (i + rand()) / capacity;
-      const frame = spline.sampleAtT(Math.min(0.999999, t));
+      const t = Math.min(0.999999, capacity === 1 ? rand() : (i + rand()) / capacity);
+      const frame = spline.sampleAtT(t);
       const side = rand() < 0.5 ? -1 : 1;
       const lateral = side * (inner + rand() * (outer - inner));
-      const y = terrain.sampleHeight(Math.min(0.999999, t), lateral);
+      const groundX = frame.position.x + frame.normal.x * lateral;
+      const groundZ = frame.position.z + frame.normal.z * lateral;
+      const y = groundY(groundX, groundZ, terrain.sampleHeight(t, lateral));
       const height = species.height * (0.75 + rand() * 0.5);
       const radius = species.radius * (0.8 + rand() * 0.4);
 
-      position.set(
-        frame.position.x + frame.normal.x * lateral,
-        y,
-        frame.position.z + frame.normal.z * lateral,
-      );
+      position.set(groundX, y, groundZ);
       quaternion.setFromAxisAngle(up, rand() * Math.PI * 2);
       scale.set(radius, height, radius);
       matrix.compose(position, quaternion, scale);

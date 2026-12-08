@@ -83,6 +83,16 @@ import { mountFrameOverlay, type FrameCounters, type FrameOverlayHandle } from "
 import { mountLoading, type LoadingHandle } from "./ui/loading";
 import { mountPause, type PauseHandle } from "./ui/pause";
 import { ensureShellTokens } from "./ui/tokens";
+import type { Object3D } from "three";
+import { createAssetLoader } from "./assets/loader";
+import {
+  createCloudLayer,
+  GROUND_SURFACES,
+  injectLogoImage,
+  skinWorldGround,
+  type GroundTextures,
+} from "./assets/apply";
+import { CAR_COLORS, skinCarWithHero } from "./scenes/heroCar";
 
 /**
  * Browser entry point. Boots the engine with the stage scene and wires the
@@ -367,6 +377,7 @@ function bootGame(assessment: SupportAssessment): void {
         withLoading("Loading next stage…", () => {
           const next = nextStageId(stageIds, stageScene!.current.id);
           stageScene!.load(next);
+          applyVisuals();
           spawnAtStart(stageScene!);
           race!.setGates(toRaceGates(stageScene!.world.gates));
           race!.session.startWith(raceDefinitionFor(next));
@@ -739,6 +750,94 @@ function bootGame(assessment: SupportAssessment): void {
   };
   app.start();
 
+  // #APEX-65: load the real visual asset pack (hero-car GLB, biome ground + sky
+  // textures, the raster-free SVG UI logo) and skin the placeholder scene in
+  // place. Non-blocking and best-effort, exactly like `loadGameAudio`: until (or
+  // if never) the assets arrive the procedural art stays and the race runs.
+  const heroCarColors = CAR_COLORS;
+  let heroTemplate: Object3D | null = null;
+  let groundTextures: GroundTextures = {};
+  let logoUrl: string | null = null;
+
+  const usage: AssetUsageHandle = {
+    loaded: false,
+    heroCarLoaded: false,
+    lod1Loaded: false,
+    groundTextures: [],
+    sky: false,
+    logo: false,
+    get count() {
+      return (
+        (this.loaded ? 1 : 0) +
+        (this.heroCarLoaded ? 1 : 0) +
+        (this.lod1Loaded ? 1 : 0) +
+        this.groundTextures.length +
+        (this.sky ? 1 : 0) +
+        (this.logo ? 1 : 0)
+      );
+    },
+  };
+  window.apexAssetUsage = usage;
+
+  const applyVisuals = (): void => {
+    // Hero car: upgrade every car group in the live field (AI race or player).
+    if (heroTemplate) {
+      if (aiRace) {
+        aiRace.carMeshes.forEach((car, i) => {
+          if (skinCarWithHero(car, heroTemplate!, heroCarColors[i % heroCarColors.length]!)) {
+            usage.heroCarLoaded = true;
+          }
+        });
+      } else if (stageScene) {
+        const player = stageScene.player as PlayerCar | null;
+        if (player && skinCarWithHero(player.mesh, heroTemplate, heroCarColors[0]!)) {
+          usage.heroCarLoaded = true;
+        }
+      }
+    }
+    // Biome ground textures on the current world (terrain + road surfaces).
+    if (Object.keys(groundTextures).length > 0) {
+      skinWorldGround(aiRace ? aiRace.world : stageScene!.world, groundTextures);
+      usage.groundTextures = GROUND_SURFACES.filter((s) => !!groundTextures[s]);
+    }
+  };
+
+  const loadVisualAssets = async (): Promise<void> => {
+    try {
+      const loader = await createAssetLoader({ renderer: app.renderer });
+      usage.loaded = loader.manifest !== null;
+
+      const textures = await Promise.all(
+        GROUND_SURFACES.map(
+          async (surface) => [surface, await loader.loadTexture(surface)] as const,
+        ),
+      );
+      const kept: GroundTextures = {};
+      for (const [surface, texture] of textures) {
+        if (texture) kept[surface] = texture;
+      }
+      const [hero, lod1, clouds] = await Promise.all([
+        loader.loadModel("car-hero"),
+        loader.loadModel("car-hero-lod1"),
+        loader.loadTexture("clouds"),
+      ]);
+      heroTemplate = hero;
+      logoUrl = loader.resolve("apex-logo") ?? null;
+      groundTextures = kept;
+      usage.lod1Loaded = lod1 !== null;
+
+      if (clouds) {
+        (aiRace ? aiRace.scene : stageScene!.scene).add(createCloudLayer(clouds));
+        usage.sky = true;
+      }
+      usage.logo = injectLogoImage(logoUrl, document) > 0;
+      applyVisuals();
+    } catch {
+      // Assets unavailable: stay procedural, never break the boot.
+    }
+  };
+  void loadVisualAssets();
+
   // #APEX-13: expose the frame-budget instrument for evidence scripts and the
   // browser smoke. The monitor owns the preset, the overlay is the display.
   window.apexFrameBudget = {
@@ -858,10 +957,15 @@ function bootGame(assessment: SupportAssessment): void {
 
     const menuHost = document.getElementById("menu") ?? document.body;
     menu = mountMenu(menuHost, catalog, settings, {
-      onStageSelected: (id) => withLoading("Loading stage…", () => stageScene!.load(id)),
+      onStageSelected: (id) =>
+        withLoading("Loading stage…", () => {
+          stageScene!.load(id);
+          applyVisuals();
+        }),
       onRace: (id) => {
         withLoading("Starting race…", () => {
           stageScene!.load(id);
+          applyVisuals();
           spawnAtStart(stageScene!);
           race!.setGates(toRaceGates(stageScene!.world.gates));
           race!.session.startWith(raceDefinitionFor(id));
@@ -1015,6 +1119,17 @@ declare global {
     /** Feed a measured frame through the production sampling path (evidence). */
     sampleFrame(frameMs: number): void;
   }
+  /** #APEX-65: live visual-asset usage snapshot, exposed for tooling + evidence. */
+  interface AssetUsageHandle {
+    loaded: boolean;
+    heroCarLoaded: boolean;
+    lod1Loaded: boolean;
+    groundTextures: string[];
+    sky: boolean;
+    logo: boolean;
+    /** Number of visuals applied (manifest + hero + LOD1 + ground + sky + logo). */
+    count: number;
+  }
   /** Debug/evidence handle for the dynamic audio mix (#APEX-17). */
   interface AudioDebugHandle {
     port: AudioPort;
@@ -1069,5 +1184,7 @@ declare global {
     apexRace?: { library: StageLibrary; scene: AiRaceScene; app: EngineApp; audio?: AudioDebugHandle } | null;
     /** Frame-budget instrumentation + adaptive quality (#APEX-13). */
     apexFrameBudget?: FrameBudgetDebugHandle;
+    /** #APEX-65: live visual-asset usage snapshot (evidence + screenshots). */
+    apexAssetUsage?: AssetUsageHandle;
   }
 }
