@@ -71,11 +71,26 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function gapText(standing: CarStanding): string {
+/**
+ * True when `rank` (1-based) is the race leader — the only position the standings
+ * label "LEAD" (#APEX-72). LEAD is a **position** predicate, never a function of
+ * gap magnitude: at the start line the whole pack sits within a few milliseconds,
+ * so a gap-based rule would label P2 and P3 LEAD too.
+ */
+export function isLeader(rank: number): boolean {
+  return rank === 1;
+}
+
+/**
+ * The one gap readout shared by the live standings and the finish results table
+ * (#APEX-72): rank 1 — and only rank 1 — reads "LEAD"; every other rank reads its
+ * signed gap (a tie reads `+0:00.000`), and a car that has not started reads `—`.
+ */
+export function gapText(standing: CarStanding, rank: number): string {
   if (standing.gap === null) return "—";
+  if (isLeader(rank)) return "LEAD";
   const g = standing.gap;
-  if (Math.abs(g) < 0.005) return "LEAD";
-  return `${g > 0 ? "+" : "-"}${formatTime(Math.abs(g))}`;
+  return `${g < 0 ? "-" : "+"}${formatTime(Math.abs(g))}`;
 }
 
 /**
@@ -172,7 +187,7 @@ export class VsCpuHud {
         const row = el("li", standing.isPlayer ? "me" : undefined);
         const pos = el("span", "pos", `${index + 1}`);
         const name = el("span", undefined, standing.isPlayer ? "You" : standing.name);
-        const gap = el("span", "gap", gapText(standing));
+        const gap = el("span", "gap", gapText(standing, index + 1));
         row.append(pos, name, gap);
         this.standingsList.append(row);
       });
@@ -187,7 +202,7 @@ export class VsCpuHud {
           row.append(
             el("td", undefined, `${index + 1}`),
             el("td", undefined, standing.isPlayer ? "You" : standing.name),
-            el("td", "num", gapText(standing)),
+            el("td", "num", gapText(standing, index + 1)),
             el("td", "num", standing.finishTime !== null ? formatTime(standing.finishTime) : "—"),
           );
           this.resultsBody.append(row);
