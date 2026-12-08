@@ -1,0 +1,5 @@
+# APEX-74 — build
+$ bun run build
+
+assets: 21 files, 85100B total (budget=PASS load=PASS)
+✓ built (tsc --noEmit && vite build)

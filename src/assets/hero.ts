@@ -495,17 +495,25 @@ async function buildBoulderGlb(): Promise<Uint8Array> {
   return io.writeBinary(doc);
 }
 
-/** The service mark: a chevron "A" over "APEX RALLY" as SVG path markup. */
-function makeLogoSvg(): Uint8Array {
+/**
+ * The raster-free service mark: a chevron "A" plus the "P E X" letterforms, so the
+ * wordmark reads "APEX" (#APEX-74). The three non-chevron glyphs carry stable `id`s
+ * (`glyph-p`/`glyph-e`/`glyph-x`) so `tests/hero-logo.test.ts` can pin the glyph
+ * *set* and reject a reintroduced I/D/H ("AIDH"). No `<text>` nodes: the letters are
+ * vector shapes, so the glyph set is greppable without a font.
+ */
+export function makeLogoSvg(): Uint8Array {
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="160" viewBox="0 0 640 160" role="img" aria-label="Apex Rally">' +
-    '<path d="M24 132 L120 16 L216 132 Z" fill="#ffb02e"/>' +
-    '<path d="M78 132 L120 64 L162 132 Z" fill="#1a1f2b"/>' +
-    '<rect x="240" y="34" width="30" height="98" rx="6" fill="#f4f6fb"/>' +
-    '<path d="M302 132 L302 16 L346 16 C394 16 424 44 424 74 C424 104 394 132 346 132 Z" fill="#f4f6fb"/>' +
-    '<path d="M452 132 L452 16 L484 16 L484 78 L538 78 L538 16 L570 16 L570 132 L538 132 L538 108 L484 108 Z" fill="#2f6fed"/>' +
-    '<rect x="96" y="142" width="34" height="8" rx="4" fill="#f4f6fb"/>' +
-    '<rect x="452" y="142" width="34" height="8" rx="4" fill="#ffb02e"/>' +
+    // A — the chevron service mark (orange triangle over a dark counter).
+    '<path d="M20 132 L90 16 L160 132 Z" fill="#ffb02e"/>' +
+    '<path d="M62 132 L90 70 L118 132 Z" fill="#1a1f2b"/>' +
+    // P — stem + rounded bowl that closes back to the stem at mid-height.
+    '<path id="glyph-p" fill="#f4f6fb" d="M176 132 L176 16 L216 16 L216 132 Z M216 16 L340 16 C376 16 356 44 356 76 C356 104 340 76 216 76 Z"/>' +
+    // E — left spine + three equal-width bars.
+    '<path id="glyph-e" fill="#f4f6fb" d="M376 16 L512 16 L512 46 L408 46 L408 64 L512 64 L512 94 L408 94 L408 110 L512 110 L512 132 L376 132 Z"/>' +
+    // X — two crossing amber strokes.
+    '<path id="glyph-x" fill="none" stroke="#ffb02e" stroke-width="34" stroke-linecap="round" d="M532 16 L616 132 M616 16 L532 132"/>' +
     "</svg>\n";
   return new TextEncoder().encode(svg);
 }

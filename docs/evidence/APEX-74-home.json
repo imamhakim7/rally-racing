@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "viewports": [
+    {
+      "viewport": "1440",
+      "logo": {
+        "left": 340,
+        "right": 540,
+        "top": 267.921875,
+        "bottom": 317.921875,
+        "width": 200,
+        "height": 50
+      },
+      "hero": {
+        "left": 80,
+        "right": 800,
+        "top": 218.921875,
+        "bottom": 650.0625,
+        "width": 720,
+        "height": 431.140625
+      },
+      "title": {
+        "left": 129,
+        "right": 751,
+        "top": 369.921875,
+        "bottom": 440.46875,
+        "width": 622,
+        "height": 70.546875
+      },
+      "alt": "",
+      "ariaHidden": "true",
+      "consoleErrors": []
+    },
+    {
+      "viewport": "390",
+      "logo": {
+        "left": 167,
+        "right": 223,
+        "top": 217.609375,
+        "bottom": 231.609375,
+        "width": 56,
+        "height": 14
+      },
+      "hero": {
+        "left": 12,
+        "right": 378,
+        "top": 192.609375,
+        "bottom": 620.390625,
+        "width": 366,
+        "height": 427.78125
+      },
+      "title": {
+        "left": 37,
+        "right": 353,
+        "top": 283.609375,
+        "bottom": 322.796875,
+        "width": 316,
+        "height": 39.1875
+      },
+      "alt": "",
+      "ariaHidden": "true",
+      "consoleErrors": []
+    },
+    {
+      "viewport": "360",
+      "logo": {
+        "left": 152,
+        "right": 208,
+        "top": 115.609375,
+        "bottom": 129.609375,
+        "width": 56,
+        "height": 14
+      },
+      "hero": {
+        "left": 12,
+        "right": 348,
+        "top": 90.609375,
+        "bottom": 518.390625,
+        "width": 336,
+        "height": 427.78125
+      },
+      "title": {
+        "left": 37,
+        "right": 323,
+        "top": 181.609375,
+        "bottom": 220.796875,
+        "width": 286,
+        "height": 39.1875
+      },
+      "alt": "",
+      "ariaHidden": "true",
+      "consoleErrors": []
+    }
+  ],
+  "problems": []
+}
