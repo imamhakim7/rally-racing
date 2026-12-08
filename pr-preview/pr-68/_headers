@@ -16,6 +16,12 @@
 /assets/audio/engine.ab4f8d1b.mp3
   Cache-Control: public, max-age=31536000, immutable
 
+/assets/audio/impact.3e0bbe47.mp3
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/audio/opponent.d8ed608e.mp3
+  Cache-Control: public, max-age=31536000, immutable
+
 /assets/audio/rain.a4996fe0.mp3
   Cache-Control: public, max-age=31536000, immutable
 
@@ -25,14 +31,59 @@
 /assets/audio/wind.6327af18.mp3
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/index-DdiZ-V6e.js
+/assets/basis_transcoder-VXdx5NbI.wasm
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/index-DdiZ-V6e.js.map
+/assets/basis_transcoder-o4Hde_L7.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/index-DgtPw9z_.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/index-DgtPw9z_.js.map
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/models/boulder.683ad341.glb
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/models/car-hero-lod1.87f9ad0e.glb
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/models/car-hero.29297d94.glb
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/models/gate-arch.f7717c9f.glb
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/textures/tarmac.4d8ea45f.ktx2
+/assets/models/pine.94367336.glb
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/apex-logo.d245f055.svg
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/clouds.6aa9970c.ktx2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/dirt.1168873f.ktx2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/grass.03e52051.ktx2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/gravel.45f322d6.ktx2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/mud.a0822924.ktx2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/sand.3344cd8e.ktx2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/snow.8e9f7f68.ktx2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/tarmac.a16b381e.ktx2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/textures/water.16c44f3b.ktx2
   Cache-Control: public, max-age=31536000, immutable
