@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T09:53:32.511Z",
+  "generatedAt": "2026-12-09T10:09:33.551Z",
   "assets": [
     {
       "logicalName": "apex-logo",
@@ -22,9 +22,9 @@
     },
     {
       "logicalName": "car-hero",
-      "url": "/assets/models/car-hero.bbe0503c.glb",
-      "hash": "bbe0503c",
-      "bytes": 18244,
+      "url": "/assets/models/car-hero.3ef4665b.glb",
+      "hash": "3ef4665b",
+      "bytes": 18220,
       "kind": "model",
       "contentType": "model/gltf-binary",
       "cacheControl": "public, max-age=31536000, immutable"
@@ -265,11 +265,11 @@
     }
   ],
   "totals": {
-    "bytes": 85006,
+    "bytes": 84982,
     "count": 29,
     "byKind": {
       "texture": 23568,
-      "model": 33856,
+      "model": 33832,
       "audio": 27582
     }
   }
