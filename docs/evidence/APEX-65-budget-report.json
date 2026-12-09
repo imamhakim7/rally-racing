@@ -1,16 +1,16 @@
 {
   "ticket": "APEX-65",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T06:21:59.339Z",
+  "generatedAt": "2026-12-09T09:00:09.447Z",
   "profile": "slow-4g",
   "geometry": "meshopt",
   "ok": true,
   "totals": {
-    "bytes": 85022,
+    "bytes": 84982,
     "count": 29,
     "byKind": {
-      "texture": 23584,
-      "model": 33856,
+      "texture": 23568,
+      "model": 33832,
       "audio": 27582
     },
     "limitBytes": 524288
@@ -31,9 +31,9 @@
     {
       "logicalName": "apex-logo",
       "kind": "texture",
-      "url": "/assets/textures/apex-logo.d245f055.svg",
-      "hash": "d245f055",
-      "bytes": 656
+      "url": "/assets/textures/apex-logo.e14a73e0.svg",
+      "hash": "e14a73e0",
+      "bytes": 640
     },
     {
       "logicalName": "boulder",
@@ -45,9 +45,9 @@
     {
       "logicalName": "car-hero",
       "kind": "model",
-      "url": "/assets/models/car-hero.bbe0503c.glb",
-      "hash": "bbe0503c",
-      "bytes": 18244
+      "url": "/assets/models/car-hero.3ef4665b.glb",
+      "hash": "3ef4665b",
+      "bytes": 18220
     },
     {
       "logicalName": "car-hero-lod1",
@@ -236,11 +236,11 @@
     "profile": "slow-4g",
     "trials": 200,
     "seed": 1,
-    "totalBytes": 85022,
-    "p50Ms": 1484.4283590938378,
-    "p95Ms": 1541.7023885980957,
-    "minMs": 1419.8068440042362,
-    "maxMs": 1549.6469782984136,
+    "totalBytes": 84982,
+    "p50Ms": 1484.223975118352,
+    "p95Ms": 1541.4710591122691,
+    "minMs": 1419.632862284679,
+    "maxMs": 1549.4119111495352,
     "budgetP50Ms": 1500,
     "budgetP95Ms": 2500,
     "ok": true

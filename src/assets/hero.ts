@@ -580,14 +580,21 @@ function cabinSections(): Section[] {
   ];
 }
 
-/** Twin racing stripes: one segment per top panel (bonnet, roof, boot). */
+/**
+ * Twin racing stripes: one segment per top panel (bonnet, roof, boot). Each
+ * segment rides a hair ABOVE the panel it decals so the livery is always the
+ * topmost surface: the roof cap tops out at y=1.53 (centre 1.49 + 0.04), so the
+ * roof stripes sit at 1.545; the boot deck peaks around y≈0.985 at its front
+ * edge, so the boot stripes sit at 1.00. (A stripe a few mm inside the panel is
+ * depth-clipped to invisible — see #APEX-77.)
+ */
 export const STRIPES: Box[] = [
   { center: [-0.3, 1.03, 0.92], size: [0.17, 0.02, 1.28] },
   { center: [0.3, 1.03, 0.92], size: [0.17, 0.02, 1.28] },
-  { center: [-0.28, 1.51, -0.16], size: [0.16, 0.02, 1.5] },
-  { center: [0.28, 1.51, -0.16], size: [0.16, 0.02, 1.5] },
-  { center: [-0.3, 0.92, -1.55], size: [0.17, 0.02, 0.7] },
-  { center: [0.3, 0.92, -1.55], size: [0.17, 0.02, 0.7] },
+  { center: [-0.28, 1.545, -0.16], size: [0.16, 0.02, 1.5] },
+  { center: [0.28, 1.545, -0.16], size: [0.16, 0.02, 1.5] },
+  { center: [-0.3, 1.0, -1.55], size: [0.17, 0.02, 0.7] },
+  { center: [0.3, 1.0, -1.55], size: [0.17, 0.02, 0.7] },
 ];
 
 /** Wheel positions: front at +z, rear at -z (forward is +z). */
