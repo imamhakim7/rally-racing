@@ -1,0 +1,133 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-08T08:04:36.876Z",
+  "viewports": [
+    {
+      "viewport": "1440",
+      "panel": {
+        "left": 1244.171875,
+        "top": 23.03125,
+        "right": 1416.96875,
+        "bottom": 195.828125,
+        "width": 172.796875,
+        "height": 172.796875
+      },
+      "svg": {
+        "left": 1256.6875,
+        "top": 35.546875,
+        "right": 1404.453125,
+        "bottom": 183.3125,
+        "width": 147.765625,
+        "height": 147.765625
+      },
+      "viewBox": "-0.1 -0.1 1.2 1.2",
+      "pathStrokeWidth": 2,
+      "pathVectorEffect": "non-scaling-stroke",
+      "pathStroke": "rgba(169, 189, 214, 0.7)",
+      "hasD": true,
+      "dotStrokeWidth": 2,
+      "dotVectorEffect": "non-scaling-stroke",
+      "dotFill": "rgb(127, 208, 255)",
+      "dotStroke": "rgb(6, 18, 31)",
+      "dotRect": {
+        "left": 1325.029052734375,
+        "top": 42.31946563720703,
+        "right": 1336.111572265625,
+        "bottom": 53.401885986328125,
+        "width": 11.08251953125,
+        "height": 11.082420349121094
+      },
+      "pixels": {
+        "path": 3039,
+        "dot": 1292,
+        "preFix": 18
+      },
+      "pageErrors": []
+    },
+    {
+      "viewport": "390",
+      "panel": {
+        "left": 280.609375,
+        "top": 8,
+        "right": 382,
+        "bottom": 109.390625,
+        "width": 101.390625,
+        "height": 101.390625
+      },
+      "svg": {
+        "left": 287.609375,
+        "top": 15,
+        "right": 375,
+        "bottom": 102.390625,
+        "width": 87.390625,
+        "height": 87.390625
+      },
+      "viewBox": "-0.1 -0.1 1.2 1.2",
+      "pathStrokeWidth": 2,
+      "pathVectorEffect": "non-scaling-stroke",
+      "pathStroke": "rgba(169, 189, 214, 0.7)",
+      "hasD": true,
+      "dotStrokeWidth": 2,
+      "dotVectorEffect": "non-scaling-stroke",
+      "dotFill": "rgb(127, 208, 255)",
+      "dotStroke": "rgb(6, 18, 31)",
+      "dotRect": {
+        "left": 328.02752685546875,
+        "top": 19.005403518676758,
+        "right": 334.58184814453125,
+        "bottom": 25.55970001220703,
+        "width": 6.5543212890625,
+        "height": 6.554296493530273
+      },
+      "pixels": {
+        "path": 3039,
+        "dot": 1292,
+        "preFix": 18
+      },
+      "pageErrors": []
+    },
+    {
+      "viewport": "360",
+      "panel": {
+        "left": 258.40625,
+        "top": 8,
+        "right": 352,
+        "bottom": 101.59375,
+        "width": 93.59375,
+        "height": 93.59375
+      },
+      "svg": {
+        "left": 265.40625,
+        "top": 15,
+        "right": 345,
+        "bottom": 94.59375,
+        "width": 79.59375,
+        "height": 79.59375
+      },
+      "viewBox": "-0.1 -0.1 1.2 1.2",
+      "pathStrokeWidth": 2,
+      "pathVectorEffect": "non-scaling-stroke",
+      "pathStroke": "rgba(169, 189, 214, 0.7)",
+      "hasD": true,
+      "dotStrokeWidth": 2,
+      "dotVectorEffect": "non-scaling-stroke",
+      "dotFill": "rgb(127, 208, 255)",
+      "dotStroke": "rgb(6, 18, 31)",
+      "dotRect": {
+        "left": 302.2183532714844,
+        "top": 18.648046493530273,
+        "right": 308.1878967285156,
+        "bottom": 24.617576599121094,
+        "width": 5.96954345703125,
+        "height": 5.96953010559082
+      },
+      "pixels": {
+        "path": 3039,
+        "dot": 1292,
+        "preFix": 18
+      },
+      "pageErrors": []
+    }
+  ],
+  "problems": []
+}

@@ -69,11 +69,25 @@ const STYLE = `
 @keyframes apex-flash { from { transform: scale(1.18); filter: brightness(1.6); } to { transform: scale(1); filter: none; } }
 .apex-bad { color: var(--apex-bad); }
 
-/* Minimap: top-right, square, decorative (the live region carries its meaning). */
-.apex-minimap { right: var(--apex-safe); top: var(--apex-safe); width: clamp(96px, 12vw, 220px); height: clamp(96px, 12vw, 220px); padding: clamp(6px, .8vw, 12px); }
+/* Minimap: top-right, square, decorative (the live region carries its meaning).
+   #APEX-75: stroke widths are ONE token in CSS pixels. With vector-effect:
+   non-scaling-stroke a unitless width in the 0..1 viewBox is read as CSS px —
+   a sub-pixel line, invisible at every DPR. The token carries the unit and is
+   shared by the path and the dot so they cannot drift. */
+.apex-minimap {
+  right: var(--apex-safe); top: var(--apex-safe);
+  width: clamp(96px, 12vw, 220px); height: clamp(96px, 12vw, 220px);
+  padding: clamp(6px, .8vw, 12px);
+  --apex-minimap-stroke: 2px;
+}
 .apex-minimap svg { width: 100%; height: 100%; display: block; }
-.apex-minimap .apex-map-path { fill: none; stroke: rgba(169, 189, 214, .7); stroke-width: .03; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.apex-minimap .apex-map-dot { fill: var(--apex-accent); stroke: #06121f; stroke-width: .02; }
+.apex-minimap .apex-map-path,
+.apex-minimap .apex-map-dot {
+  vector-effect: non-scaling-stroke;
+  stroke-width: var(--apex-minimap-stroke, 2px);
+}
+.apex-minimap .apex-map-path { fill: none; stroke: rgba(169, 189, 214, .7); stroke-linejoin: round; }
+.apex-minimap .apex-map-dot { fill: var(--apex-accent); stroke: #06121f; }
 
 /* Speed: bottom-right, bounded, clear of the centre. */
 .apex-speed { right: var(--apex-safe); bottom: var(--apex-safe); text-align: right; max-width: min(46vw, 420px); }
@@ -297,7 +311,10 @@ export class RaceHud {
     // Minimap (top-right, decorative).
     this.minimapPanel = el("div", "apex-panel apex-minimap");
     const svgRoot = svg("svg");
-    svgRoot.setAttribute("viewBox", "0 0 1 1");
+    // 0..1 path data with a 0.1 padding band so the circuit outline and the dot
+    // never touch the SVG edge (a full-bleed viewBox clipped the dot at the
+    // start/finish line); `#APEX-75` keeps the route and marker inside the panel.
+    svgRoot.setAttribute("viewBox", "-0.1 -0.1 1.2 1.2");
     svgRoot.setAttribute("preserveAspectRatio", "xMidYMid meet");
     svgRoot.setAttribute("aria-hidden", "true");
     svgRoot.setAttribute("focusable", "false");
