@@ -22,6 +22,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { launchChromium, startDistServer } from "./serve-dist.mjs";
 import { waitForFunction } from "./wait.ts";
+import { probeVsCpuVisuals } from "./visual-probe.mjs";
 
 const outDir = resolve(process.cwd(), "docs/evidence");
 const reportFile = join(outDir, "APEX-63-e2e.json");
@@ -150,6 +151,39 @@ async function run() {
       );
     checks.cpuDrive = cpuMoved;
     if (!checks.cpuDrive) problems.push("CPU cars did not move (watch-only mode)");
+
+    // ---- AC: the vs-CPU field must be skinned with the delivered art ---------
+    // The asset pack lands async (GLB + KTX2); `applyVisuals()` skins the live
+    // vs-CPU scene whenever it finally arrives (boot-time load OR the start call).
+    // Wait until a car carries the hero "livery" material, then assert every car
+    // holds the hero split and the ground holds the biome texture + normal.
+    try {
+      await waitForFunction(
+        page,
+        () => {
+          const first = window.apexStage?.vsCpu?.carMeshes?.[0];
+          if (!first) return false;
+          let skinned = false;
+          first.traverse((object) => {
+            const material = object.material;
+            if (material && material.name === "livery") skinned = true;
+          });
+          return skinned;
+        },
+        20_000,
+      );
+      const visuals = await page.evaluate(probeVsCpuVisuals);
+      checks.heroVisuals =
+        visuals != null &&
+        visuals.ok === true &&
+        visuals.carCount === started.driverCount + 1;
+      if (!checks.heroVisuals) {
+        problems.push(`vs-CPU field not skinned with the hero car + ground: ${JSON.stringify(visuals)}`);
+      }
+    } catch (error) {
+      checks.heroVisuals = false;
+      problems.push(`vs-CPU hero visuals never arrived: ${error.message}`);
+    }
 
     // ---- AC3: drive the single lap to the finish via the player's own car -----
     // Same in-world gate contract as the solo race (#APEX-46): teleport the real

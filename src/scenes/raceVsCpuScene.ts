@@ -42,6 +42,13 @@ export interface RaceVsCpuScene extends SceneHandle {
   readonly sky: SkyRig;
   readonly playerVehicle: Vehicle;
   readonly playerMesh: THREE.Group;
+  /**
+   * Hero-car skin targets (#APEX-78): the player mesh followed by every CPU mesh,
+   * in the same order `applyVisuals()` tints them. Exposed so the shared visual
+   * binding in `main.ts` can upgrade the live vs-CPU field the instant it exists,
+   * exactly as `AiRaceScene.carMeshes` does for the attract-mode race.
+   */
+  readonly carMeshes: readonly THREE.Group[];
 }
 
 const COLORS = [0x38bdf8, 0xf2c94c, 0x5fbf7f, 0xc084fc, 0xfb923c, 0xf472b6, 0x2dd4bf, 0xfbbf24];
@@ -153,6 +160,7 @@ export function createRaceVsCpuScene(
     get playerMesh() {
       return playerMesh;
     },
+    carMeshes: [playerMesh, ...cpuMeshes],
     update(dt) {
       if (disposed) return;
       controller.update(dt);

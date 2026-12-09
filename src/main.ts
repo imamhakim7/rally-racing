@@ -791,24 +791,31 @@ function bootGame(assessment: SupportAssessment): void {
   window.apexAssetUsage = usage;
 
   const applyVisuals = (): void => {
-    // Hero car: upgrade every car group in the live field (AI race or player).
+    // #APEX-78: resolve the LIVE field once so the one binding covers every path —
+    // the playable vs-CPU race, the attract-mode AI race, or the solo stage player.
+    // `startVsCpu()` re-invokes this right after swapping the scene in, and the
+    // boot-time load re-invokes it when the assets finally land, so whichever order
+    // they happen in, the scene that is actually rendering gets skinned (not a copy).
+    const liveCars: readonly Object3D[] = vsCpu
+      ? vsCpu.scene.carMeshes
+      : aiRace
+        ? aiRace.carMeshes
+        : stageScene?.player
+          ? [(stageScene.player as PlayerCar).mesh]
+          : [];
     if (heroTemplate) {
-      if (aiRace) {
-        aiRace.carMeshes.forEach((car, i) => {
-          if (skinCarWithHero(car, heroTemplate!, heroCarColors[i % heroCarColors.length]!)) {
-            usage.heroCarLoaded = true;
-          }
-        });
-      } else if (stageScene) {
-        const player = stageScene.player as PlayerCar | null;
-        if (player && skinCarWithHero(player.mesh, heroTemplate, heroCarColors[0]!)) {
+      liveCars.forEach((car, i) => {
+        if (skinCarWithHero(car, heroTemplate!, heroCarColors[i % heroCarColors.length]!)) {
           usage.heroCarLoaded = true;
         }
-      }
+      });
     }
-    // Biome ground textures on the current world (terrain + road surfaces).
+    // Biome ground textures on the current world (terrain + road surfaces). The
+    // player and every CPU share the ONE vs-CPU world, so skinning it once here
+    // gives the whole field textured ground + normals.
     if (Object.keys(groundTextures).length > 0) {
-      skinWorldGround(aiRace ? aiRace.world : stageScene!.world, groundTextures, groundNormals);
+      const world = vsCpu ? vsCpu.scene.world : aiRace ? aiRace.world : stageScene?.world;
+      if (world) skinWorldGround(world, groundTextures, groundNormals);
       usage.groundTextures = GROUND_SURFACES.filter((s) => !!groundTextures[s]);
     }
   };
@@ -941,6 +948,11 @@ function bootGame(assessment: SupportAssessment): void {
     hud.mount(document.body);
     vsCpu = { scene, hud };
     activeScene = scene;
+    // #APEX-78: skin the freshly built vs-CPU scene with the shared visual binding.
+    // A no-op until the asset pack has loaded (the boot-time `applyVisuals()` then
+    // skins this scene on arrival), and idempotent on a Restart (the meshes are
+    // reused, not rebuilt, so the hero clone survives).
+    applyVisuals();
     scene.controller.start();
     app.resize();
     if (menu) menu.element.hidden = true;

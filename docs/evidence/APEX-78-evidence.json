@@ -1,0 +1,1340 @@
+{
+  "ok": true,
+  "origin": "http://127.0.0.1:41121",
+  "async": {
+    "viewport": "1440x900",
+    "proceduralBefore": true,
+    "readyResolvedBeforeRelease": false,
+    "after": {
+      "carCount": 5,
+      "cars": [
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        },
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        },
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        },
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        },
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        }
+      ],
+      "allCarsHero": true,
+      "terrainMap": true,
+      "terrainNormal": true,
+      "roadMap": true,
+      "heroCarLoaded": true,
+      "groundTextures": [
+        "tarmac",
+        "gravel",
+        "dirt",
+        "grass",
+        "water",
+        "sand",
+        "snow",
+        "mud"
+      ],
+      "ok": true
+    },
+    "afterRestart": {
+      "carCount": 5,
+      "cars": [
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        },
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        },
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        },
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        },
+        {
+          "meshCount": 8,
+          "paint": true,
+          "glass": true,
+          "tyre": true,
+          "rim": true,
+          "livery": true
+        }
+      ],
+      "allCarsHero": true,
+      "terrainMap": true,
+      "terrainNormal": true,
+      "roadMap": true,
+      "heroCarLoaded": true,
+      "groundTextures": [
+        "tarmac",
+        "gravel",
+        "dirt",
+        "grass",
+        "water",
+        "sand",
+        "snow",
+        "mud"
+      ],
+      "ok": true
+    }
+  },
+  "frames": [
+    {
+      "id": "alpine-forest",
+      "biome": "forest",
+      "width": 1440,
+      "png": "APEX-78-race-alpine-forest-1440.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "alpine-forest",
+      "biome": "forest",
+      "width": 390,
+      "png": "APEX-78-race-alpine-forest-390.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "alpine-forest",
+      "biome": "forest",
+      "width": 360,
+      "png": "APEX-78-race-alpine-forest-360.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "width": 1440,
+      "png": "APEX-78-race-canyon-sprint-1440.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "width": 390,
+      "png": "APEX-78-race-canyon-sprint-390.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "width": 360,
+      "png": "APEX-78-race-canyon-sprint-360.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "width": 1440,
+      "png": "APEX-78-race-coastal-cliffs-1440.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "width": 390,
+      "png": "APEX-78-race-coastal-cliffs-390.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "width": 360,
+      "png": "APEX-78-race-coastal-cliffs-360.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "desert-dunes",
+      "biome": "desert",
+      "width": 1440,
+      "png": "APEX-78-race-desert-dunes-1440.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "desert-dunes",
+      "biome": "desert",
+      "width": 390,
+      "png": "APEX-78-race-desert-dunes-390.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "desert-dunes",
+      "biome": "desert",
+      "width": 360,
+      "png": "APEX-78-race-desert-dunes-360.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "width": 1440,
+      "png": "APEX-78-race-mountain-pass-1440.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "width": 390,
+      "png": "APEX-78-race-mountain-pass-390.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "width": 360,
+      "png": "APEX-78-race-mountain-pass-360.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "valley-rally",
+      "biome": "valley",
+      "width": 1440,
+      "png": "APEX-78-race-valley-rally-1440.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "valley-rally",
+      "biome": "valley",
+      "width": 390,
+      "png": "APEX-78-race-valley-rally-390.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    },
+    {
+      "id": "valley-rally",
+      "biome": "valley",
+      "width": 360,
+      "png": "APEX-78-race-valley-rally-360.png",
+      "probes": {
+        "carCount": 5,
+        "cars": [
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          },
+          {
+            "meshCount": 8,
+            "paint": true,
+            "glass": true,
+            "tyre": true,
+            "rim": true,
+            "livery": true
+          }
+        ],
+        "allCarsHero": true,
+        "terrainMap": true,
+        "terrainNormal": true,
+        "roadMap": true,
+        "heroCarLoaded": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "ok": true
+      }
+    }
+  ],
+  "problems": []
+}

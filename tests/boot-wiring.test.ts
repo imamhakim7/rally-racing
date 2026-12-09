@@ -163,6 +163,28 @@ describe("#APEX-63 Race vs CPU wiring", () => {
   });
 });
 
+// #APEX-78 — the vs-CPU scene must receive the same delivered art as the solo /
+// attract paths. These pins guarantee a rebase cannot re-introduce the shipped
+// defect (a race scene built by `createRaceVsCpuScene(...)` that `applyVisuals()`
+// never reaches), while the browser probe proves it in the real bundle.
+describe("#APEX-78 Race vs CPU visual binding", () => {
+  it("startVsCpu() applies the shared visual binding to the scene it builds (AC1)", () => {
+    // The one `applyVisuals()` must run between swapping the scene in and starting
+    // the controller, so a brand-new vs-CPU scene is skinned the moment it exists.
+    expect(main).toMatch(
+      /const startVsCpu[\s\S]*?activeScene = scene;[\s\S]*?applyVisuals\(\);[\s\S]*?scene\.controller\.start\(\)/,
+    );
+  });
+
+  it("applyVisuals() skins the live vs-CPU cars and its one shared world (AC1)", () => {
+    // The shared binding resolves the vs-CPU field (player + CPU meshes) and the
+    // vs-CPU world — not the solo `stageScene` — when a run is active, so the
+    // "whichever scene is active" contract holds with no second copy of the logic.
+    expect(main).toMatch(/vsCpu\s*\?\s*vsCpu\.scene\.carMeshes/);
+    expect(main).toMatch(/vsCpu\s*\?\s*vsCpu\.scene\.world/);
+  });
+});
+
 // #APEX-48 — the entry slice over #APEX-45's player car. APEX-48 must not
 // re-compose a car/chase camera/gate sweep of its own (the #APEX-45 review's C1);
 // it only owns the default-entry boot, Menu -> Race and Quit-to-menu wiring.

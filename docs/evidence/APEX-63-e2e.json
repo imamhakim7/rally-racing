@@ -1,21 +1,22 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-07T14:57:23.198Z",
-  "origin": "http://127.0.0.1:37655",
+  "generatedAt": "2026-12-09T11:14:43.488Z",
+  "origin": "http://127.0.0.1:46189",
   "stage": "alpine-forest",
   "opponentCount": 4,
   "finishOrder": [
     "player",
     "cpu-2",
     "cpu-1",
-    "cpu-4",
-    "cpu-3"
+    "cpu-3",
+    "cpu-4"
   ],
   "checks": {
     "menuReachable": true,
     "standings": true,
     "playerDrives": true,
     "cpuDrive": true,
+    "heroVisuals": true,
     "droveGates": true,
     "results": true
   },
