@@ -60,3 +60,48 @@ export function probeVsCpuVisuals() {
   result.ok = result.allCarsHero && result.terrainMap && result.terrainNormal;
   return result;
 }
+
+// Anisotropy probe (#APEX-80): read the per-texture anisotropy off the live
+// terrain/road materials plus the GPU max and the active preset cap, so an
+// evidence run can prove the declared cap is actually applied (and not left at
+// three.js's default 1) without a GPU-side readback of the sampler state.
+export function probeTerrainAnisotropy() {
+  const scene = window.apexStage?.vsCpu;
+  const renderer = window.apexStage?.app?.renderer?.raw ?? null;
+  const gpuMax = renderer ? renderer.capabilities.getMaxAnisotropy() : null;
+  const preset = window.apexStage?.app?.renderer?.quality ?? window.apexStage?.quality ?? null;
+  const cap = preset?.anisotropy ?? null;
+
+  const terrain = scene?.world?.terrain?.mesh?.material ?? null;
+  const road = scene?.world?.road?.material ?? null;
+
+  return {
+    gpuMax,
+    presetCap: cap,
+    terrainMap: terrain?.map?.anisotropy ?? null,
+    terrainNormal: terrain?.normalMap?.anisotropy ?? null,
+    roadMap: road?.map?.anisotropy ?? null,
+    roadNormal: road?.normalMap?.anisotropy ?? null,
+  };
+}
+
+// Evidence hook (#APEX-80): set every bound ground texture's anisotropy in place
+// (and force a re-upload) so a "before" frame can reproduce the bug (anisotropy
+// 1) against the same build's "after" frame without a separate bundle.
+export function setTerrainAnisotropy(value) {
+  const scene = window.apexStage?.vsCpu;
+  const terrain = scene?.world?.terrain?.mesh?.material ?? null;
+  const road = scene?.world?.road?.material ?? null;
+  let writes = 0;
+  for (const material of [terrain, road]) {
+    for (const key of ["map", "normalMap"]) {
+      const texture = material?.[key];
+      if (texture) {
+        texture.anisotropy = value;
+        texture.needsUpdate = true;
+        writes += 1;
+      }
+    }
+  }
+  return writes;
+}

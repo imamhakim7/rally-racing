@@ -74,7 +74,7 @@ describe("ground/cloud/logo application (#APEX-65)", () => {
   it("binds a tiled sRGB texture onto a standard material", () => {
     const texture = new THREE.Texture();
     const material = new THREE.MeshStandardMaterial();
-    bindGroundTexture(material, texture, 40);
+    bindGroundTexture(material, texture, 40, { max: 16, cap: 8 });
     expect(material.map).toBe(texture);
     expect(texture.wrapS).toBe(THREE.RepeatWrapping);
     expect(texture.wrapT).toBe(THREE.RepeatWrapping);
@@ -92,13 +92,13 @@ describe("ground/cloud/logo application (#APEX-65)", () => {
       circuit: { road: { surface: "gravel" } },
       road: { material: new THREE.MeshStandardMaterial() },
     } as unknown as StageWorld;
-    expect(skinWorldGround(world, { tarmac, dirt })).toBe(2);
+    expect(skinWorldGround(world, { tarmac, dirt }, {}, { max: 16, cap: 8 })).toBe(2);
     expect((world.road.material as THREE.MeshStandardMaterial).map).toBe(tarmac);
     expect((world.terrain.mesh.material as THREE.MeshStandardMaterial).map).toBe(dirt);
   });
 
   it("builds a fog-immune, unlit cloud layer from the clouds texture", () => {
-    const layer = createCloudLayer(new THREE.Texture());
+    const layer = createCloudLayer(new THREE.Texture(), 1400, 150, { max: 16, cap: 8 });
     expect(layer.name).toBe("clouds");
     const material = layer.material as THREE.MeshBasicMaterial;
     expect(material.fog).toBe(false);
@@ -116,7 +116,7 @@ describe("ground/cloud/logo application (#APEX-65)", () => {
       circuit: { road: { surface: "tarmac" } },
       road: { material: new THREE.MeshStandardMaterial() },
     } as unknown as StageWorld;
-    expect(skinWorldGround(world, empty)).toBe(0);
+    expect(skinWorldGround(world, empty, {}, { max: 16, cap: 8 })).toBe(0);
     expect((world.road.material as THREE.MeshStandardMaterial).map).toBeNull();
   });
 });

@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "origin": "http://127.0.0.1:42671",
+  "stage": "alpine-forest",
+  "frames": [
+    {
+      "stage": "alpine-forest",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "gpuMax": 16,
+      "presetCap": 8,
+      "resolved": 8,
+      "live": {
+        "gpuMax": 16,
+        "presetCap": 8,
+        "terrainMap": 8,
+        "terrainNormal": 8,
+        "roadMap": 8,
+        "roadNormal": 8
+      },
+      "applied": true,
+      "before": {
+        "png": "APEX-80-hill-1440-before.png",
+        "metric": {
+          "vertical": 1.401312680993751,
+          "horizontal": 0.8351909007773205,
+          "banding": 1.675828665070494
+        }
+      },
+      "after": {
+        "png": "APEX-80-hill-1440-after.png",
+        "metric": {
+          "vertical": 1.4587810547172686,
+          "horizontal": 0.9922515622618503,
+          "banding": 1.4686924341657275
+        }
+      },
+      "sideBySide": "APEX-80-hill-1440-side-by-side.png",
+      "bandingReduced": true
+    },
+    {
+      "stage": "alpine-forest",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "gpuMax": 16,
+      "presetCap": 8,
+      "resolved": 8,
+      "live": {
+        "gpuMax": 16,
+        "presetCap": 8,
+        "terrainMap": 8,
+        "terrainNormal": 8,
+        "roadMap": 8,
+        "roadNormal": 8
+      },
+      "applied": true,
+      "before": {
+        "png": "APEX-80-hill-390-before.png",
+        "metric": {
+          "vertical": 2.079667116509222,
+          "horizontal": 1.2408232118758435,
+          "banding": 1.6746885519781582
+        }
+      },
+      "after": {
+        "png": "APEX-80-hill-390-after.png",
+        "metric": {
+          "vertical": 2.3209851551956815,
+          "horizontal": 1.606980056980057,
+          "banding": 1.4434166301506983
+        }
+      },
+      "sideBySide": "APEX-80-hill-390-side-by-side.png",
+      "bandingReduced": true
+    }
+  ],
+  "problems": []
+}
