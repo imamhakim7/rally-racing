@@ -1,0 +1,26 @@
+# APEX-82 — negative control (fixed-clock race still reproducible)
+
+Reproduced the gate-harness race by copying `scripts/check-a11y-shell.mjs` and
+collapsing the settle to a fixed 30 ms `page.waitForTimeout(30)` (the ticket's
+deterministic repro), then running it once:
+
+```
+EXIT: 1
+FAIL: 768/home: 2 h1 elements
+FAIL: 1440/home: 2 h1 elements
+FAIL: 3840/home: 2 h1 elements
+```
+
+The fixed 30 ms clock measures the home screen while the boot loading scrim's
+`--dur-slow` hide transition is still mid-flight, so both the menu title `h1`
+(`.apex-menu__title`) and the still-visible loading brand `h1`
+(`.apex-loading__brand`) are counted — a spurious failure that does not exist at
+rest (the settled home screen has exactly one `h1`). This reproduces the ticket's
+class of flake: a wall-clock settle races the CSS animation, and the failing
+observation differs per environment — the ticket's own runs hit
+`color-contrast` (`#apex-setting-motion`, `.apex-notes-voice`, `.apex-results
+> .apex-btn`) under the same race.
+
+With the fix the gate waits the hide transition and the menu/HUD entry animations
+out (`shellAnimationsSettled`), so home measures `h1: 1` and axe sees the settled
+opacity-1 frame (see `docs/evidence/APEX-64-a11y.json` → `problems: []`).

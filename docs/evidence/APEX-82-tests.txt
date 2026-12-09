@@ -1,0 +1,2 @@
+bun run test
+95 files, 737 tests pass (settle.test.ts adds 10)

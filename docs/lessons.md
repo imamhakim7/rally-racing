@@ -123,3 +123,25 @@ unit/type/build is not evidence about the built entry point (see L7). The remind
 run `xvfb-run -a bun run test:e2e` **and** `test:player-car` before claiming a
 route/stage default is safe.
 
+## L9 — A gate that measures a UI waits for the state it depends on, not a wall clock (#APEX-82)
+
+`a11y:shell` measured each shell screen a fixed 360 ms after entry, then ran axe.
+The entry is a CSS animation (`apex-menu-in` 320 ms, `apex-hud-fade` 180 ms), so
+under load axe composited a mid-fade frame (`opacity < 1`) and reported a spurious
+colour-contrast violation on a **different node every run** — the gate passed 8/9
+runs and failed 1/9. A fixed clock is a race: it passes on an idle box and flakes
+under load, and the failure is irreproducible per-node.
+
+**Rule:** a browser gate/probe must wait for the *state it measures* (here "the
+entry animation has finished": poll `document.getAnimations()` until every finite
+animation/transition is `finished`/`idle`, ignoring `infinite` decorations), never
+a `page.waitForTimeout`. Pin the predicate with a unit test over a mocked
+`document` and a static scan that fails the suite if the fixed timeout returns,
+and keep the negative control (a shortened clock still fails) so the gate is known
+to be able to fail. The wait bound may never be silently swallowed
+(`.catch(() => {})`): a discarded settle timeout runs the measure mid-animation
+anyway — the exact flake the wait exists to prevent — with no signal; route it to
+the report as a visible harness failure and give real headroom (`DEFAULT_WAIT_MS`,
+not a tight bound the entry/panel fades were seen to approach).
+
+

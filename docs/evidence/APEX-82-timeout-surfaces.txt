@@ -1,0 +1,26 @@
+# APEX-82 — settle wait can never silently no-op (review R1)
+
+The first review's one blocker: `scripts/check-a11y-shell.mjs` wrote
+
+    await waitForFunction(page, shellAnimationsSettled, 5_000).catch(() => {});
+
+so a settle timeout would run axe on a mid-animation frame anyway (reintroducing
+the ticket's flake) and hide the cause. Fix: the wait now has `DEFAULT_WAIT_MS`
+(15 000 ms) headroom and its `catch` routes the failure to `fail(...)` (a visible
+`report.problems` entry) and skips the screen, instead of swallowing it.
+
+Runtime proof (`/tmp/opencode/timeout-probe.mjs`, headless Chromium + swiftshader):
+inject a *finite* (`iterations: 1`) animation into a `paused` state so the
+predicate can never return true, then call the gate's own wait helper through the
+predicate:
+
+    left running/paused = [...{"playState":"paused","name":"probe-pause"}...]
+    page.waitForFunction THREW after ...: TimeoutError: waitForFunction: Timeout 1500ms exceeded.
+    surfaced=true swallowedNoOp=false
+
+A stuck finite animation now *surfaces* as a thrown timeout (which the gate turns
+into `FAIL: <vp>/<screen>: entry animation did not settle within 15000ms`); the
+pre-fix `.catch(() => {})` would have resolved silently. Pinned statically by
+`tests/settle.test.ts` → "surfaces a settle timeout, never silently no-ops the
+gate" (asserts `DEFAULT_WAIT_MS`, the fail message, and the absence of both the
+tight `5_000` bound and a `shellAnimationsSettled...catch(() => {})` swallow).
