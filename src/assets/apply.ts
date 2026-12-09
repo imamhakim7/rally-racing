@@ -26,6 +26,39 @@ export const GROUND_SURFACES: readonly SurfaceType[] = [
 
 export type GroundTextures = Partial<Record<SurfaceType, THREE.Texture>>;
 
+/**
+ * GPU max + preset cap for texture anisotropy (#APEX-80). The GPU's own limit
+ * comes from `renderer.capabilities.getMaxAnisotropy()`; the cap from
+ * `QUALITY_PRESETS[id].anisotropy`. Every bound texture samples at
+ * `min(max, cap)` — see `resolveAnisotropy`.
+ */
+export interface AnisotropyBounds {
+  /** Max anisotropic samples the GPU reports. `0` when unsupported. */
+  max: number;
+  /** The quality preset's anisotropy cap (`QUALITY_PRESETS[id].anisotropy`). */
+  cap: number;
+}
+
+/**
+ * The **single** predicate for texture anisotropy (#APEX-80): the GPU max, capped
+ * by the preset. Floored at 1 because three.js reports `getMaxAnisotropy() === 0`
+ * when `EXT_texture_filter_anisotropic` is absent, and 0 is not a legal value —
+ * a low preset (cap 1) must still sample at 1, never 0.
+ */
+export function resolveAnisotropy(max: number, cap: number): number {
+  return Math.max(1, Math.min(max, cap));
+}
+
+/**
+ * Apply `texture.anisotropy` at bind time. The one place in the codebase that
+ * writes a texture's anisotropy; callers pass raw bounds, never a literal.
+ */
+function applyTextureAnisotropy(texture: THREE.Texture, bounds: AnisotropyBounds): number {
+  const value = resolveAnisotropy(bounds.max, bounds.cap);
+  texture.anisotropy = value;
+  return value;
+}
+
 /** Configure a tiled, sRGB ground texture in place (idempotent). */
 export function configureGroundTexture(texture: THREE.Texture, repeat = 32): THREE.Texture {
   texture.wrapS = THREE.RepeatWrapping;
@@ -57,8 +90,10 @@ export function bindGroundTexture(
   material: THREE.MeshStandardMaterial,
   texture: THREE.Texture,
   repeat = 32,
+  anisotropy: AnisotropyBounds,
 ): void {
   configureGroundTexture(texture, repeat);
+  applyTextureAnisotropy(texture, anisotropy);
   material.map = texture;
   material.needsUpdate = true;
 }
@@ -68,8 +103,10 @@ export function bindGroundNormalMap(
   material: THREE.MeshStandardMaterial,
   texture: THREE.Texture,
   repeat = 32,
+  anisotropy: AnisotropyBounds,
 ): void {
   configureNormalMap(texture, repeat);
+  applyTextureAnisotropy(texture, anisotropy);
   material.normalMap = texture;
   material.needsUpdate = true;
 }
@@ -88,6 +125,7 @@ export function skinWorldGround(
   world: StageWorld,
   ground: GroundTextures,
   normals: GroundTextures = {},
+  anisotropy: AnisotropyBounds,
 ): number {
   const bound = new Set<string>();
   const terrainSurface = world.terrain.surface;
@@ -96,9 +134,9 @@ export function skinWorldGround(
   const roadTexture = ground.tarmac;
   const roadNormal = normals.tarmac;
   if (terrainTexture) {
-    bindGroundTexture(world.terrain.mesh.material as THREE.MeshStandardMaterial, terrainTexture, 48);
+    bindGroundTexture(world.terrain.mesh.material as THREE.MeshStandardMaterial, terrainTexture, 48, anisotropy);
     if (terrainNormal) {
-      bindGroundNormalMap(world.terrain.mesh.material as THREE.MeshStandardMaterial, terrainNormal, 48);
+      bindGroundNormalMap(world.terrain.mesh.material as THREE.MeshStandardMaterial, terrainNormal, 48, anisotropy);
     }
     bound.add(terrainSurface);
   }
@@ -107,10 +145,10 @@ export function skinWorldGround(
     // instance twice with two different `repeat`s (48 then 40, last write wins).
     // Clone so the road tiles independently of the terrain (albedo and normal).
     const material = terrainSurface === "tarmac" ? roadTexture.clone() : roadTexture;
-    bindGroundTexture(world.road.material as THREE.MeshStandardMaterial, material, 40);
+    bindGroundTexture(world.road.material as THREE.MeshStandardMaterial, material, 40, anisotropy);
     if (roadNormal) {
       const normal = terrainSurface === "tarmac" ? roadNormal.clone() : roadNormal;
-      bindGroundNormalMap(world.road.material as THREE.MeshStandardMaterial, normal, 40);
+      bindGroundNormalMap(world.road.material as THREE.MeshStandardMaterial, normal, 40, anisotropy);
     }
     bound.add("tarmac");
   }
@@ -122,8 +160,14 @@ export function skinWorldGround(
  * owns `scene.background`/`fog`; this only adds a soft overhead layer from the
  * `clouds` texture so the sky asset is genuinely drawn, not just shipped.
  */
-export function createCloudLayer(clouds: THREE.Texture, size = 1400, height = 150): THREE.Mesh {
+export function createCloudLayer(
+  clouds: THREE.Texture,
+  size = 1400,
+  height = 150,
+  anisotropy: AnisotropyBounds,
+): THREE.Mesh {
   configureGroundTexture(clouds, 3);
+  applyTextureAnisotropy(clouds, anisotropy);
   const material = new THREE.MeshBasicMaterial({
     map: clouds,
     transparent: true,

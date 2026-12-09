@@ -90,6 +90,7 @@ import {
   GROUND_SURFACES,
   injectLogoImage,
   skinWorldGround,
+  type AnisotropyBounds,
   type GroundTextures,
 } from "./assets/apply";
 import { CAR_COLORS, skinCarWithHero } from "./scenes/heroCar";
@@ -790,6 +791,16 @@ function bootGame(assessment: SupportAssessment): void {
   };
   window.apexAssetUsage = usage;
 
+  // #APEX-80: the anisotropy each bound texture samples at is the GPU's own max,
+  // capped by the ACTIVE preset. `renderer.capabilities.getMaxAnisotropy()`
+  // reports 0 when the extension is missing; the resolver in `apply.ts` floors
+  // that to the legal value 1. Read live (not from boot) so an adaptive preset
+  // step-down is honoured the next time the field is skinned.
+  const anisotropyBounds = (): AnisotropyBounds => ({
+    max: app.renderer.raw?.capabilities.getMaxAnisotropy() ?? 1,
+    cap: (app.renderer.quality ?? quality).anisotropy,
+  });
+
   const applyVisuals = (): void => {
     // #APEX-78: resolve the LIVE field once so the one binding covers every path —
     // the playable vs-CPU race, the attract-mode AI race, or the solo stage player.
@@ -815,7 +826,7 @@ function bootGame(assessment: SupportAssessment): void {
     // gives the whole field textured ground + normals.
     if (Object.keys(groundTextures).length > 0) {
       const world = vsCpu ? vsCpu.scene.world : aiRace ? aiRace.world : stageScene?.world;
-      if (world) skinWorldGround(world, groundTextures, groundNormals);
+      if (world) skinWorldGround(world, groundTextures, groundNormals, anisotropyBounds());
       usage.groundTextures = GROUND_SURFACES.filter((s) => !!groundTextures[s]);
     }
   };
@@ -855,7 +866,7 @@ function bootGame(assessment: SupportAssessment): void {
       usage.lod1Loaded = lod1 !== null;
 
       if (clouds) {
-        (aiRace ? aiRace.scene : stageScene!.scene).add(createCloudLayer(clouds));
+        (aiRace ? aiRace.scene : stageScene!.scene).add(createCloudLayer(clouds, 1400, 150, anisotropyBounds()));
         usage.sky = true;
       }
       usage.logo = injectLogoImage(logoUrl, document) > 0;

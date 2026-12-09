@@ -97,7 +97,7 @@ describe("Race vs CPU scene visuals (#APEX-78)", () => {
       tarmac: new THREE.Texture(),
       [terrainSurface]: new THREE.Texture(),
     };
-    const bound = skinWorldGround(scene.world, ground, normals);
+    const bound = skinWorldGround(scene.world, ground, normals, { max: 16, cap: 8 });
     expect(bound).toBeGreaterThanOrEqual(1);
     expect((scene.world.terrain.mesh.material as THREE.MeshStandardMaterial).map).not.toBeNull();
     expect((scene.world.terrain.mesh.material as THREE.MeshStandardMaterial).normalMap).not.toBeNull();
