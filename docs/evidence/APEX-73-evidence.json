@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "origin": "http://127.0.0.1:43805",
+  "origin": "http://127.0.0.1:33639",
   "contact": [
     {
       "view": "front34",
@@ -98,37 +98,37 @@
       "id": "alpine-forest",
       "biome": "forest",
       "png": "APEX-73-race-alpine-forest.png",
-      "speedKmh": 69
+      "speedKmh": 57.3
     },
     {
       "id": "canyon-sprint",
       "biome": "canyon",
       "png": "APEX-73-race-canyon-sprint.png",
-      "speedKmh": 47.2
+      "speedKmh": 43.6
     },
     {
       "id": "coastal-cliffs",
       "biome": "coastal",
       "png": "APEX-73-race-coastal-cliffs.png",
-      "speedKmh": 69
+      "speedKmh": 63.5
     },
     {
       "id": "desert-dunes",
       "biome": "desert",
       "png": "APEX-73-race-desert-dunes.png",
-      "speedKmh": 43.4
+      "speedKmh": 40.4
     },
     {
       "id": "mountain-pass",
       "biome": "alpine",
       "png": "APEX-73-race-mountain-pass.png",
-      "speedKmh": 4.8
+      "speedKmh": 43.1
     },
     {
       "id": "valley-rally",
       "biome": "valley",
       "png": "APEX-73-race-valley-rally.png",
-      "speedKmh": 66.9
+      "speedKmh": 60.5
     }
   ],
   "problems": []

@@ -1,10 +1,10 @@
 Asset budget report — APEX-65
-profile=slow-4g geometry=meshopt generatedAt=2026-12-08T06:21:59.339Z
+profile=slow-4g geometry=meshopt generatedAt=2026-12-09T09:00:09.447Z
 
 ASSET BUDGET: PASS
-  ok  apex-logo                       656 /     131072 B (texture)
+  ok  apex-logo                       640 /     131072 B (texture)
   ok  boulder                        2348 /     262144 B (model)
-  ok  car-hero                      18244 /     262144 B (model)
+  ok  car-hero                      18220 /     262144 B (model)
   ok  car-hero-lod1                  6564 /     262144 B (model)
   ok  clouds                         2768 /     131072 B (texture)
   ok  dirt                           1486 /     131072 B (texture)
@@ -31,12 +31,12 @@ ASSET BUDGET: PASS
   ok  water                          1336 /     131072 B (texture)
   ok  water-normal                   1077 /     131072 B (texture)
   ok  wind                           4597 /      65536 B (audio)
-  total      85022 /     524288 B
+  total      84982 /     524288 B
 
 Content-addressed assets:
-  /assets/textures/apex-logo.d245f055.svg  (656 B, sha256:d245f055)
+  /assets/textures/apex-logo.e14a73e0.svg  (640 B, sha256:e14a73e0)
   /assets/models/boulder.683ad341.glb  (2348 B, sha256:683ad341)
-  /assets/models/car-hero.bbe0503c.glb  (18244 B, sha256:bbe0503c)
+  /assets/models/car-hero.3ef4665b.glb  (18220 B, sha256:3ef4665b)
   /assets/models/car-hero-lod1.c1cf2d12.glb  (6564 B, sha256:c1cf2d12)
   /assets/textures/clouds.c44881f8.ktx2  (2768 B, sha256:c44881f8)
   /assets/textures/dirt.2af02214.ktx2  (1486 B, sha256:2af02214)
@@ -64,6 +64,6 @@ Content-addressed assets:
   /assets/textures/water-normal.ac2e5e50.ktx2  (1077 B, sha256:ac2e5e50)
   /assets/audio/wind.6327af18.mp3  (4597 B, sha256:6327af18)
 
-Cold-start load [slow-4g] trials=200 seed=1: p50=1484.4ms (budget 1500ms), p95=1541.7ms (budget 2500ms) → PASS
+Cold-start load [slow-4g] trials=200 seed=1: p50=1484.2ms (budget 1500ms), p95=1541.5ms (budget 2500ms) → PASS
 
 OVERALL: PASS
