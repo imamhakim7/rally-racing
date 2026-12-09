@@ -1,0 +1,7 @@
+# APEX-82 — a11y:shell determinism evidence
+
+Fixed gate: 9 independent `bun run a11y:shell` runs — **exit 0, 0 FAIL lines each**.
+
+- determinism loop 1..9  : exit=0  problems_empty=yes  FAIL_count=0 (x9)
+
+Committed green report: `docs/evidence/APEX-64-a11y.json` → `ok: true, problems: []`.

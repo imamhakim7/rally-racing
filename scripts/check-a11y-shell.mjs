@@ -15,7 +15,8 @@ import { createServer } from "node:http";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, resolve, normalize, sep } from "node:path";
 import { chromium } from "playwright";
-import { waitForFunction } from "../e2e/wait.ts";
+import { shellAnimationsSettled } from "../e2e/settle.ts";
+import { DEFAULT_WAIT_MS, waitForFunction } from "../e2e/wait.ts";
 
 const distRoot = resolve(process.cwd(), "dist");
 const outDir = resolve(process.cwd(), "docs/evidence");
@@ -241,8 +242,26 @@ try {
         continue;
       }
       await page.waitForSelector(screen.selector, { timeout: 8000 }).catch(() => {});
-      // Let the entry animation settle before measuring.
-      await page.waitForTimeout(360);
+      // Wait for the entry animations to *finish* (#APEX-82): the menu screen
+      // begins `apex-menu-in` at 320ms and the HUD panels fade `apex-hud-fade` at
+      // 180ms, so a fixed 360ms clock races them and axe can composite a mid-fade
+      // (opacity < 1) frame into a spurious colour-contrast violation under load.
+      //
+      // The settle must never silently no-op: measuring a mid-animation frame is
+      // exactly the flake this ticket fixes, so a timeout is a visible harness
+      // failure (recorded to `report.problems`) — not a swallowed fallback that
+      // runs axe anyway. Headroom is the helper's `DEFAULT_WAIT_MS`, not a tight
+      // 5s bound the entry/panel fades were seen to approach under load.
+      try {
+        await waitForFunction(page, shellAnimationsSettled, DEFAULT_WAIT_MS);
+      } catch (error) {
+        const reason = /Timeout/i.test(String(error))
+          ? `entry animation did not settle within ${DEFAULT_WAIT_MS}ms`
+          : `settle wait failed: ${String(error).split("\n")[0]}`;
+        fail(`${viewport.name}/${screen.id}: ${reason}`);
+        consoleErrors.length = 0;
+        continue;
+      }
 
       const axe = await page.evaluate(
         async (options) => {

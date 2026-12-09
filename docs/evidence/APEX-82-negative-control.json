@@ -1,0 +1,566 @@
+{
+  "ok": false,
+  "screens": [
+    {
+      "viewport": "360",
+      "screen": "home",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 1,
+        "buttons": 3
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "360",
+      "screen": "stage_select",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 10
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "360",
+      "screen": "settings",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 1
+      },
+      "focusRing": {
+        "tag": "input",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "360",
+      "screen": "race_hud",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 2
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "360",
+      "screen": "results",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 4
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "360",
+      "screen": "pause",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 6
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "360",
+      "screen": "loading",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 2,
+        "buttons": 3
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "360",
+      "screen": "reduced_motion",
+      "dataMotion": "full",
+      "screenAnimation": "none"
+    },
+    {
+      "viewport": "768",
+      "screen": "home",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 2,
+        "buttons": 3
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "768",
+      "screen": "stage_select",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 10
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "768",
+      "screen": "settings",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 1
+      },
+      "focusRing": {
+        "tag": "input",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "768",
+      "screen": "race_hud",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 2
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "768",
+      "screen": "results",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 4
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "768",
+      "screen": "pause",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 6
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "768",
+      "screen": "loading",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 2,
+        "buttons": 3
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "768",
+      "screen": "reduced_motion",
+      "dataMotion": "full",
+      "screenAnimation": "none"
+    },
+    {
+      "viewport": "1440",
+      "screen": "home",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 2,
+        "buttons": 3
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "1440",
+      "screen": "stage_select",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 10
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "1440",
+      "screen": "settings",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 1
+      },
+      "focusRing": {
+        "tag": "input",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "1440",
+      "screen": "race_hud",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 2
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "1440",
+      "screen": "results",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 4
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "1440",
+      "screen": "pause",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 6
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "1440",
+      "screen": "loading",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 2,
+        "buttons": 3
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "1440",
+      "screen": "reduced_motion",
+      "dataMotion": "full",
+      "screenAnimation": "none"
+    },
+    {
+      "viewport": "3840",
+      "screen": "home",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 2,
+        "buttons": 3
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "3840",
+      "screen": "stage_select",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 10
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "3840",
+      "screen": "settings",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 1
+      },
+      "focusRing": {
+        "tag": "input",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "3840",
+      "screen": "race_hud",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 2
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "3840",
+      "screen": "results",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 4
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "3840",
+      "screen": "pause",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 0,
+        "buttons": 6
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "3840",
+      "screen": "loading",
+      "axe": [],
+      "overflow": 0,
+      "structure": {
+        "liveRegions": 5,
+        "h1": 2,
+        "buttons": 4
+      },
+      "focusRing": {
+        "tag": "button",
+        "focusVisible": true,
+        "outlineWidth": "3px",
+        "outlineStyle": "solid",
+        "outlineColor": "rgb(110, 231, 160)"
+      },
+      "consoleErrors": []
+    },
+    {
+      "viewport": "3840",
+      "screen": "reduced_motion",
+      "dataMotion": "full",
+      "screenAnimation": "none"
+    }
+  ],
+  "problems": [
+    "768/home: 2 h1 elements",
+    "1440/home: 2 h1 elements",
+    "3840/home: 2 h1 elements"
+  ]
+}
