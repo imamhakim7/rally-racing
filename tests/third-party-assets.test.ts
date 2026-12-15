@@ -196,6 +196,16 @@ describe("licence gate fails closed (#APEX-84 AC3)", () => {
     expect(findings.some((f) => f.asset === "mystery.png" && f.code === "unregistered")).toBe(true);
   });
 
+  it("rejects an unregistered file with an extension the pipeline does not build", () => {
+    // Regression (#APEX-84 R2): coverage used to allowlist extensions, so a `.txt`
+    // or any other non-asset file in assets/source/ was invisible to the gate.
+    const findings = validateThirdPartyRegistry(
+      goodRegistry(),
+      fakeContext({ ...baseFiles, "notes.txt": new TextEncoder().encode("not an asset") }),
+    );
+    expect(findings.some((f) => f.asset === "notes.txt" && f.code === "unregistered")).toBe(true);
+  });
+
   it("rejects a registered file that is missing, or one the generator owns", () => {
     const missing = validateThirdPartyRegistry(goodRegistry(), fakeContext({ "gen.png": baseFiles["gen.png"]! }));
     expect(missing.some((f) => f.code === "missing")).toBe(true);
