@@ -30,6 +30,8 @@
     "frame:e2e": "bun e2e/frame-budget.mjs",
     "screenshot": "bun run build && bun scripts/screenshot.mjs",
     "assets:sample": "bun src/assets/sample.ts",
+    "assets:licenses": "bun scripts/check-asset-licenses.ts",
+    "assets:import": "bun scripts/import-third-party-assets.ts",
     "assets:build": "bun src/assets/cli.ts build",
     "assets:dist": "bun src/assets/cli.ts build --evidence=0",
     "assets:check": "bun src/assets/cli.ts check",

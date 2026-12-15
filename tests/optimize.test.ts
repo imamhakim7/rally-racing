@@ -44,7 +44,7 @@ describe("optimizeGlb", () => {
 
 describe("encodeKtx2", () => {
   it("emits KTX2 magic bytes for a PNG texture", async () => {
-    const png = new Uint8Array(readFileSync(join(SOURCE, "tarmac.png")));
+    const png = new Uint8Array(readFileSync(join(SOURCE, "grass.png")));
     const ktx2 = await encodeKtx2(png);
     expect([...ktx2.slice(0, 12)]).toEqual(KTX2_MAGIC);
   });

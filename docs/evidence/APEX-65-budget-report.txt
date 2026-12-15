@@ -1,5 +1,5 @@
 Asset budget report — APEX-65
-profile=slow-4g geometry=meshopt generatedAt=2026-12-09T09:00:09.447Z
+profile=slow-4g geometry=meshopt generatedAt=2026-12-12T15:02:50.825Z
 
 ASSET BUDGET: PASS
   ok  apex-logo                       640 /     131072 B (texture)
@@ -25,13 +25,13 @@ ASSET BUDGET: PASS
   ok  sand-normal                    1092 /     131072 B (texture)
   ok  snow                           1287 /     131072 B (texture)
   ok  snow-normal                    1061 /     131072 B (texture)
-  ok  tarmac                         1372 /     131072 B (texture)
-  ok  tarmac-normal                  1079 /     131072 B (texture)
+  ok  tarmac                         3864 /     131072 B (texture)
+  ok  tarmac-normal                  1185 /     131072 B (texture)
   ok  tyres                          4597 /      65536 B (audio)
   ok  water                          1336 /     131072 B (texture)
   ok  water-normal                   1077 /     131072 B (texture)
   ok  wind                           4597 /      65536 B (audio)
-  total      84982 /     524288 B
+  total      87580 /     524288 B
 
 Content-addressed assets:
   /assets/textures/apex-logo.e14a73e0.svg  (640 B, sha256:e14a73e0)
@@ -57,13 +57,13 @@ Content-addressed assets:
   /assets/textures/sand-normal.d8d7364a.ktx2  (1092 B, sha256:d8d7364a)
   /assets/textures/snow.a237b658.ktx2  (1287 B, sha256:a237b658)
   /assets/textures/snow-normal.1e5c3382.ktx2  (1061 B, sha256:1e5c3382)
-  /assets/textures/tarmac.18102d8c.ktx2  (1372 B, sha256:18102d8c)
-  /assets/textures/tarmac-normal.0c48d66f.ktx2  (1079 B, sha256:0c48d66f)
+  /assets/textures/tarmac.ce5d809e.ktx2  (3864 B, sha256:ce5d809e)
+  /assets/textures/tarmac-normal.e790f87d.ktx2  (1185 B, sha256:e790f87d)
   /assets/audio/tyres.1b345026.mp3  (4597 B, sha256:1b345026)
   /assets/textures/water.3d1f86f0.ktx2  (1336 B, sha256:3d1f86f0)
   /assets/textures/water-normal.ac2e5e50.ktx2  (1077 B, sha256:ac2e5e50)
   /assets/audio/wind.6327af18.mp3  (4597 B, sha256:6327af18)
 
-Cold-start load [slow-4g] trials=200 seed=1: p50=1484.2ms (budget 1500ms), p95=1541.5ms (budget 2500ms) → PASS
+Cold-start load [slow-4g] trials=200 seed=1: p50=1497.5ms (budget 1500ms), p95=1556.5ms (budget 2500ms) → PASS
 
 OVERALL: PASS

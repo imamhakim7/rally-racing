@@ -1,0 +1,196 @@
+{
+  "ok": true,
+  "label": "apex84-before",
+  "origin": "http://127.0.0.1:38513",
+  "stages": [
+    {
+      "id": "alpine-forest",
+      "biome": "forest",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-84-before-alpine-forest.png"
+    },
+    {
+      "id": "canyon-sprint",
+      "biome": "canyon",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-84-before-canyon-sprint.png"
+    },
+    {
+      "id": "coastal-cliffs",
+      "biome": "coastal",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-84-before-coastal-cliffs.png"
+    },
+    {
+      "id": "desert-dunes",
+      "biome": "desert",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-84-before-desert-dunes.png"
+    },
+    {
+      "id": "mountain-pass",
+      "biome": "alpine",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-84-before-mountain-pass.png"
+    },
+    {
+      "id": "valley-rally",
+      "biome": "valley",
+      "asset": {
+        "heroCar": true,
+        "groundTextures": [
+          "tarmac",
+          "gravel",
+          "dirt",
+          "grass",
+          "water",
+          "sand",
+          "snow",
+          "mud"
+        ],
+        "sky": true,
+        "logo": true
+      },
+      "terrainMap": "ground",
+      "carCount": 1,
+      "png": "APEX-84-before-valley-rally.png"
+    }
+  ],
+  "menu": {
+    "count": 2,
+    "png": "APEX-84-before-menu.png"
+  },
+  "vsCpu": "APEX-84-before-vs-cpu.png",
+  "pixel": [
+    {
+      "id": "alpine-forest",
+      "meanLum": 70.5,
+      "skyRatio": 0.073,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 9
+    },
+    {
+      "id": "canyon-sprint",
+      "meanLum": 73,
+      "skyRatio": 0.061,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 26
+    },
+    {
+      "id": "coastal-cliffs",
+      "meanLum": 107.5,
+      "skyRatio": 0.201,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 5
+    },
+    {
+      "id": "desert-dunes",
+      "meanLum": 115.3,
+      "skyRatio": 0.23,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 8
+    },
+    {
+      "id": "mountain-pass",
+      "meanLum": 82.4,
+      "skyRatio": 0.035,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 29
+    },
+    {
+      "id": "valley-rally",
+      "meanLum": 90.1,
+      "skyRatio": 0.14,
+      "skyOk": true,
+      "marginWhite": 0,
+      "marginCyan": 20
+    }
+  ],
+  "beforeProcedural": true,
+  "problems": []
+}

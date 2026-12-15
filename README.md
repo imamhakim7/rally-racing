@@ -191,6 +191,7 @@ bundles**. (Epic `2026-Q4-APEX-RALLY-APEX-02`, ticket **#APEX-6**.)
 bun run assets:sample   # generate the sample-stage sources
 bun run assets:build    # source → assets/dist + manifest.json + evidence report
 bun run assets:check    # CI budget gate (exits non-zero on a violation)
+bun run assets:licenses # third-party licence/provenance gate (#APEX-84)
 ```
 
 See **[docs/assets/asset-pipeline.md](docs/assets/asset-pipeline.md)** for the full pipeline

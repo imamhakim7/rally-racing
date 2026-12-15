@@ -24,6 +24,9 @@ jobs:
       - name: Test
         run: bun run test
 
+      - name: Third-party asset licence gate (#APEX-84)
+        run: bun run assets:licenses
+
       - name: Build assets (budget gate)
         run: |
           bun run assets:sample
