@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T19:40:50.778Z",
+  "generatedAt": "2026-12-15T08:45:37.196Z",
   "assets": [
     {
       "logicalName": "apex-logo",
@@ -211,18 +211,18 @@
     },
     {
       "logicalName": "tarmac",
-      "url": "/assets/textures/tarmac.18102d8c.ktx2",
-      "hash": "18102d8c",
-      "bytes": 1372,
+      "url": "/assets/textures/tarmac.ce5d809e.ktx2",
+      "hash": "ce5d809e",
+      "bytes": 3864,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
     },
     {
       "logicalName": "tarmac-normal",
-      "url": "/assets/textures/tarmac-normal.0c48d66f.ktx2",
-      "hash": "0c48d66f",
-      "bytes": 1079,
+      "url": "/assets/textures/tarmac-normal.e790f87d.ktx2",
+      "hash": "e790f87d",
+      "bytes": 1185,
       "kind": "texture",
       "contentType": "image/ktx2",
       "cacheControl": "public, max-age=31536000, immutable"
@@ -265,10 +265,10 @@
     }
   ],
   "totals": {
-    "bytes": 84982,
+    "bytes": 87580,
     "count": 29,
     "byKind": {
-      "texture": 23568,
+      "texture": 26166,
       "model": 33832,
       "audio": 27582
     }
