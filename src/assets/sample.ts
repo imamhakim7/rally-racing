@@ -265,8 +265,7 @@ function makeAudioLoops(): [string, Uint8Array][] {
 async function main(): Promise<void> {
   mkdirSync(SOURCE_DIR, { recursive: true });
   const outputs: [string, Uint8Array][] = [
-    ["gate-arch.glb", await buildGateArch()],
-    ...makeAudioLoops(),
+    ...(await buildSampleAssets()),
     ...(await buildHeroAssets()),
   ];
   for (const [name, bytes] of outputs) {
@@ -275,4 +274,19 @@ async function main(): Promise<void> {
   }
 }
 
-await main();
+/**
+ * Every source file the deterministic sample generator owns: the gate gantry +
+ * the four car/environment loops. Exported so the provenance gate (#APEX-84) can
+ * assert that the register's `firstPartyGenerated` list matches what is actually
+ * produced, rather than trusting a hand-maintained list.
+ */
+export async function buildSampleAssets(): Promise<[string, Uint8Array][]> {
+  return [
+    ["gate-arch.glb", await buildGateArch()],
+    ...makeAudioLoops(),
+  ];
+}
+
+// Importing this module (e.g. from the provenance gate's tests) must not write
+// files; only the direct `bun src/assets/sample.ts` entry point generates.
+if (process.argv[1]?.endsWith("sample.ts")) await main();

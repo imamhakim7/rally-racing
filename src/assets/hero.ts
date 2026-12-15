@@ -22,9 +22,11 @@
  *   boulder.glb       — a faceted boulder.
  *   {surface}.png     — tileable ground (a texture per authored `SurfaceType`;
  *                       high-contrast fine + macro detail so it reads at racing
- *                       distance; `tarmac` is grey in every biome).
- *   {surface}-normal.png — a tangent-space normal map per surface (the generated
- *                       material relief the terrain/road bind at runtime).
+ *                       distance; `tarmac` is sourced from the third-party
+ *                       register (#APEX-84), not generated here).
+ *   {surface}-normal.png — a tangent-space normal map per generated surface (the
+ *                       generated material relief the terrain/road bind at
+ *                       runtime; `tarmac-normal` is third-party too, #APEX-84).
  *   clouds.png        — soft cloud billows for the sky treatment.
  *   apex-logo.svg     — the raster-free UI wordmark/service mark.
  *   impact.wav        — a thud loop for the impact bus.
@@ -853,6 +855,11 @@ export async function buildHeroAssets(): Promise<[string, Uint8Array][]> {
   outputs.push(["pine.glb", await buildPineGlb()]);
   outputs.push(["boulder.glb", await buildBoulderGlb()]);
   for (const kind of GROUND_KINDS) {
+    // #APEX-84: the road surface is a vetted third-party CC0 asset (Poly Haven
+    // "Asphalt 02"), registered in `docs/assets/third-party-assets.json` with its
+    // source URL, licence and byte hashes. The generator no longer owns it, so
+    // `assets/sample.ts` can never overwrite the licensed source.
+    if (kind === "tarmac") continue;
     outputs.push([`${kind}.png`, await makeGroundTexture(kind)]);
     outputs.push([`${kind}-normal.png`, await makeGroundNormalTexture(kind)]);
   }

@@ -1,0 +1,19 @@
+# APEX-84 — third-party source provenance
+
+Imported with `bun run assets:import` (network, one-off) and verified byte-for-byte
+by `bun run assets:licenses` (offline, CI).
+
+| Logical name | Library / asset | Source URL | Downloaded SHA-256 | Committed file | Committed SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| `tarmac` | Poly Haven — Asphalt 02 (diffuse) | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg | `1aa5ce99f58a625c71d48cfc3e68b65ca85ccb00f39e045c0a928608a0ea25ed` | `assets/source/tarmac.jpg` (3 607 B) | `aacf4dd2fb08da8255e17666016749c6c003657ad5e982bae3cc238c3cbeb00a` |
+| `tarmac-normal` | Poly Haven — Asphalt 02 (normal, glTF orientation) | https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg | `42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3` | `assets/source/tarmac-normal.jpg` (1 001 B) | `f502d6f16a2ce72cbe992146ff9c956a3a184f2438557117fc35c394dfd42429` |
+
+- Licence: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+  (commercial use, attribution not required; credited by preference).
+- Author: Rob Tuytel, Poly Haven. Asset page: https://polyhaven.com/a/asphalt_02
+- Retrieved: 2026-12-12.
+- Processing: resized to 128×128 (lanczos3, fill) and re-encoded as JPEG quality 92
+  (`mozjpeg`); pixels otherwise unchanged. The pack's generated tarmac diffuse was
+  already 128×128, so this is a same-resolution material upgrade.
+- Runtime names unchanged (`tarmac`, `tarmac-normal`), so the pipeline and
+  `src/assets/apply.ts` bind the imported texture in place.

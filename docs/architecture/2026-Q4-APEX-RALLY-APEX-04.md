@@ -152,6 +152,7 @@ Binding decisions:
 | #APEX-11 | Menus, stage select, settings, first-run tutorial — consumes #APEX-12's settings module |
 | #APEX-12 | Input abstraction + accessibility (gamepad, touch, WCAG AA) |
 | #APEX-64 | Game-shell art direction: shared design tokens, menu/HUD/results rework, loading + pause states, axe audit + responsive screenshot evidence |
+| #APEX-84 | Third-party asset licensing: register + fail-closed licence gate, vetted shortlist, one approved CC0 surface replacement through the #APEX-6 pipeline |
 
 ## Shell design system (#APEX-64)
 
@@ -163,3 +164,27 @@ settings) consumes them. Semantic colour is still authored only in
 derive from `--apex-fg/--apex-muted/--apex-accent/--apex-good/--apex-bad`. The
 written spec, layouts and states live in
 [`docs/design/APEX-64-shell-design-spec.md`](../design/APEX-64-shell-design-spec.md).
+
+## Third-party asset licensing (#APEX-84)
+
+The pack is allowed to contain **third-party** art, but only through one register.
+`docs/assets/third-party-assets.json` is the single provenance map for
+`assets/source/`: every file is either listed in `firstPartyGenerated` (the
+deterministic `hero.ts`/`sample.ts` output) or registered as a third-party asset
+with its source URL, author, licence id + URL, byte-level provenance hashes and
+the processing applied. `src/assets/licenses.ts` validates that map (allowlisted
+CC0/CC-BY licences, attribution where required, allowed download hosts, derived
+hash match, full source coverage); `bun run assets:licenses` is the fail-closed
+CI gate and `THIRD-PARTY-NOTICES.md` is generated from the same register.
+
+The register is upstream of the pipeline, not inside it: a registered source file
+is still compressed/content-addressed by #APEX-6 and the runtime still resolves
+logical names (`tarmac`, `tarmac-normal`), so an approved import replaces a
+placeholder **in place** with no reference change. Budgets
+(`docs/assets/budgets.json`) are unchanged; an import must fit the existing
+load model, so sourced textures are downscaled to the resolution the pack already
+shipped.
+
+Discovery and approval live in
+[`docs/assets/third-party-assets.md`](../assets/third-party-assets.md); the
+per-category shortlist is binding for follow-up imports.
