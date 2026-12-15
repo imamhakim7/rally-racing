@@ -1,17 +1,12 @@
 /**
- * Player rally car composed over the resolved `StageWorld` (#APEX-45).
+ * Player rally car composed over a `StageWorld` (#APEX-45).
  *
- * The default route's stage scene is a static inspection scene: this module is the
- * one piece that makes it playable. It reuses the existing stack rather than
- * rebuilding it — `buildCarMesh` for appearance, `Vehicle` (#APEX-2) for the fixed
- * -timestep physics, `physicsSurfaceAt` (#APEX-28/#APEX-42) for the authored,
- * weather-scaled grip and `StageWorld.containment` (#APEX-28) for the soft ribbon
- * barrier — and adds a chase camera that trails the car.
- *
- * It implements the stage scene's `StagePlayer` port, so `createStageScene` drives
- * it on the same fixed step as everything else and rebuilds it on a stage swap.
- * The car is placed (and the camera attached) at construction, so it is on screen
- * before the first fixed step.
+ * One in-world `Vehicle` driven by the shared input manager (or a deterministic
+ * `setInput` override for tests), followed by the #APEX-83 drift-follow `CameraRig`.
+ * The interpolation contract mirrors the engine's fixed timestep: physics advances
+ * on `update(dt)` once per fixed step, and `interpolate(alpha)` renders a pose
+ * between the last and current step so the car reads smooth independent of frame
+ * rate.
  */
 import * as THREE from "three";
 import type { Surface } from "../physics/surface";
@@ -24,6 +19,8 @@ import {
 import { clamp } from "../physics/util";
 import { physicsSurfaceAt } from "../ai/surface";
 import type { StagePlayer, StagePlayerContext } from "../stage/scene";
+import type { MotionPolicy } from "../engine/motion";
+import { CameraRig } from "./cameraRig";
 import { buildCarMesh } from "./carMesh";
 
 export interface PlayerCarOptions {
@@ -35,12 +32,16 @@ export interface PlayerCarOptions {
   input?: () => VehicleInput;
   /** Car body colour (defaults to the shared rally red). */
   color?: number;
+  /** Camera motion policy (#APEX-83); reduced motion disables the drift/FOV/roll. */
+  motion?: MotionPolicy;
 }
 
 export interface PlayerCar extends StagePlayer {
   readonly vehicle: Vehicle;
   /** The car's three.js group (positioned in world space). */
   readonly mesh: THREE.Group;
+  /** The drift-follow chase camera rig (#APEX-83). */
+  readonly cameraRig: CameraRig;
   /** Physics surface under the car as of the last step. */
   readonly surface: Surface;
   /** Arc-length fraction of the car's last projection onto the centreline. */
@@ -60,13 +61,6 @@ export interface PlayerCar extends StagePlayer {
   /** Return to the start pose (start line, zero velocity, camera attached). */
   reset(): void;
 }
-
-/** Chase camera expressed in the car's local frame: above and behind. */
-const CAMERA_OFFSET = new THREE.Vector3(0, 4.5, -10);
-/** How far ahead of the car the camera aims (m). */
-const CAMERA_LOOK_AHEAD = 7;
-/** Camera aim height above the road (m). */
-const CAMERA_LOOK_HEIGHT = 1.2;
 
 interface Pose {
   x: number;
@@ -100,6 +94,9 @@ export function createPlayerCar(
   const vehicle = new Vehicle();
   const mesh = buildCarMesh(options.color);
   scene.add(mesh);
+  // #APEX-83: the chase camera is a drift-follow rig (yaw lags the car, speed/drift
+  // FOV kick, weight-transfer roll) gated by the motion policy.
+  const rig = new CameraRig(camera, { motion: options.motion });
 
   // Start pose: authored start position/heading, ground height from the centreline.
   const startX = circuit.start.position[0];
@@ -116,29 +113,9 @@ export function createPlayerCar(
   let current: Pose = { ...previous };
   let disposed = false;
 
-  const offset = new THREE.Vector3();
-  const target = new THREE.Vector3();
-
   function applyCar(pose: Pose): void {
     mesh.position.set(pose.x, pose.y, pose.z);
     mesh.rotation.y = pose.yaw;
-  }
-
-  function applyCamera(pose: Pose): void {
-    offset.copy(CAMERA_OFFSET).applyAxisAngle(new THREE.Vector3(0, 1, 0), pose.yaw);
-    camera.position.set(pose.x + offset.x, pose.y + offset.y, pose.z + offset.z);
-    target.set(
-      pose.x + Math.sin(pose.yaw) * CAMERA_LOOK_AHEAD,
-      pose.y + CAMERA_LOOK_HEIGHT,
-      pose.z + Math.cos(pose.yaw) * CAMERA_LOOK_AHEAD,
-    );
-    camera.lookAt(target);
-    camera.updateMatrixWorld();
-  }
-
-  function place(pose: Pose): void {
-    applyCar(pose);
-    applyCamera(pose);
   }
 
   function placeAt(x: number, z: number, yaw: number): void {
@@ -148,7 +125,8 @@ export function createPlayerCar(
     telemetry = vehicle.telemetry();
     previous = { x, y: roadY(progress), z, yaw };
     current = { ...previous };
-    place(current);
+    applyCar(current);
+    rig.snap(current);
   }
 
   function reset(): void {
@@ -160,6 +138,7 @@ export function createPlayerCar(
   return {
     vehicle,
     mesh,
+    cameraRig: rig,
     get surface() {
       return currentSurface;
     },
@@ -202,7 +181,9 @@ export function createPlayerCar(
       progress = world.containment.project(next.x, next.z).t;
       current = { x: next.x, y: roadY(progress), z: next.z, yaw: next.yaw };
       telemetry = vehicle.telemetry();
-      place(current);
+      applyCar(current);
+      // #APEX-83: advance the drift-follow camera on the same fixed step.
+      rig.step(current, telemetry, dt);
     },
     interpolate(alpha) {
       if (disposed) return;
@@ -213,7 +194,8 @@ export function createPlayerCar(
         z: lerp(previous.z, current.z, t),
         yaw: lerp(previous.yaw, current.yaw, t),
       };
-      place(pose);
+      applyCar(pose);
+      rig.positionAt(pose);
     },
     dispose() {
       if (disposed) return;

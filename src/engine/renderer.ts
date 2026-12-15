@@ -1,5 +1,12 @@
 import * as THREE from "three";
 import { QUALITY_PRESETS, type QualityPreset } from "./capabilities";
+import {
+  ACES_TONE_MAPPING,
+  computePostFxConfig,
+  PostFxStack,
+  SRGB_OUTPUT,
+  type PostFxConfig,
+} from "./postfx";
 
 /**
  * The draw/memory counters the in-game overlay reports (#APEX-43). Structural
@@ -38,6 +45,12 @@ export interface RendererHandle {
    * Optional so test fakes and alternative renderers need not implement it.
    */
   setQuality?(quality: QualityPreset): void;
+  /**
+   * The active post-processing state (#APEX-83): ACES tonemapping + sRGB are always
+   * on, bloom + SMAA when the preset enables the composer. Observable so evidence
+   * scripts and tests assert the WRC-class pipeline is wired (lesson L6).
+   */
+  readonly postFx?: PostFxConfig;
   dispose(): void;
 }
 
@@ -117,6 +130,15 @@ function buildRenderer(
     devicePixelRatio(),
   );
 
+  // #APEX-83: ACES filmic tone mapping + sRGB output are the one colour pipeline on
+  // every preset; the composer (HDR bloom + SMAA) is added only when the preset
+  // enables post-FX, so a `low` device renders the scene directly. `OutputPass`
+  // reads these renderer fields and applies them as the final pass (three r152+).
+  const postfx = new PostFxStack(renderer, computePostFxConfig(bootPreset));
+  renderer.toneMapping = ACES_TONE_MAPPING;
+  renderer.outputColorSpace = SRGB_OUTPUT;
+  renderer.toneMappingExposure = postfx.active.exposure;
+
   // The adaptive governor (#APEX-13) may step the preset down after boot; the
   // handle reports the preset actually in use, not the one requested at boot.
   let current = quality;
@@ -132,17 +154,25 @@ function buildRenderer(
     get raw() {
       return renderer;
     },
+    get postFx() {
+      return postfx.active;
+    },
     render(scene, camera) {
-      renderer.render(scene, camera);
+      postfx.render(scene, camera);
     },
     setSize(width, height) {
       renderer.setSize(width, height, false);
+      postfx.setSize(width, height);
     },
     setQuality(next) {
       current = next;
       applyRuntimeQuality(renderer, next, devicePixelRatio());
+      const config = computePostFxConfig(next);
+      renderer.toneMappingExposure = config.exposure;
+      postfx.setConfig(config);
     },
     dispose() {
+      postfx.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

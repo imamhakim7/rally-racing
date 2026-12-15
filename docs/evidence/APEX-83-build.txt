@@ -1,0 +1,6 @@
+## build
+$ tsc --noEmit && vite build
+dist/assets/basis_transcoder-o4Hde_L7.js       57.53 kB
+dist/assets/basis_transcoder-VXdx5NbI.wasm    527.33 kB │ gzip: 248.95 kB
+dist/assets/index-B6zR_jb_.js               1,019.29 kB │ gzip: 312.11 kB │ map: 4,456.73 kB
+✓ built in 1.46s

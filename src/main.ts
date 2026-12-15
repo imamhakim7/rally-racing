@@ -2,6 +2,7 @@ import { createEngine, type EngineApp, type SceneHandle } from "./engine";
 import { FRAME_BUDGET_MS } from "./engine/frame-budget";
 import { FrameMonitor } from "./engine/frame-monitor";
 import { getWebGL2Context } from "./engine/renderer";
+import { applyHdrEnvironment } from "./engine/postfx";
 import {
   assessSupport,
   detectCapabilities,
@@ -204,11 +205,21 @@ function bootGame(assessment: SupportAssessment): void {
       ? window.matchMedia("(prefers-reduced-motion: reduce)")
       : null;
   const systemReducedMotion = systemPrefersReducedMotion(reducedMotionQuery);
+  // Camera motion policy (#APEX-12 / #APEX-83): reduced motion zeroes shake/blur in
+  // the scene. A single live object shared by every scene effect — the drift-follow
+  // CameraRig, the AI/vs-CPU shake and motion blur — each reads `reduced` per frame,
+  // so a Settings toggle applies without a scene rebuild (epic: reduced motion is a
+  // policy, not a boot-time snapshot).
+  const motion = motionPolicy(
+    resolveMotionState(settings.accessibility.reducedMotion, systemReducedMotion),
+  );
   const applySettings = (next: GameSettings): void => {
     settings = next;
     settingsStore.save(next);
     applySettingsToDocument(document, next, systemReducedMotion);
     input.setBindings(next.input.bindings);
+    motion.reduced =
+      resolveMotionState(next.accessibility.reducedMotion, systemReducedMotion) === "reduced";
   };
 
   const isTouch =
@@ -248,10 +259,6 @@ function bootGame(assessment: SupportAssessment): void {
   // #APEX-8: `?difficulty=<tier>` tunes the visible CPU field; unknown ⇒ normal.
   const difficultyParam = new URLSearchParams(window.location.search).get("difficulty");
   const aiTier = coerceDifficultyTier(difficultyParam);
-  // Camera motion policy (#APEX-12): reduced motion zeroes shake/blur in the scene.
-  const motion = motionPolicy(
-    resolveMotionState(settings.accessibility.reducedMotion, systemReducedMotion),
-  );
   // #APEX-9: `?race=<stage>&ghost=<seed>` records a deterministic reference run
   // in-process and replays it as a semi-transparent ghost over the live race, so a
   // recorded run can be raced against. `ghost=on`/`ghost=1` uses the default seed.
@@ -299,6 +306,8 @@ function bootGame(assessment: SupportAssessment): void {
             // #APEX-64: a paused shell feeds neutral input so the car coasts to a
             // stop instead of the sim stepping under the pause overlay.
             input: () => (paused ? { ...NEUTRAL_INPUT } : input.read()),
+            // #APEX-83: the drift-follow camera honours the accessibility policy.
+            motion,
           }),
       });
   if (stageScene) {
@@ -754,6 +763,10 @@ function bootGame(assessment: SupportAssessment): void {
   };
   app.start();
 
+  // #APEX-83: attach HDR image-based lighting to the active scene so PBR metalness/
+  // clearcoat reflect an environment (best-effort; no-op without a real renderer).
+  applyHdrEnvironment(app.renderer.raw, activeScene.scene);
+
   // #APEX-65: load the real visual asset pack (hero-car GLB, biome ground + sky
   // textures, the raster-free SVG UI logo) and skin the placeholder scene in
   // place. Non-blocking and best-effort, exactly like `loadGameAudio`: until (or
@@ -959,6 +972,9 @@ function bootGame(assessment: SupportAssessment): void {
     hud.mount(document.body);
     vsCpu = { scene, hud };
     activeScene = scene;
+    // #APEX-83: give the freshly built scene the HDR image-based environment so the
+    // car PBR reads reflections; the cached PMREM is shared across scene objects.
+    applyHdrEnvironment(app.renderer.raw, scene.scene);
     // #APEX-78: skin the freshly built vs-CPU scene with the shared visual binding.
     // A no-op until the asset pack has loaded (the boot-time `applyVisuals()` then
     // skins this scene on arrival), and idempotent on a Restart (the meshes are

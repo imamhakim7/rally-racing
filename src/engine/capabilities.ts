@@ -59,6 +59,8 @@ export interface QualityPreset {
   shadowMapSize: number;
   /** Cap for `texture.anisotropy` (owned by texture setup, exposed here). */
   anisotropy: number;
+  /** Enable the post-processing stack (ACES + bloom + post AA); `false` at `low`. */
+  postFx: boolean;
 }
 
 /** Any one of these lets the KTX2/Basis assets from #APEX-6 decode. */
@@ -73,9 +75,9 @@ const ANISOTROPY_EXTENSION = "EXT_texture_filter_anisotropic";
 const FLOAT_BUFFER_EXTENSION = "EXT_color_buffer_float";
 
 export const QUALITY_PRESETS: Record<QualityPresetId, QualityPreset> = {
-  high: { id: "high", maxPixelRatio: 2, antialias: true, shadows: "soft", shadowMapSize: 2048, anisotropy: 8 },
-  medium: { id: "medium", maxPixelRatio: 1.5, antialias: true, shadows: "basic", shadowMapSize: 1024, anisotropy: 4 },
-  low: { id: "low", maxPixelRatio: 1, antialias: false, shadows: false, shadowMapSize: 512, anisotropy: 1 },
+  high: { id: "high", maxPixelRatio: 2, antialias: true, shadows: "soft", shadowMapSize: 2048, anisotropy: 8, postFx: true },
+  medium: { id: "medium", maxPixelRatio: 1.5, antialias: true, shadows: "basic", shadowMapSize: 1024, anisotropy: 4, postFx: true },
+  low: { id: "low", maxPixelRatio: 1, antialias: false, shadows: false, shadowMapSize: 512, anisotropy: 1, postFx: false },
 };
 
 const UNSUPPORTED: SupportAssessment = {

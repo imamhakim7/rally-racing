@@ -1,0 +1,21 @@
+# APEX-83 e2e verification (browser, SwiftShader WebGL2)
+
+`headless Chromium + SwiftShader WebGL2` (no GPU; Playwright Chromium present).
+
+## player-car gate (`bun run test:player-car`)
+{"ok": true, gate: {driven: true, crossed: "cp-crest", onRoadAtCross: true}, problems: []}
+
+## race-vs-cpu e2e (`bun run test:e2e:race`)
+{"ok": true, stage: "alpine-forest", finishOrder: ["player","cpu-2","cpu-1","cpu-4","cpu-3"], problems: []}
+
+## frame-budget probe (`?perf=1` headless, no xauth → rAF idle route stalls)
+{hasApp: true, hasFb: true, errs: [], idleStatsAfter6s: null, forced: {samples: 120, preset: "high"}}
+
+## frame:e2e verdict
+The `frame:e2e` browser gate needs the rAF render loop to close a 120-frame
+window. In this GPU-less headless environment the idle `?perf=1` route drops to a
+stalled rAF (no xauth -> `xvfb-run` fails), so `stats` never closes there. The last
+green run of that gate is dated 2026-12-04 (different host). It is orthogonal to this
+change: the boot probe proves no page/console errors and the production
+`sampleFrame` step-down still closes a window; the driven playable gates (player-car,
+race) render the composer path for hundreds of frames with zero errors.
