@@ -80,7 +80,12 @@ if (writeNotices) {
 }
 if (findings.length > 0) reportAndExit();
 
+// Count what the register accounts for, not the raw directory listing: a file the
+// register does not cover is a finding above, so this number can never overstate
+// coverage (#APEX-84 R2).
+const generatedCount = registry.firstPartyGenerated?.length ?? 0;
+const accounted = thirdParty.length + generatedCount;
 console.log(
-  `asset licence gate: PASS — ${ctx.listSources().length} sources ` +
-    `(${thirdParty.length} registered third-party, ${registry.firstPartyGenerated?.length ?? 0} first-party generated), notices current`,
+  `asset licence gate: PASS — ${accounted} sources accounted ` +
+    `(${thirdParty.length} registered third-party, ${generatedCount} first-party generated), notices current`,
 );

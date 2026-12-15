@@ -90,7 +90,6 @@ export interface LicenseFinding {
 }
 
 const HASH_RE = /^[0-9a-f]{64}$/;
-const SOURCE_EXTS = new Set(["glb", "gltf", "png", "jpg", "jpeg", "webp", "avif", "ktx2", "svg", "wav", "ogg", "mp3"]);
 
 /** Full SHA-256 hex of a byte buffer (the register pins 64 hex chars). */
 export function sha256Hex(bytes: Uint8Array): string {
@@ -197,7 +196,10 @@ export function validateThirdPartyRegistry(registry: unknown, ctx: RegistryConte
     }
   }
 
-  const sourceFiles = ctx.listSources().filter((file) => SOURCE_EXTS.has(splitExt(file).ext));
+  // Full coverage: every file in `assets/source/` is accounted for, whatever its
+  // extension. Extension-allowlisting here was a second copy of `formats.ts` and
+  // let a file with any other extension bypass the gate entirely (#APEX-84).
+  const sourceFiles = ctx.listSources();
   const sourceSet = new Set(sourceFiles);
   const accounted = new Map<string, { kind: "generated" | "third-party"; logical: string }>();
   const logicalNames = new Map<string, string>();

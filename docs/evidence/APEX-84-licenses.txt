@@ -1,3 +1,3 @@
 $ bun scripts/check-asset-licenses.ts
-asset licence gate: PASS — 29 sources (2 registered third-party, 27 first-party generated), notices current
+asset licence gate: PASS — 29 sources accounted (2 registered third-party, 27 first-party generated), notices current
 EXIT=0

@@ -1,0 +1,7 @@
+# #APEX-84 R2 — an unregistered file with a non-asset extension must fail closed
+
+$ printf 'x' > assets/source/notes.txt
+$ bun scripts/check-asset-licenses.ts
+! [unregistered] notes.txt: notes.txt is in assets/source but neither generated nor registered
+asset licence gate: FAIL (1 finding)
+EXIT=1

@@ -31,32 +31,32 @@ principle for a **follow-up** import, not shipped by this ticket.
 
 | Candidate | Source | Licence | Attribution | Fit / decision |
 | --- | --- | --- | --- | --- |
-| Quaternius **Cars Pack** (8 low-poly cars, FBX/OBJ/GLB mirror) | <https://quaternius.com/packs/cars.html> · <https://poly.pizza/bundle/FE5IWe6OMk> | CC0-1.0 | Not required | Closest to the current stylised low-poly direction; needs a GLB scale/orientation pass and a `paint` material mapping before it can replace `car-hero`. **Deferred** (follow-up ticket). |
-| Kenney **Car Kit** (45 modular vehicles/parts) | <https://kenney.nl/assets/car-kit> | CC0-1.0 | Not required | Modular parts suit livery/damage work, but the kit's proportions differ from the current lofted body; would require a fit pass. **Deferred.** |
+| Quaternius **Cars Pack** (8 low-poly cars, FBX/OBJ/GLB mirror) | <https://quaternius.com/packs/cars.html> · <https://poly.pizza/bundle/FE5IWe6OMk> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Closest to the current stylised low-poly direction; needs a GLB scale/orientation pass and a `paint` material mapping before it can replace `car-hero`. **Deferred** (follow-up ticket). |
+| Kenney **Car Kit** (45 modular vehicles/parts) | <https://kenney.nl/assets/car-kit> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Modular parts suit livery/damage work, but the kit's proportions differ from the current lofted body; would require a fit pass. **Deferred.** |
 
 ### Surfaces & sky
 
 | Candidate | Source | Licence | Attribution | Fit / decision |
 | --- | --- | --- | --- | --- |
-| Poly Haven **Asphalt 02** (diffuse + glTF normal, seamless) | <https://polyhaven.com/a/asphalt_02> | CC0-1.0 | Not required (credited by preference) | Seamless grey tarmac that matches the road; imported at 128² (the pack's existing diffuse resolution) to keep the load gate green. **APPROVED — imported** as `tarmac` / `tarmac-normal`. |
-| ambientCG **Asphalt 031** (PBR material, 1K–8K) | <https://ambientcg.com/view?asset=Asphalt031> | CC0-1.0 | Not required | Strong alternative road set with roughness/AO maps; larger source and more maps than the budget allows today. **Deferred.** |
-| Poly Haven **Kloppenheim 02** / **Sunflowers Pure Sky** (HDRI skies) | <https://polyhaven.com/a/kloppenheim_02> · <https://polyhaven.com/a/sunflowers_puresky> | CC0-1.0 | Not required | Real sky lighting needs an HDRI/skybox stage change (#APEX-29), not the current flat cloud plane. **Deferred.** |
+| Poly Haven **Asphalt 02** (diffuse + glTF normal, seamless) | <https://polyhaven.com/a/asphalt_02> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required (credited by preference) | Seamless grey tarmac that matches the road; imported at 128² (the pack's existing diffuse resolution) to keep the load gate green. **APPROVED — imported** as `tarmac` / `tarmac-normal`. |
+| ambientCG **Asphalt 031** (PBR material, 1K–8K) | <https://ambientcg.com/view?asset=Asphalt031> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Strong alternative road set with roughness/AO maps; larger source and more maps than the budget allows today. **Deferred.** |
+| Poly Haven **Kloppenheim 02** / **Sunflowers Pure Sky** (HDRI skies) | <https://polyhaven.com/a/kloppenheim_02> · <https://polyhaven.com/a/sunflowers_puresky> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Real sky lighting needs an HDRI/skybox stage change (#APEX-29), not the current flat cloud plane. **Deferred.** |
 
 ### UI art
 
 | Candidate | Source | Licence | Attribution | Fit / decision |
 | --- | --- | --- | --- | --- |
-| Kenney **UI Pack** (430 panels/buttons/sliders) | <https://kenney.nl/assets/ui-pack> | CC0-1.0 | Not required | Usable as a shell skin, but the #APEX-64 shell is token-driven and needs a deliberate visual pass, not a drop-in atlas. **Deferred.** |
-| Kenney **Game Icons** (105 input/gamepad prompts) | <https://kenney.nl/assets/game-icons> | CC0-1.0 | Not required | Directly relevant to the input prompts (#APEX-12) and tutorial; needs an icon-set selection. **Deferred.** |
-| Kenney **UI Pack — Adventure** (130 assets) | <https://kenney.nl/assets/ui-pack-adventure> | CC0-1.0 | Not required | Alternative button/panel style; evaluate against the Night Stage palette. **Deferred.** |
+| Kenney **UI Pack** (430 panels/buttons/sliders) | <https://kenney.nl/assets/ui-pack> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Usable as a shell skin, but the #APEX-64 shell is token-driven and needs a deliberate visual pass, not a drop-in atlas. **Deferred.** |
+| Kenney **Game Icons** (105 input/gamepad prompts) | <https://kenney.nl/assets/game-icons> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Directly relevant to the input prompts (#APEX-12) and tutorial; needs an icon-set selection. **Deferred.** |
+| Kenney **UI Pack — Adventure** (130 assets) | <https://kenney.nl/assets/ui-pack-adventure> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Alternative button/panel style; evaluate against the Night Stage palette. **Deferred.** |
 
 ### Audio
 
 | Candidate | Source | Licence | Attribution | Fit / decision |
 | --- | --- | --- | --- | --- |
-| OpenGameArt **racing car engine sound loops** (6 pitched loops, WAV) | <https://opengameart.org/content/racing-car-engine-sound-loops> | CC0-1.0 | Not required | Direct engine-bus candidate; needs loop-point QC and an MP3 encode under the 64 KiB budget. **Deferred.** |
-| Kenney **Impact Sounds** (130 foley hits) | <https://kenney.nl/assets/impact-sounds> | CC0-1.0 | Not required | Direct `impact` bus candidate; needs a short loop/edit and budget check. **Deferred.** |
-| Kenney **Sci-fi Sounds** (machine/engine loops) | <https://kenney.nl/assets/sci-fi-sounds> | CC0-1.0 | Not required | Alternative machine loops if the OGA engine loop does not loop cleanly. **Deferred.** |
+| OpenGameArt **racing car engine sound loops** (6 pitched loops, WAV) | <https://opengameart.org/content/racing-car-engine-sound-loops> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Direct engine-bus candidate; needs loop-point QC and an MP3 encode under the 64 KiB budget. **Deferred.** |
+| Kenney **Impact Sounds** (130 foley hits) | <https://kenney.nl/assets/impact-sounds> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Direct `impact` bus candidate; needs a short loop/edit and budget check. **Deferred.** |
+| Kenney **Sci-fi Sounds** (machine/engine loops) | <https://kenney.nl/assets/sci-fi-sounds> | CC0-1.0 — <https://creativecommons.org/publicdomain/zero/1.0/> | Not required | Alternative machine loops if the OGA engine loop does not loop cleanly. **Deferred.** |
 
 ## Decision & approval
 
