@@ -1,0 +1,13 @@
+# APEX-83 verification (rework after code-review)
+
+## typecheck
+$ tsc --noEmit
+
+## unit tests
+$ bun run test
+Test Files  99 passed (99)
+     Tests  777 passed (777)
+
+The rework added 2 tests (live reduced-motion policy flip on `CameraRig`;
+`PostFxStack.dispose()` no-throw guard) and updated no production assertions
+beyond them, so the count moved from 774 to 777 on the rebased tree (#80).

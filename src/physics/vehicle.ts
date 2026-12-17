@@ -22,6 +22,7 @@
 import { pacejka } from "./pacejka";
 import type { Surface } from "./surface";
 import { clamp, clamp01, damp } from "./util";
+import { weightTransferG, type WeightTransfer } from "./weight-transfer";
 
 export interface VehicleConfig {
   /** Mass (kg). */
@@ -142,6 +143,8 @@ export interface VehicleTelemetry {
   yawRate: number;
   /** True when the handbrake is pulled or the body slip exceeds the threshold. */
   drifting: boolean;
+  /** Weight transfer (#APEX-83): g-loads and first-order pitch/roll for the camera. */
+  weightTransfer: WeightTransfer;
 }
 
 const GRAVITY = 9.81;
@@ -163,6 +166,8 @@ export class Vehicle {
   private slipFront = 0;
   private slipRear = 0;
   private drift = false;
+  private accelX = 0;
+  private accelY = 0;
 
   constructor(config: Partial<VehicleConfig> = {}) {
     this.config = { ...DEFAULT_VEHICLE_CONFIG, ...config };
@@ -191,6 +196,8 @@ export class Vehicle {
     this.slipFront = 0;
     this.slipRear = 0;
     this.drift = false;
+    this.accelX = 0;
+    this.accelY = 0;
   }
 
   /**
@@ -219,6 +226,7 @@ export class Vehicle {
       steerAngle: this.steerAngle,
       yawRate,
       drifting: this.drift,
+      weightTransfer: weightTransferG(this.accelX, this.accelY),
     };
   }
 
@@ -292,6 +300,11 @@ export class Vehicle {
     const mass = c.mass;
     const ax = longForce / mass + s.yawRate * s.vLat;
     const ay = lateralForce / mass - s.yawRate * s.vLong;
+    // #APEX-83: record the accelerations so `telemetry()` can report the weight
+    // transfer (pitch/roll) the camera sells as feel — pure reporting, the force
+    // balance itself is unchanged.
+    this.accelX = ax;
+    this.accelY = ay;
 
     // 6. Yaw moment from the two axle forces.
     const yawMoment =

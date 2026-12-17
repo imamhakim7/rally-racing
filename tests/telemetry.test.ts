@@ -39,6 +39,7 @@ function fakeCar(
     steerAngle: 0,
     yawRate: 0,
     drifting,
+    weightTransfer: { gLong: 0, gLat: 0, pitch: 0, roll: 0 },
   };
   return {
     telemetry: () => telemetry,
