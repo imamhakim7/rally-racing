@@ -1,5 +1,5 @@
 Asset budget report — APEX-65
-profile=slow-4g geometry=meshopt generatedAt=2026-12-12T15:02:50.825Z
+profile=slow-4g geometry=meshopt generatedAt=2026-12-17T15:46:10.245Z
 
 ASSET BUDGET: PASS
   ok  apex-logo                       640 /     131072 B (texture)
@@ -11,13 +11,13 @@ ASSET BUDGET: PASS
   ok  dirt-normal                    1064 /     131072 B (texture)
   ok  engine                         4597 /      65536 B (audio)
   ok  gate-arch                      4416 /     262144 B (model)
-  ok  grass                          1601 /     131072 B (texture)
-  ok  grass-normal                   1082 /     131072 B (texture)
-  ok  gravel                         1583 /     131072 B (texture)
+  ok  grass                          3868 /     131072 B (texture)
+  ok  grass-normal                   3553 /     131072 B (texture)
+  ok  gravel                         4709 /     131072 B (texture)
   ok  gravel-normal                  1071 /     131072 B (texture)
   ok  impact                         4597 /      65536 B (audio)
-  ok  mud                            1470 /     131072 B (texture)
-  ok  mud-normal                     1073 /     131072 B (texture)
+  ok  mud                            4080 /     131072 B (texture)
+  ok  mud-normal                     4650 /     131072 B (texture)
   ok  opponent                       4597 /      65536 B (audio)
   ok  pine                           2284 /     262144 B (model)
   ok  rain                           4597 /      65536 B (audio)
@@ -31,7 +31,7 @@ ASSET BUDGET: PASS
   ok  water                          1336 /     131072 B (texture)
   ok  water-normal                   1077 /     131072 B (texture)
   ok  wind                           4597 /      65536 B (audio)
-  total      87580 /     524288 B
+  total     101631 /     524288 B
 
 Content-addressed assets:
   /assets/textures/apex-logo.e14a73e0.svg  (640 B, sha256:e14a73e0)
@@ -43,13 +43,13 @@ Content-addressed assets:
   /assets/textures/dirt-normal.887b8ed9.ktx2  (1064 B, sha256:887b8ed9)
   /assets/audio/engine.ab4f8d1b.mp3  (4597 B, sha256:ab4f8d1b)
   /assets/models/gate-arch.f7717c9f.glb  (4416 B, sha256:f7717c9f)
-  /assets/textures/grass.8eacf473.ktx2  (1601 B, sha256:8eacf473)
-  /assets/textures/grass-normal.81f45483.ktx2  (1082 B, sha256:81f45483)
-  /assets/textures/gravel.8fb7c974.ktx2  (1583 B, sha256:8fb7c974)
+  /assets/textures/grass.dd033a44.ktx2  (3868 B, sha256:dd033a44)
+  /assets/textures/grass-normal.4735bc5a.ktx2  (3553 B, sha256:4735bc5a)
+  /assets/textures/gravel.a0a4ca48.ktx2  (4709 B, sha256:a0a4ca48)
   /assets/textures/gravel-normal.10fb54a0.ktx2  (1071 B, sha256:10fb54a0)
   /assets/audio/impact.3e0bbe47.mp3  (4597 B, sha256:3e0bbe47)
-  /assets/textures/mud.2d2834f7.ktx2  (1470 B, sha256:2d2834f7)
-  /assets/textures/mud-normal.dd0d9007.ktx2  (1073 B, sha256:dd0d9007)
+  /assets/textures/mud.66b1057a.ktx2  (4080 B, sha256:66b1057a)
+  /assets/textures/mud-normal.de4d6911.ktx2  (4650 B, sha256:de4d6911)
   /assets/audio/opponent.d8ed608e.mp3  (4597 B, sha256:d8ed608e)
   /assets/models/pine.94367336.glb  (2284 B, sha256:94367336)
   /assets/audio/rain.a4996fe0.mp3  (4597 B, sha256:a4996fe0)
@@ -64,6 +64,6 @@ Content-addressed assets:
   /assets/textures/water-normal.ac2e5e50.ktx2  (1077 B, sha256:ac2e5e50)
   /assets/audio/wind.6327af18.mp3  (4597 B, sha256:6327af18)
 
-Cold-start load [slow-4g] trials=200 seed=1: p50=1497.5ms (budget 1500ms), p95=1556.5ms (budget 2500ms) → PASS
+Cold-start load [slow-4g] trials=200 seed=1: p50=1569.3ms (budget 1650ms), p95=1637.8ms (budget 2500ms) → PASS
 
 OVERALL: PASS
