@@ -37,13 +37,8 @@
     "dirt.png",
     "engine.wav",
     "gate-arch.glb",
-    "grass-normal.png",
-    "grass.png",
     "gravel-normal.png",
-    "gravel.png",
     "impact.wav",
-    "mud-normal.png",
-    "mud.png",
     "opponent.wav",
     "pine.glb",
     "rain.wav",
@@ -112,6 +107,146 @@
       },
       "sourceSha256": "42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3",
       "derivedSha256": "f502d6f16a2ce72cbe992146ff9c956a3a184f2438557117fc35c394dfd42429"
+    },
+    {
+      "logicalName": "grass",
+      "file": "grass.png",
+      "title": "Grass Ground (diffuse)",
+      "kind": "texture",
+      "category": "surface",
+      "source": {
+        "library": "Poly Haven",
+        "pageUrl": "https://polyhaven.com/a/grass_ground",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+        "author": "Rob Tuytel",
+        "retrievedAt": "2026-12-17"
+      },
+      "license": {
+        "id": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": "Grass Ground by Rob Tuytel, Poly Haven (CC0 1.0)."
+      },
+      "processing": {
+        "op": "resize-jpeg",
+        "width": 128,
+        "height": 128,
+        "quality": 92
+      },
+      "sourceSha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+      "derivedSha256": "e6c2df34b9372657cb17f7603108ec391f33a76ede4c24d99018fd1ec6851a13"
+    },
+    {
+      "logicalName": "grass-normal",
+      "file": "grass-normal.png",
+      "title": "Grass Ground (normal map, glTF orientation)",
+      "kind": "texture",
+      "category": "surface",
+      "source": {
+        "library": "Poly Haven",
+        "pageUrl": "https://polyhaven.com/a/grass_ground",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+        "author": "Rob Tuytel",
+        "retrievedAt": "2026-12-17"
+      },
+      "license": {
+        "id": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": "Grass Ground by Rob Tuytel, Poly Haven (CC0 1.0)."
+      },
+      "processing": {
+        "op": "resize-jpeg",
+        "width": 128,
+        "height": 128,
+        "quality": 92
+      },
+      "sourceSha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
+      "derivedSha256": "ae99e82d50484ec3697f6aa133f951b1799db139f13d57737a5e34c1d1b977c5"
+    },
+    {
+      "logicalName": "mud",
+      "file": "mud.jpg",
+      "title": "Brown Mud (diffuse)",
+      "kind": "texture",
+      "category": "surface",
+      "source": {
+        "library": "Poly Haven",
+        "pageUrl": "https://polyhaven.com/a/brown_mud",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud/brown_mud_diff_1k.jpg",
+        "author": "Rob Tuytel",
+        "retrievedAt": "2026-12-17"
+      },
+      "license": {
+        "id": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": "Brown Mud by Rob Tuytel, Poly Haven (CC0 1.0)."
+      },
+      "processing": {
+        "op": "resize-jpeg",
+        "width": 128,
+        "height": 128,
+        "quality": 92
+      },
+      "sourceSha256": "df3f135c899f10a3b018738343b222cbc67d13e7c76c5d8da834a3d34c984417",
+      "derivedSha256": "9e9939180e2098e2bcec01079f5efe3d78a8633862f45d4ca785a1e7f89c64d3"
+    },
+    {
+      "logicalName": "mud-normal",
+      "file": "mud-normal.png",
+      "title": "Brown Mud (normal map, glTF orientation)",
+      "kind": "texture",
+      "category": "surface",
+      "source": {
+        "library": "Poly Haven",
+        "pageUrl": "https://polyhaven.com/a/brown_mud",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud/brown_mud_nor_gl_1k.jpg",
+        "author": "Rob Tuytel",
+        "retrievedAt": "2026-12-17"
+      },
+      "license": {
+        "id": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": "Brown Mud by Rob Tuytel, Poly Haven (CC0 1.0)."
+      },
+      "processing": {
+        "op": "resize-jpeg",
+        "width": 128,
+        "height": 128,
+        "quality": 92
+      },
+      "sourceSha256": "ac517ca39eb507ae0f27e2b3db431c60888f9b5c3c52bec49d2c0775da0920cb",
+      "derivedSha256": "a5fcba2a93900daed3009dded000bdba42390713317df9e3021e564ed156bdc6"
+    },
+    {
+      "logicalName": "gravel",
+      "file": "gravel.jpg",
+      "title": "Rocky Terrain (diffuse)",
+      "kind": "texture",
+      "category": "surface",
+      "source": {
+        "library": "Poly Haven",
+        "pageUrl": "https://polyhaven.com/a/rocky_terrain",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain/rocky_terrain_diff_1k.jpg",
+        "author": "Rob Tuytel",
+        "retrievedAt": "2026-12-17"
+      },
+      "license": {
+        "id": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "attributionText": "Rocky Terrain by Rob Tuytel, Poly Haven (CC0 1.0)."
+      },
+      "processing": {
+        "op": "resize-jpeg",
+        "width": 128,
+        "height": 128,
+        "quality": 92
+      },
+      "sourceSha256": "429315865fd89c150272592f6d93def174c6f69804a565ff08e53627a885579b",
+      "derivedSha256": "69fe2e6927ae23ac3e3e54b5d20d5a1976b9d5aac9a5cce8e4e9d8bdce8baa87"
     }
   ]
 }

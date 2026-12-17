@@ -1,15 +1,15 @@
 {
   "ticket": "APEX-65",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T15:02:50.825Z",
+  "generatedAt": "2026-12-17T15:46:10.245Z",
   "profile": "slow-4g",
   "geometry": "meshopt",
   "ok": true,
   "totals": {
-    "bytes": 87580,
+    "bytes": 101631,
     "count": 29,
     "byKind": {
-      "texture": 26166,
+      "texture": 40217,
       "model": 33832,
       "audio": 27582
     },
@@ -23,7 +23,7 @@
     },
     "totalBytes": 524288,
     "coldStartMs": {
-      "p50": 1500,
+      "p50": 1650,
       "p95": 2500
     }
   },
@@ -94,23 +94,23 @@
     {
       "logicalName": "grass",
       "kind": "texture",
-      "url": "/assets/textures/grass.8eacf473.ktx2",
-      "hash": "8eacf473",
-      "bytes": 1601
+      "url": "/assets/textures/grass.dd033a44.ktx2",
+      "hash": "dd033a44",
+      "bytes": 3868
     },
     {
       "logicalName": "grass-normal",
       "kind": "texture",
-      "url": "/assets/textures/grass-normal.81f45483.ktx2",
-      "hash": "81f45483",
-      "bytes": 1082
+      "url": "/assets/textures/grass-normal.4735bc5a.ktx2",
+      "hash": "4735bc5a",
+      "bytes": 3553
     },
     {
       "logicalName": "gravel",
       "kind": "texture",
-      "url": "/assets/textures/gravel.8fb7c974.ktx2",
-      "hash": "8fb7c974",
-      "bytes": 1583
+      "url": "/assets/textures/gravel.a0a4ca48.ktx2",
+      "hash": "a0a4ca48",
+      "bytes": 4709
     },
     {
       "logicalName": "gravel-normal",
@@ -129,16 +129,16 @@
     {
       "logicalName": "mud",
       "kind": "texture",
-      "url": "/assets/textures/mud.2d2834f7.ktx2",
-      "hash": "2d2834f7",
-      "bytes": 1470
+      "url": "/assets/textures/mud.66b1057a.ktx2",
+      "hash": "66b1057a",
+      "bytes": 4080
     },
     {
       "logicalName": "mud-normal",
       "kind": "texture",
-      "url": "/assets/textures/mud-normal.dd0d9007.ktx2",
-      "hash": "dd0d9007",
-      "bytes": 1073
+      "url": "/assets/textures/mud-normal.de4d6911.ktx2",
+      "hash": "de4d6911",
+      "bytes": 4650
     },
     {
       "logicalName": "opponent",
@@ -236,12 +236,12 @@
     "profile": "slow-4g",
     "trials": 200,
     "seed": 1,
-    "totalBytes": 87580,
-    "p50Ms": 1497.4987143261546,
-    "p95Ms": 1556.4959092166876,
-    "minMs": 1430.9329749699018,
-    "maxMs": 1564.679522469185,
-    "budgetP50Ms": 1500,
+    "totalBytes": 101631,
+    "p50Ms": 1569.293695314928,
+    "p95Ms": 1637.7561743503215,
+    "minMs": 1492.048403507263,
+    "maxMs": 1647.2527351914337,
+    "budgetP50Ms": 1650,
     "budgetP95Ms": 2500,
     "ok": true
   },

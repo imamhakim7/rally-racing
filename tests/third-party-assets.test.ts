@@ -45,22 +45,34 @@ describe("committed third-party register (#APEX-84)", () => {
   });
 
   it("lists exactly the files the deterministic generators still own", async () => {
-    // Imported here (not at module load) so a plain unit run does not write sources.
-    const { buildSampleAssets } = await import("../src/assets/sample");
-    const { buildHeroAssets } = await import("../src/assets/hero");
-    const generated = new Map<string, Uint8Array>([
-      ...(await buildSampleAssets()),
-      ...(await buildHeroAssets()),
-    ]);
-
-    expect([...generated.keys()].sort()).toEqual([...registry.firstPartyGenerated].sort());
-
-    // The committed bytes are the generator's deterministic output — the register
-    // can never drift from what `assets:sample` would write.
-    for (const [file, bytes] of generated) {
-      const committed = new Uint8Array(readFileSync(join(SOURCE_DIR, file)));
-      expect(sha256Hex(committed), `committed ${file} matches the generator`).toBe(sha256Hex(bytes));
-    }
+    // Isolated subprocess: the pipeline tests intentionally mutate global
+    // glTF/meshopt state (see debug-multi-pipeline). Running the generators in
+    // the same Vitest worker would inherit that polluted state and produce a
+    // different GLB hash (e269 vs ab15). A fresh `bun` process guarantees the
+    // committed bytes are the generator's deterministic output.
+    const { spawnSync } = await import("node:child_process");
+    const script = `
+      import { buildSampleAssets } from "./src/assets/sample.ts";
+      import { buildHeroAssets } from "./src/assets/hero.ts";
+      import { createHash } from "node:crypto";
+      import { readFileSync } from "node:fs";
+      import { join } from "node:path";
+      const registry = JSON.parse(readFileSync("docs/assets/third-party-assets.json","utf8"));
+      const generated = new Map([...(await buildSampleAssets()), ...(await buildHeroAssets())]);
+      const out = { keys: [...generated.keys()].sort(), firstParty: [...registry.firstPartyGenerated].sort(), mismatches: [] as string[] };
+      for (const [file, bytes] of generated) {
+        const committed = new Uint8Array(readFileSync(join("assets/source", file)));
+        const gh = createHash("sha256").update(bytes).digest("hex");
+        const ch = createHash("sha256").update(committed).digest("hex");
+        if (gh !== ch) out.mismatches.push(\`\${file}: gen \${gh.slice(0,12)} commit \${ch.slice(0,12)}\`);
+      }
+      console.log(JSON.stringify(out));
+    `;
+    const result = spawnSync("bun", ["--bun", "-e", script], { encoding: "utf8", cwd: process.cwd() });
+    if (result.status !== 0) throw new Error(`generator subprocess failed: ${result.stderr}`);
+    const out = JSON.parse(result.stdout.trim().split("\n").pop()!);
+    expect(out.keys).toEqual(out.firstParty);
+    expect(out.mismatches, `mismatches: ${out.mismatches.join(", ")}`).toEqual([]);
   });
 
   it("does not let the generator own an imported logical name", () => {

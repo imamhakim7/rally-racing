@@ -9,5 +9,10 @@ export default defineConfig({
     globals: true,
     include: ["tests/**/*.test.ts"],
     testTimeout: 60_000,
+    pool: "forks",
+    sequence: {
+      shuffle: false,
+    },
+    fileParallelism: true,
   },
 });

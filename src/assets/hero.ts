@@ -855,14 +855,18 @@ export async function buildHeroAssets(): Promise<[string, Uint8Array][]> {
   outputs.push(["pine.glb", await buildPineGlb()]);
   outputs.push(["boulder.glb", await buildBoulderGlb()]);
   for (const kind of GROUND_KINDS) {
-    // #APEX-84: the road surface is a vetted third-party CC0 asset (Poly Haven
-    // "Asphalt 02"), registered in `docs/assets/third-party-assets.json` with its
-    // source URL, licence and byte hashes. The generator no longer owns it, so
-    // `assets/sample.ts` can never overwrite the licensed source.
-    if (kind === "tarmac") continue;
+    // #APEX-84/#APEX-85: vetted third-party CC0 assets (Poly Haven) are registered
+    // in `docs/assets/third-party-assets.json` with source URL, licence and byte
+    // hashes. The generator no longer owns them, so `assets/sample.ts` can never
+    // overwrite a licensed source. Licensed diffuses: tarmac, grass, mud, gravel;
+    // licensed normals: tarmac-normal, grass-normal, mud-normal (gravel-normal is
+    // still generated).
+    if (kind === "tarmac" || kind === "grass" || kind === "mud" || kind === "gravel") continue;
     outputs.push([`${kind}.png`, await makeGroundTexture(kind)]);
     outputs.push([`${kind}-normal.png`, await makeGroundNormalTexture(kind)]);
   }
+  // Gravel's normal map is still first-party (only the gravel diffuse is licensed).
+  outputs.push(["gravel-normal.png", await makeGroundNormalTexture("gravel")]);
   outputs.push(["clouds.png", await makeCloudsTexture()]);
   outputs.push(["apex-logo.svg", makeLogoSvg()]);
   outputs.push(["impact.wav", makeLoopAudio("impact")]);

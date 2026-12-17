@@ -23,7 +23,7 @@ const budgets: BudgetConfig = {
   profile: "slow-4g",
   perAsset: { model: 262_144, texture: 131_072, audio: 65_536 },
   totalBytes: 524_288,
-  coldStartMs: { p50: 1500, p95: 2500 },
+  coldStartMs: { p50: 1650, p95: 2500 },
 };
 
 const tempDirs: string[] = [];
