@@ -1,8 +1,8 @@
 {
-  "ok": true,
-  "generatedAt": "2026-12-07T06:18:32.986Z",
-  "origin": "http://127.0.0.1:43549",
-  "hasDisplay": true,
+  "ok": false,
+  "generatedAt": "2027-01-01T08:08:42.397Z",
+  "origin": "http://127.0.0.1:64670",
+  "hasDisplay": false,
   "engines": [
     {
       "engine": "chromium",
@@ -10,16 +10,34 @@
       "ok": true,
       "state": {
         "webgl2": true,
-        "bodySupport": "full",
-        "canvasSupport": "full",
+        "bodySupport": "reduced",
+        "canvasSupport": "reduced",
         "fallback": false,
         "fallbackMissing": null,
         "fallbackText": null,
         "appRunning": true,
-        "level": "full",
-        "preset": "high"
+        "level": "reduced",
+        "preset": "low"
       },
       "problems": []
+    },
+    {
+      "engine": "firefox",
+      "outcome": "launch-error",
+      "ok": false,
+      "state": null,
+      "problems": [
+        "_wrapApiCall: Executable doesn't exist at /Users/imam.hakim/Library/Caches/ms-playwright/firefox-1572/firefox/Nightly.app/Contents/MacOS/firefox\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
+      ]
+    },
+    {
+      "engine": "webkit",
+      "outcome": "launch-error",
+      "ok": false,
+      "state": null,
+      "problems": [
+        "_wrapApiCall: Executable doesn't exist at /Users/imam.hakim/Library/Caches/ms-playwright/webkit-2388/pw_run.sh\n╔════════════════════════════════════════════════════════════╗\n║ Looks like Playwright was just installed or updated.       ║\n║ Please run the following command to download new browsers: ║\n║                                                            ║\n║     npx playwright install                                 ║\n║                                                            ║\n║ <3 Playwright Team                                         ║\n╚════════════════════════════════════════════════════════════╝"
+      ]
     }
   ],
   "forcedUnsupported": {
@@ -36,15 +54,15 @@
       "level": "unsupported",
       "preset": null
     },
-    "path": "/root/sarawedi-worktrees/wt/APEX-62/docs/evidence/APEX-14-fallback.png",
+    "path": "/Users/imam.hakim/Papah/project/imamhakim7/rally-racing/docs/evidence/APEX-14-fallback.png",
     "problems": []
   },
   "wiring": {
     "ok": true,
     "raceId": "alpine-forest",
     "stage": {
-      "support": "full",
-      "quality": "high",
+      "support": "reduced",
+      "quality": "low",
       "scene": true,
       "app": true,
       "race": true,
@@ -65,9 +83,9 @@
       "audioStats": {
         "available": true,
         "unlocked": true,
-        "updates": 37,
-        "activeVoices": 7,
-        "updateCostMs": 0
+        "updates": 1,
+        "activeVoices": 8,
+        "updateCostMs": 0.19999980926513672
       }
     },
     "problems": []

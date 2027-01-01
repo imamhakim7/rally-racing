@@ -2,8 +2,8 @@
   "ok": true,
   "raceId": "alpine-forest",
   "stage": {
-    "support": "full",
-    "quality": "high",
+    "support": "reduced",
+    "quality": "low",
     "scene": true,
     "app": true,
     "race": true,
@@ -24,9 +24,9 @@
     "audioStats": {
       "available": true,
       "unlocked": true,
-      "updates": 37,
-      "activeVoices": 7,
-      "updateCostMs": 0
+      "updates": 1,
+      "activeVoices": 8,
+      "updateCostMs": 0.19999980926513672
     }
   },
   "problems": []

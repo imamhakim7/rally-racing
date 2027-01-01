@@ -51,6 +51,11 @@ export interface RendererHandle {
    * scripts and tests assert the WRC-class pipeline is wired (lesson L6).
    */
   readonly postFx?: PostFxConfig;
+  /** #APEX-87: focus the depth-of-field bokeh pass at a world distance (metres).
+   *  A no-op on `low` (the composer is skipped). */
+  setFocusDistance?(metres: number): void;
+  /** #APEX-87: scale the velocity-driven motion-blur smear (0..1). */
+  setMotionBlurScale?(scale: number): void;
   dispose(): void;
 }
 
@@ -159,6 +164,12 @@ function buildRenderer(
     },
     render(scene, camera) {
       postfx.render(scene, camera);
+    },
+    setFocusDistance(metres) {
+      postfx.setFocusDistance(metres);
+    },
+    setMotionBlurScale(scale) {
+      postfx.setMotionBlurScale(scale);
     },
     setSize(width, height) {
       renderer.setSize(width, height, false);

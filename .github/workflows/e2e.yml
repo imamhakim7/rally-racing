@@ -61,6 +61,9 @@ jobs:
       - name: Frame-budget overlay + adaptive quality (#APEX-13)
         run: xvfb-run -a bun run frame:e2e
 
+      - name: Browser-AAA composer wiring (#APEX-87)
+        run: xvfb-run -a bun run test:aaa
+
       - name: Upload journey evidence
         if: always()
         uses: actions/upload-artifact@v4

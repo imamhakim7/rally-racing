@@ -7,11 +7,15 @@
  * can change circuits live without reloading the page (or the WebGL context).
  */
 import * as THREE from "three";
+import { CSM } from "three/addons/csm/CSM.js";
 import type { SceneHandle } from "../engine/scene";
+import type { QualityPresetId } from "../engine/capabilities";
+import { aaaConfigFor } from "../engine/aaa-config";
 import type { StageLibrary } from "./library";
 import { buildStageWorld, disposeStageWorld } from "./world";
 import { sampleSpline, type SampledSpline } from "./spline";
 import { createSkyRig, type SkyRig } from "./sky";
+import { bakeProbeGrid, type ProbeGrid } from "./probes";
 import type { StageCircuit, StageWorld, WeatherPreset } from "./types";
 
 /**
@@ -28,6 +32,11 @@ export interface StagePlayerContext {
   spline: SampledSpline;
   /** Live sky weather, so the grip the car reads follows runtime changes. */
   weather: () => WeatherPreset;
+  /** #APEX-87: the active quality preset (AAA feature tiers). When absent, the
+   *  player car builds on the legacy path so #APEX-45 static-scene tests stay. */
+  quality?: QualityPresetId;
+  /** #APEX-87: the live WebGL renderer, for the reflection rig's CubeCamera. */
+  renderer?: THREE.WebGLRenderer;
 }
 
 /** A drivable player car driven by the engine's fixed step. */
@@ -53,6 +62,10 @@ export interface StageSceneOptions {
    * static inspection scene (the #APEX-4 contract, used by unit tests).
    */
   player?: (context: StagePlayerContext) => StagePlayer | null;
+  /** #APEX-87: the active quality preset, drives AAA feature tiers + GI probe bake. */
+  quality?: QualityPresetId;
+  /** #APEX-87: the live WebGL renderer for reflection captures. */
+  renderer?: THREE.WebGLRenderer;
 }
 
 export interface StageSceneHandle extends SceneHandle {
@@ -64,6 +77,11 @@ export interface StageSceneHandle extends SceneHandle {
   readonly sky: SkyRig;
   /** The drivable player car (#APEX-45), or `null` in the static scene. */
   readonly player: StagePlayer | null;
+  /** #APEX-87: baked GI probe grid, or `null` on `low`. */
+  readonly probes: ProbeGrid | null;
+  /** #APEX-87: attach the live WebGL renderer after engine boot; enables the
+   *  player's cube-camera reflection rig (the player is rebuilt once). */
+  attachRenderer(gl: THREE.WebGLRenderer | null | undefined): void;
 }
 
 function frameCamera(camera: THREE.PerspectiveCamera, circuit: StageCircuit): void {
@@ -100,6 +118,71 @@ export function createStageScene(
   sky.setWeather(world.circuit.weather);
   frameCamera(camera, world.circuit);
 
+  // #APEX-87: bake the GI probe grid for the active world (null on `low`).
+  let probes: ProbeGrid | null = null;
+  const giObjects: THREE.Object3D[] = [];
+  let giProbe: THREE.LightProbe | null = null;
+  function bakeProbes(): void {
+    if (options.quality === "low" || !options.quality) return;
+    const s = sampleSpline(world.circuit.spline, world.circuit.road.sampleStep);
+    const terrain = world.terrain;
+    probes = bakeProbeGrid(world.circuit, s, terrain, sky.state, options.quality);
+    for (const o of probes.toScene()) {
+      scene.add(o);
+      giObjects.push(o);
+      if (o instanceof THREE.LightProbe) giProbe = o;
+    }
+  }
+  bakeProbes();
+
+  // #APEX-87: cascaded shadow maps on `medium`/`high` replace the single 1024px
+  // sun map. The sky keeps the sun for lighting colour/intensity; the CSM owns
+  // the shadow (its own N directional lights), so the sun's own shadow is off
+  // to avoid double maps. `low` keeps the legacy single-map path untouched.
+  let csm: CSM | null = null;
+  /** The light *travel* direction: the sky stores the sun's position, so travel
+   *  is its negation (sun → ground). */
+  function sunTravelDirection(target: THREE.Vector3): THREE.Vector3 {
+    const d = sky.state.sunDirection;
+    return target.set(-d[0], -d[1], -d[2]).normalize();
+  }
+  function setupCascades(): void {
+    const cfg = options.quality ? aaaConfigFor(options.quality) : null;
+    if (!cfg || cfg.csmCascades < 2) return;
+    sky.sun.castShadow = false;
+    csm = new CSM({
+      parent: scene,
+      camera,
+      cascades: cfg.csmCascades,
+      shadowMapSize: cfg.cascadeMapSize,
+      maxFar: 200,
+      mode: "practical",
+      lightDirection: sunTravelDirection(new THREE.Vector3()),
+      lightIntensity: sky.sun.intensity,
+      lightNear: 1,
+      lightFar: 250,
+    });
+    // CSM patches each material's shader to select its cascade's shadow map.
+    world.group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) if (m) csm?.setupMaterial(m);
+    });
+  }
+  function teardownCascades(): void {
+    if (!csm) return;
+    csm.remove();
+    csm = null;
+    sky.sun.castShadow = true;
+  }
+  setupCascades();
+
+  // #APEX-87: the live THREE.WebGLRenderer arrives after engine boot (main.ts
+  // owns the engine); the reflection rig needs it, so the player is rebuilt
+  // once it attaches.
+  let liveRenderer = options.renderer ?? null;
+
   let disposed = false;
   let player: StagePlayer | null = null;
 
@@ -118,6 +201,8 @@ export function createStageScene(
           circuit: world.circuit,
           spline: sampleSpline(world.circuit.spline, world.circuit.road.sampleStep),
           weather: () => sky.weather,
+          quality: options.quality,
+          renderer: liveRenderer ?? undefined,
         })
       : null;
   }
@@ -139,16 +224,28 @@ export function createStageScene(
     get player() {
       return player;
     },
+    get probes() {
+      return probes;
+    },
     load(id) {
       if (disposed) throw new Error("stage scene is disposed");
       const circuit = library.load(id);
       if (circuit.id === world.circuit.id) return circuit;
       scene.remove(world.group);
       disposeStageWorld(world);
+      // Re-bake probes + re-attach cascades for the new circuit.
+      for (const o of giObjects) scene.remove(o);
+      giObjects.length = 0;
+      giProbe = null;
+      probes?.dispose();
+      probes = null;
+      teardownCascades();
       world = buildStageWorld(circuit);
       scene.add(world.group);
       sky.setWeather(circuit.weather);
       frameCamera(camera, circuit);
+      bakeProbes();
+      setupCascades();
       buildPlayer();
       return circuit;
     },
@@ -156,6 +253,33 @@ export function createStageScene(
       // The static scene has nothing to step; with a player car the fixed step
       // drives the vehicle, its surface reading and the chase camera (#APEX-45).
       player?.update(dt);
+      // #APEX-87: cascades follow the camera; light colour/intensity follow the
+      // live sky rig so a weather change re-lights the shadows within a frame.
+      if (csm) {
+        camera.updateMatrixWorld();
+        sunTravelDirection(csm.lightDirection);
+        for (const light of csm.lights) {
+          light.intensity = sky.sun.intensity;
+          light.color.copy(sky.sun.color);
+        }
+        csm.update();
+      }
+      // #APEX-87: GI — the single runtime light probe tracks the baked irradiance
+      // at the player's position, so leaving a cliff's shade lifts the ambient.
+      if (probes && giProbe && player) {
+        const p = player.position();
+        const sample = probes.at(p.x, p.z);
+        if (sample) {
+          const sh0 = giProbe.sh.coefficients[0];
+          if (sh0) {
+            sh0.set(
+              sample.irradiance[0] * sample.ao,
+              sample.irradiance[1] * sample.ao,
+              sample.irradiance[2] * sample.ao,
+            );
+          }
+        }
+      }
     },
     interpolate(alpha) {
       // Nothing to interpolate until the vehicle (#APEX-2) drives the camera.
@@ -173,8 +297,19 @@ export function createStageScene(
       player?.dispose();
       player = null;
       disposeStageWorld(world);
+      teardownCascades();
+      for (const o of giObjects) scene.remove(o);
+      giObjects.length = 0;
+      probes?.dispose();
+      probes = null;
       sky.dispose();
       scene.clear();
+    },
+    attachRenderer(gl) {
+      if (disposed || liveRenderer === gl) return;
+      liveRenderer = gl ?? null;
+      // The reflection rig is built with the player, so rebuild to attach it.
+      buildPlayer();
     },
   };
 }

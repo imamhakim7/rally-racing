@@ -20,8 +20,12 @@ import { clamp } from "../physics/util";
 import { physicsSurfaceAt } from "../ai/surface";
 import type { StagePlayer, StagePlayerContext } from "../stage/scene";
 import type { MotionPolicy } from "../engine/motion";
+import type { QualityPresetId } from "../engine/capabilities";
+import { aaaConfigFor } from "../engine/aaa-config";
 import { CameraRig } from "./cameraRig";
 import { buildCarMesh } from "./carMesh";
+import { createSmokeSystem } from "./smoke";
+import { createReflectionRig, type ReflectionRig } from "./reflections";
 
 export interface PlayerCarOptions {
   /**
@@ -34,6 +38,15 @@ export interface PlayerCarOptions {
   color?: number;
   /** Camera motion policy (#APEX-83); reduced motion disables the drift/FOV/roll. */
   motion?: MotionPolicy;
+  /**
+   * #APEX-87: the quality preset drives the AAA feature set on this car —
+   * PBR clearcoat, vertex-baked AO, smoke, cube-camera reflections, wheel spin/
+   * steer animation. When absent the car is built on the legacy mid-fidelity
+   * path (no smoke, no reflections) to preserve the #APEX-45 static-scene tests.
+   */
+  quality?: QualityPresetId;
+  /** The renderer (only needed when `quality != low` and the reflection rig runs). */
+  renderer?: THREE.WebGLRenderer;
 }
 
 export interface PlayerCar extends StagePlayer {
@@ -92,11 +105,53 @@ export function createPlayerCar(
 ): PlayerCar {
   const { scene, camera, world, circuit, spline, weather } = context;
   const vehicle = new Vehicle();
-  const mesh = buildCarMesh(options.color);
+  // #APEX-87: when a quality preset is supplied, build the car with PBR clearcoat,
+  // vertex-baked AO and headlight emissives; otherwise keep the legacy stand-in
+  // so the #APEX-45 static-scene tests see the same mesh shape.
+  const aaa = options.quality ? aaaConfigFor(options.quality) : null;
+  const mesh = options.quality
+    ? buildCarMesh({
+        color: options.color ?? 0xd23c3c,
+        maxTriangles: aaa?.carBodyTriangles ?? 4000,
+        pbr: (aaa?.carBodyTriangles ?? 0) >= 6000,
+        bakeVertexAO: aaa?.terrainVertexAO ?? false,
+        headlightEmissive: options.quality === "low" ? 0 : 0.8,
+      })
+    : buildCarMesh(options.color);
   scene.add(mesh);
   // #APEX-83: the chase camera is a drift-follow rig (yaw lags the car, speed/drift
   // FOV kick, weight-transfer roll) gated by the motion policy.
   const rig = new CameraRig(camera, { motion: options.motion });
+
+  // #APEX-87: tire-smoke system on `medium`/`high`, emitted from wheel-slip.
+  const smoke = options.quality ? createSmokeSystem({
+    quality: options.quality,
+    emitWorld: () => {
+      // Emit from each rear wheel, in world space, with the current pose.
+      const wheels = (mesh.userData.wheels as THREE.Group[] | undefined) ?? [];
+      return wheels.filter((w) => w.userData.wheelKind === "b").map((w) => {
+        const v = new THREE.Vector3();
+        w.getWorldPosition(v);
+        return { x: v.x, y: v.y, z: v.z };
+      });
+    },
+  }) : null;
+  if (smoke?.mesh) scene.add(smoke.mesh);
+
+  // #APEX-87: cube-camera reflection rig — attaches the cubemap to every body
+  // material so the clearcoat reflects the trees and sky behind the car.
+  let reflections: ReflectionRig | null = null;
+  if (options.quality && options.renderer) {
+    const rig = createReflectionRig(options.quality);
+    reflections = rig;
+    if (rig.target) {
+      mesh.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(m)) for (const one of m) rig.attachTo(one);
+        else if (m) rig.attachTo(m);
+      });
+    }
+  }
 
   // Start pose: authored start position/heading, ground height from the centreline.
   const startX = circuit.start.position[0];
@@ -112,10 +167,27 @@ export function createPlayerCar(
   let previous: Pose = { x: startX, y: roadY(0), z: startZ, yaw: startYaw };
   let current: Pose = { ...previous };
   let disposed = false;
+  let wheelSpin = 0;
+  let frame = 0;
+  const wheels = (mesh.userData.wheels as THREE.Group[] | undefined) ?? [];
+  let frontWheelSign = 1;
 
   function applyCar(pose: Pose): void {
     mesh.position.set(pose.x, pose.y, pose.z);
     mesh.rotation.y = pose.yaw;
+  }
+
+  function applyWheels(input: VehicleInput): void {
+    // #APEX-87: front wheels steer; all wheels roll on current velocity.
+    for (const w of wheels) {
+      const isFront = w.userData.wheelKind === "f";
+      const yawOffset = isFront ? input.steer * 0.55 * frontWheelSign : 0;
+      // Steer group: the visible steering rotation lives around the wheel's local
+      // y (we use a child group so rolling doesn't fight yaw).
+      w.rotation.y = yawOffset;
+      // Rolling about local z (cylinder is along local x after build).
+      for (const child of w.children) child.rotation.x = wheelSpin;
+    }
   }
 
   function placeAt(x: number, z: number, yaw: number): void {
@@ -184,6 +256,20 @@ export function createPlayerCar(
       applyCar(current);
       // #APEX-83: advance the drift-follow camera on the same fixed step.
       rig.step(current, telemetry, dt);
+      // #APEX-87: wheel animation + smoke emission + reflection cube update.
+      const speedMs = telemetry.speedKmh / 3.6;
+      wheelSpin += (speedMs / 0.42) * dt; // tyre radius ≈ 0.42 m
+      applyWheels(input);
+      if (smoke) {
+        const slip = Math.min(1, Math.abs(telemetry.slipAngle ?? 0) * 1.4);
+        smoke.emit(slip);
+        smoke.step(dt);
+      }
+      if (reflections && options.renderer) {
+        frame += 1;
+        const worldPos = new THREE.Vector3(current.x, current.y, current.z);
+        reflections.update(frame, options.renderer, scene, worldPos);
+      }
     },
     interpolate(alpha) {
       if (disposed) return;
@@ -200,6 +286,9 @@ export function createPlayerCar(
     dispose() {
       if (disposed) return;
       disposed = true;
+      smoke?.dispose();
+      if (smoke?.mesh) scene.remove(smoke.mesh);
+      if (options.renderer) reflections?.dispose();
       scene.remove(mesh);
       disposeObject(mesh);
     },
