@@ -54,7 +54,22 @@ export interface StagePlayer {
   position(): { x: number; z: number };
   /** Current ground speed in km/h (#APEX-46), for the race HUD telemetry. */
   speedKmh(): number;
+  /**
+   * #APEX-87 review C1: capture the DRIVE state so a runtime quality change —
+   * which rebuilds the car's render half (LOD, materials, smoke, cube rig) —
+   * does not reset the sim. A step-down lands mid-corner on a throttling
+   * device; without the carry the car teleports to the start line with zero
+   * velocity while the stage clock keeps running. Opaque: the scene hands back
+   * the exact object the outgoing handle produced; only the implementation
+   * knows its shape.
+   */
+  driveSnapshot?(): DriveCarry;
+  /** Restore a snapshot from this player's own implementation (see above). */
+  restoreDrive?(carry: DriveCarry): void;
 }
+
+/** Opaque drive-state token (#APEX-87 review C1), produced by `driveSnapshot`. */
+export type DriveCarry = unknown;
 
 export interface StageSceneOptions {
   /**
@@ -346,7 +361,13 @@ export function createStageScene(
       clearGis();
       setupCascades();
       bakeProbes();
-      buildPlayer(); // smoke budget + reflection rig are built with the player
+      // #APEX-87 review C1: rebuilding the player rebuilds a fresh Vehicle at
+      // the start line. Capture the drive state first and hand it to the
+      // rebuilt car — a step-down mid-stage must not teleport the player or
+      // zero their speed while the stage clock keeps running.
+      const drive = player?.driveSnapshot?.() ?? null;
+      buildPlayer();
+      if (drive) player?.restoreDrive?.(drive);
     },
   };
 }

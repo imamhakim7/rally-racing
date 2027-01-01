@@ -192,7 +192,9 @@ export function createSmokeSystem(opts: SmokeOptions): SmokeSystem {
       dispose() {},
     };
   }
-  const sim = new SmokeSim(max, opts.rng ?? mulberry32(0xc0ffee), cfg.smokeLifetime || 1.8);
+  // One lifetime default (the constructor's), not a second here (#APEX-87 A-3):
+  // `0` (low) forwards to the default and is moot anyway — max===0 emits nothing.
+  const sim = new SmokeSim(max, opts.rng ?? mulberry32(0xc0ffee), cfg.smokeLifetime || undefined);
   let mesh: THREE.Points | null = null;
   let positions: Float32Array | null = null;
   let life: Float32Array | null = null;

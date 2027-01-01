@@ -198,7 +198,7 @@ function bootGame(assessment: SupportAssessment): void {
   // the table read (#PLT-671 class).
   const pinned = new URLSearchParams(window.location.search).get("quality");
   const host = window.location.hostname;
-  const evidenceHost = host === "localhost" || host === "" || /^[::\d.]+$/.test(host);
+  const evidenceHost = host === "localhost" || host === "" || /^[0-9a-fA-F:.]+$/.test(host);
   const quality =
     evidenceHost && isQualityPresetId(pinned)
       ? QUALITY_PRESETS[pinned]
@@ -639,10 +639,11 @@ function bootGame(assessment: SupportAssessment): void {
   const frameClock = (): number =>
     typeof performance !== "undefined" ? performance.now() : Date.now();
   let lastFrameAt = frameClock();
-  // #APEX-87 review B1/R4: ONE preset writer. The governor's step-down, the
-  // boot path's attribute wiring and the evidence hook all go through here, so
-  // a step-down always moves the renderer, the scene's AAA purchases, the
-  // canvas sizing and both data-quality surfaces together.
+  // #APEX-87 review B1/R4: ONE runtime preset writer for every writer AFTER
+  // boot (the boot path above sets the attrs directly — no app exists yet).
+  // The governor's step-down and the evidence hook both go through here, so a
+  // step-down always moves the renderer, the scene's AAA purchases, the canvas
+  // sizing and both data-quality surfaces together.
   const applyQualityPreset = (preset: QualityPreset): void => {
     app.renderer.setQuality?.(preset);
     // The scene bought its own AAA passes (CSM lights patched into every
@@ -966,10 +967,12 @@ function bootGame(assessment: SupportAssessment): void {
     // out-of-band body flip would leave the monitor at `low` and the forced
     // windows would spend nothing).
     setQuality: (id: QualityPresetId) => {
-      const preset = QUALITY_PRESETS[id];
-      if (!preset) return; // a debug caller cannot feed the table junk (#PLT-671 class)
+      // Shape predicate, not a truthiness guard: QUALITY_PRESETS["toString"] is
+      // truthy via the prototype and would push `id: undefined` into every
+      // quality surface (the #PLT-671 class this file's own rule refuses).
+      if (!isQualityPresetId(id)) return;
       frameMonitor.setPreset(id);
-      applyQualityPreset(preset);
+      applyQualityPreset(QUALITY_PRESETS[id]);
     },
     postFxPasses: () => app.renderer.postFxPasses?.() ?? [],
   };

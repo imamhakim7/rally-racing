@@ -203,7 +203,7 @@ export class PostFxStack {
   /** Constructor-level shape of the chain — what a uniform mutation cannot fix. */
   private signatureOf(config: PostFxConfig): string {
     return [
-      config.ssaoSamples > 0,
+      config.ssaoSamples, // exact value: kernelSize is constructor-only (R-1)
       config.bloom,
       config.dofAperture > 0,
       config.dofAperture,
@@ -262,7 +262,11 @@ function buildComposer(
 
   if (config.ssaoSamples > 0) {
     try {
-      ssaoPass = new SSAOPass(scene, camera, size.width || 1, size.height || 1);
+      // #APEX-87 review R-1: the 5th ctor arg is kernelSize — omitting it made
+      // both tiers run the default 32 taps and the evidence report a tier that
+      // never ran (L10: configured ≠ running). The samples number now actually
+      // buys what it claims.
+      ssaoPass = new SSAOPass(scene, camera, size.width || 1, size.height || 1, config.ssaoSamples);
       ssaoPass.kernelRadius = 8;
       ssaoPass.minDistance = 0.005;
       ssaoPass.maxDistance = 0.1;

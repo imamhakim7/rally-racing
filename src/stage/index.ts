@@ -120,6 +120,7 @@ export {
   createStageScene,
   type StagePlayer,
   type StagePlayerContext,
+  type DriveCarry,
   type StageSceneHandle,
   type StageSceneOptions,
 } from "./scene";

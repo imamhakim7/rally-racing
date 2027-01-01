@@ -140,19 +140,36 @@ async function run() {
     // composed frame (the composer chain builds lazily), and assert the
     // purchases exist — the next forced windows then make a REAL medium→low
     // step-down whose teardown the block below asserts.
-    await page.evaluate(() => window.apexFrameBudget?.setQuality("medium"));
-    await page.evaluate(() => window.apexStage?.app?.tick?.(0.1));
+    // #APEX-87 A-2: a missing/renamed seam must fail as "seam missing", not as
+    // a misleading "built no composer chain" — no optional chaining past the
+    // handle itself.
+    await page.evaluate(() => {
+      const handle = window.apexFrameBudget;
+      if (!handle || typeof handle.setQuality !== "function") {
+        throw new Error("apexFrameBudget.setQuality seam is missing");
+      }
+      handle.setQuality("medium");
+    });
+    await page.evaluate(() => {
+      const stage = window.apexStage;
+      if (typeof stage?.app?.tick !== "function") throw new Error("apexStage.app.tick seam is missing");
+      stage.app.tick(0.1);
+    });
     // The sun is a scene child too, so CSM lights are counted as "directional
     // lights that are not the sky's sun" — unambiguous on both sides of the
     // step-down (a castShadow filter would count the restored sun as a cascade).
     const raised = await page.evaluate(() => {
-      const handle = window.apexStage?.scene;
-      const sun = handle?.sky?.sun;
+      const handle = window.apexFrameBudget;
+      if (!handle || typeof handle.postFxPasses !== "function") {
+        throw new Error("apexFrameBudget.postFxPasses seam is missing");
+      }
+      const sceneHandle = window.apexStage?.scene;
+      const sun = sceneHandle?.sky?.sun;
       return {
         body: document.body.getAttribute("data-quality"),
-        passes: window.apexFrameBudget?.postFxPasses() ?? [],
+        passes: handle.postFxPasses(),
         cascadeLights:
-          handle?.scene?.children.filter((o) => o.isDirectionalLight && o !== sun).length ?? -1,
+          sceneHandle?.scene?.children.filter((o) => o.isDirectionalLight && o !== sun).length ?? -1,
         sunShadow: sun?.castShadow ?? null,
       };
     });
@@ -186,12 +203,16 @@ async function run() {
     // shadow path restored (pre-fix, stepping down to `low` left zero shadows
     // and 2 extra lights in every fragment shader).
     const tornDown = await page.evaluate(() => {
-      const handle = window.apexStage?.scene;
-      const sun = handle?.sky?.sun;
+      const handle = window.apexFrameBudget;
+      if (!handle || typeof handle.postFxPasses !== "function") {
+        throw new Error("apexFrameBudget.postFxPasses seam is missing");
+      }
+      const sceneHandle = window.apexStage?.scene;
+      const sun = sceneHandle?.sky?.sun;
       return {
-        passes: window.apexFrameBudget?.postFxPasses() ?? [],
+        passes: handle.postFxPasses(),
         cascadeLights:
-          handle?.scene?.children.filter((o) => o.isDirectionalLight && o !== sun).length ?? -1,
+          sceneHandle?.scene?.children.filter((o) => o.isDirectionalLight && o !== sun).length ?? -1,
         sunShadow: sun?.castShadow ?? null,
       };
     });
