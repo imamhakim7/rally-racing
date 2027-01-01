@@ -268,11 +268,16 @@ try {
       // failure (recorded to `report.problems`) — not a swallowed fallback that
       // runs axe anyway. Headroom is the helper's `DEFAULT_WAIT_MS`, not a tight
       // 5s bound the entry/panel fades were seen to approach under load.
+      // Headroom is 60 s, not the 15 s default: at viewport 3840 CI's software
+      // rasterizer starves the compositor enough that even the 320 ms entry fade
+      // can outlive 15 s of wall clock (#APEX-87 browsers flake). Still a
+      // VISIBLE failure on timeout — never a swallowed mid-animation frame.
+      const SETTLE_WAIT_MS = 60_000;
       try {
-        await waitForFunction(page, shellAnimationsSettled, DEFAULT_WAIT_MS);
+        await waitForFunction(page, shellAnimationsSettled, SETTLE_WAIT_MS);
       } catch (error) {
         const reason = /Timeout/i.test(String(error))
-          ? `entry animation did not settle within ${DEFAULT_WAIT_MS}ms`
+          ? `entry animation did not settle within ${SETTLE_WAIT_MS}ms`
           : `settle wait failed: ${String(error).split("\n")[0]}`;
         fail(`${viewport.name}/${screen.id}: ${reason}`);
         consoleErrors.length = 0;
