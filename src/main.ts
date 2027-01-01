@@ -187,7 +187,14 @@ function safeLocalStorage(): Storage | null {
 }
 
 function bootGame(assessment: SupportAssessment): void {
-  const quality = resolveQualityPreset(assessment);
+  // #APEX-87: `?quality=low|medium|high` pins the preset. Evidence hooks need
+  // this: a software rasterizer now boots `low` on its verdict, so the AAA
+  // composer path (e2e/aaa-composer.mjs) must stay explicitly reachable.
+  const pinned = new URLSearchParams(window.location.search).get("quality");
+  const quality =
+    pinned === "high" || pinned === "medium" || pinned === "low"
+      ? QUALITY_PRESETS[pinned]
+      : resolveQualityPreset(assessment);
   document.body.setAttribute("data-support", assessment.level);
   canvas.setAttribute("data-support", assessment.level);
   // #APEX-13: the active preset is observable (and changes when the frame-budget
@@ -308,7 +315,14 @@ function bootGame(assessment: SupportAssessment): void {
             input: () => (paused ? { ...NEUTRAL_INPUT } : input.read()),
             // #APEX-83: the drift-follow camera honours the accessibility policy.
             motion,
+            // #APEX-87: the capability preset selects the car's AAA feature set
+            // (PBR clearcoat, smoke, reflections); the renderer arrives via
+            // `attachRenderer` once the engine has booted.
+            quality: context.quality,
+            renderer: context.renderer,
           }),
+        // #APEX-87: GI probe bake + cascaded shadows on medium/high.
+        quality: quality.id,
       });
   if (stageScene) {
     if (bootTime !== undefined) stageScene.sky.setTimeOfDay(bootTime);
@@ -685,6 +699,20 @@ function bootGame(assessment: SupportAssessment): void {
         updateVsCpuAudio(dt);
         return;
       }
+      // #APEX-87: camera FX for the drivable stage scene — DOF auto-focuses on
+      // the car the player drives (camera→car distance) and the afterimage
+      // smear scales with ground speed. Both are no-ops on `low`, where the
+      // composer (and therefore these passes) does not exist.
+      if (stageScene) {
+        const fxCar = playerCar();
+        if (fxCar) {
+          const p = fxCar.position();
+          const camPos = stageScene.camera.position;
+          const planar = Math.hypot(p.x - camPos.x, p.z - camPos.z);
+          app.renderer.setFocusDistance?.(planar + 1.4);
+          app.renderer.setMotionBlurScale?.(Math.min(1, fxCar.speedKmh() / 220));
+        }
+      }
       if (!race) return;
       // #APEX-64: a paused shell stops the race clock and the sim step; the
       // scene keeps rendering the frozen world behind the pause overlay.
@@ -766,6 +794,10 @@ function bootGame(assessment: SupportAssessment): void {
   // #APEX-83: attach HDR image-based lighting to the active scene so PBR metalness/
   // clearcoat reflect an environment (best-effort; no-op without a real renderer).
   applyHdrEnvironment(app.renderer.raw, activeScene.scene);
+  // #APEX-87: the renderer now exists — hand it to the stage scene, which rebuilds
+  // the player car once with the cube-camera reflection rig attached. No-op on
+  // `low` (the rig is not built there) and when `raw` is absent (test fakes).
+  stageScene?.attachRenderer(app.renderer.raw);
 
   // #APEX-65: load the real visual asset pack (hero-car GLB, biome ground + sky
   // textures, the raster-free SVG UI logo) and skin the placeholder scene in

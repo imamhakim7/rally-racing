@@ -124,6 +124,25 @@ describe("assessSupport (AC2/AC3)", () => {
     expect(assessSupport(detectCapabilities(fakeContext()), {}).preset).toBe("high");
   });
 
+  // #APEX-87: the AAA composer (SSAO + bloom + DOF + cube reflections) drops a
+  // CPU rasterizer to ~1 fps, so the verdict must boot `low` there.
+  it("boots low on a software rasterizer, even with all extensions present", () => {
+    for (const name of [
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0)))",
+      "llvmpipe (LLVM 15.0, 256 bits)",
+      "Gallium 0.4 on llvmpipe",
+      "Mesa OffScreen (software)",
+    ]) {
+      const assessment = assessSupport(detectCapabilities(fakeContext({ renderer: name })));
+      expect(assessment.preset).toBe("low");
+      expect(assessment.level).toBe("reduced");
+      expect(assessment.degraded.join(",")).toContain("software rasterizer");
+    }
+    // A real GPU string with the same extensions still boots high.
+    const gpu = assessSupport(detectCapabilities(fakeContext({ renderer: "Apple M3 Pro" })));
+    expect(gpu.preset).toBe("high");
+  });
+
   it("is deterministic for identical input", () => {
     const caps = detectCapabilities(fakeContext({ extensions: ["EXT_color_buffer_float"] }));
     expect(assessSupport(caps)).toEqual(assessSupport(caps));

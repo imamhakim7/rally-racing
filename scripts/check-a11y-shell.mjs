@@ -94,8 +94,20 @@ async function showHome(page) {
   );
 }
 
+// #APEX-87: on CI's SwiftShader a 3840-wide viewport rasterizes 8.3M pixels per
+// software frame; a click dispatched during that frame storm waits behind the
+// blocked main thread and blew Playwright's 30 s default ("performing click
+// action" then 30 s timeout) while the app was healthy. Actionability is
+// already proven by the waits around these clicks — this timeout is slack for
+// the CPU rasterizer, not a behavior change.
+const CLICK_TIMEOUT_MS = 120_000;
+
 async function clickMenuButton(page, name) {
-  await page.locator("#menu").getByRole("button", { name, exact: true }).first().click();
+  await page
+    .locator("#menu")
+    .getByRole("button", { name, exact: true })
+    .first()
+    .click({ timeout: CLICK_TIMEOUT_MS });
 }
 
 /** Drive a full menu → race → results run using the real DOM + controller API. */
@@ -104,15 +116,17 @@ async function startRacing(page) {
   await clickMenuButton(page, "Play");
   await waitForFunction(page, () => document.querySelector("#menu .apex-menu")?.dataset.screen === "stage_select");
   const card = page.locator(".apex-card").first();
-  await card.click();
-  await page.getByRole("button", { name: "Race", exact: true }).click();
+  await card.click({ timeout: CLICK_TIMEOUT_MS });
+  await page.getByRole("button", { name: "Race", exact: true }).click({ timeout: CLICK_TIMEOUT_MS });
   await waitForFunction(
     page,
     () => document.querySelector(".apex-hud")?.dataset.phase === "racing",
     // 4K viewports boot the heavy asset pack (hero GLB + KTX2 textures) first; the
-    // race phase reaches `racing` slower at 3840 than at 768, so the wait is held
-    // to 30s (the frame-budget probe's headroom) to stop a slow-boot flake red.
-    30_000,
+    // race phase reaches `racing` slower at 3840 than at 768. On CI's SwiftShader
+    // the 8.3M-pixel frames push even 30 s behind (three setup flakes at
+    // 3840/race_hud|results|pause, #APEX-87) — the wait carries rasterizer slack
+    // now, matching the 120 s held by the other browser gates.
+    120_000,
   );
 }
 
@@ -133,7 +147,9 @@ async function finishRace(page) {
       const phase = document.querySelector(".apex-hud")?.dataset.phase;
       return phase === "finished" || phase === "invalidated";
     },
-    10_000,
+    // The gate-crossing above is a sim fast-forward, but the `finished` phase
+    // reaches the DOM through the same blocked rAF loop on CI's rasterizer.
+    60_000,
   );
 }
 
@@ -252,11 +268,16 @@ try {
       // failure (recorded to `report.problems`) — not a swallowed fallback that
       // runs axe anyway. Headroom is the helper's `DEFAULT_WAIT_MS`, not a tight
       // 5s bound the entry/panel fades were seen to approach under load.
+      // Headroom is 60 s, not the 15 s default: at viewport 3840 CI's software
+      // rasterizer starves the compositor enough that even the 320 ms entry fade
+      // can outlive 15 s of wall clock (#APEX-87 browsers flake). Still a
+      // VISIBLE failure on timeout — never a swallowed mid-animation frame.
+      const SETTLE_WAIT_MS = 60_000;
       try {
-        await waitForFunction(page, shellAnimationsSettled, DEFAULT_WAIT_MS);
+        await waitForFunction(page, shellAnimationsSettled, SETTLE_WAIT_MS);
       } catch (error) {
         const reason = /Timeout/i.test(String(error))
-          ? `entry animation did not settle within ${DEFAULT_WAIT_MS}ms`
+          ? `entry animation did not settle within ${SETTLE_WAIT_MS}ms`
           : `settle wait failed: ${String(error).split("\n")[0]}`;
         fail(`${viewport.name}/${screen.id}: ${reason}`);
         consoleErrors.length = 0;

@@ -353,8 +353,15 @@ async function run() {
     const penalty = penaltyRow ? parseTime(penaltyRow[1]) : 0;
     const totalRow = results.rows.find(([gate]) => gate === "Total");
     const total = totalRow ? parseTime(totalRow[2] ?? totalRow[1]) : Number.NaN;
+    // Every displayed cell is ms-rounded, so the sum of N rounded deltas can sit
+    // up to N×0.5 ms from the (also-rounded) total. 20 gates ⇒ a 10 ms worst
+    // case, and a 29.2 s total hit exactly that on CI (#APEX-87 journey failure:
+    // splitSum 29.197 vs total 29.200). The bound must scale with the row count,
+    // not assume the deltas sum exactly.
+    const splitRows = results.rows.filter(([gate]) => results.splitNames.includes(gate)).length;
+    const tolerance = 0.001 * (splitRows + 1) / 2 + 0.0005;
     const totalMatchesSplits =
-      Number.isFinite(total) && Math.abs(total - (splitSum + penalty)) < 0.002;
+      Number.isFinite(total) && Math.abs(total - (splitSum + penalty)) <= tolerance;
     checks.results =
       results.visible &&
       /^P\d+/.test(results.pos) &&

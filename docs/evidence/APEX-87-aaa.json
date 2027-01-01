@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "generatedAt": "2027-01-01T08:07:26.692Z",
+  "checks": {
+    "presetPin": true,
+    "aaaPostConfig": true,
+    "composedFrame": true,
+    "cascadedShadows": true,
+    "giProbes": true,
+    "clearcoatPaint": true
+  },
+  "wiring": {
+    "cascadeLights": 3,
+    "sunShadowOff": true,
+    "giProbe": true,
+    "probesBaked": true,
+    "clearcoat": true
+  },
+  "postFx": {
+    "enabled": true,
+    "bloom": true,
+    "bloomStrength": 0.55,
+    "bloomThreshold": 0.8,
+    "exposure": 1,
+    "toneMapping": 4,
+    "aa": "smaa",
+    "ssaoSamples": 16,
+    "dofAperture": 0.6,
+    "dofMaxBlur": 0.01,
+    "filmGrain": 0.03,
+    "motionBlurDamp": 0.55
+  },
+  "problems": []
+}

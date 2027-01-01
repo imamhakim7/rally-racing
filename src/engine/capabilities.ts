@@ -74,6 +74,12 @@ export const COMPRESSED_TEXTURE_EXTENSIONS = [
 const ANISOTROPY_EXTENSION = "EXT_texture_filter_anisotropic";
 const FLOAT_BUFFER_EXTENSION = "EXT_color_buffer_float";
 
+/** Unmasked renderer strings of software rasterizers. These render the whole
+ *  AAA composer on the CPU at ~1 fps, so they boot the no-pass preset (the
+ *  frame budget decides, not the wishlist — same rule as the quality table).
+ *  ANGLE wraps SwiftShader in its device string, so headless Chromium matches. */
+export const SOFTWARE_RASTERIZER_RE = /swiftshader|llvmpipe|softpipe|swrast|software/i;
+
 export const QUALITY_PRESETS: Record<QualityPresetId, QualityPreset> = {
   high: { id: "high", maxPixelRatio: 2, antialias: true, shadows: "soft", shadowMapSize: 2048, anisotropy: 8, postFx: true },
   medium: { id: "medium", maxPixelRatio: 1.5, antialias: true, shadows: "basic", shadowMapSize: 1024, anisotropy: 4, postFx: true },
@@ -156,9 +162,13 @@ export function assessSupport(caps: GlCapabilities, hints: DeviceHints = {}): Su
   const veryWeak = (memory !== undefined && memory <= 1) || (cpu !== undefined && cpu <= 1);
   const weak = (memory !== undefined && memory <= 2) || (cpu !== undefined && cpu <= 2);
   if (weak) degraded.push("limited device memory / CPU");
+  // #APEX-87: CPU rasterization cannot afford the AAA passes (SSAO + bloom +
+  // DOF + cube reflections drop SwiftShader to ~1 fps), so it boots `low`.
+  const software = SOFTWARE_RASTERIZER_RE.test(caps.renderer);
+  if (software) degraded.push("software rasterizer (CPU rendering, no GPU acceleration)");
 
   const level: SupportLevel = degraded.length > 0 ? "reduced" : "full";
-  const preset: QualityPresetId = veryWeak ? "low" : level === "full" ? "high" : "medium";
+  const preset: QualityPresetId = veryWeak || software ? "low" : level === "full" ? "high" : "medium";
 
   const reason =
     level === "full"

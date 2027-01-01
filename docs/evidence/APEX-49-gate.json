@@ -1,8 +1,8 @@
 {
   "ok": true,
   "mode": "good",
-  "generatedAt": "2026-12-07T06:20:18.762Z",
-  "origin": "http://127.0.0.1:33519",
+  "generatedAt": "2027-01-01T08:08:18.320Z",
+  "origin": "http://127.0.0.1:64636",
   "checks": {
     "exposed": true,
     "throttle": true,
@@ -14,7 +14,7 @@
       "player": true,
       "stage": "alpine-forest",
       "carInScene": true,
-      "meshChildren": 6,
+      "meshChildren": 1,
       "x": 0,
       "z": 281.6,
       "yaw": 2.047271212589348,
@@ -50,7 +50,7 @@
         }
       ]
     },
-    "travelled": 3.1024456568827925,
+    "travelled": 3.102445656882793,
     "throttled": {
       "vLong": 6.464045150736073
     },

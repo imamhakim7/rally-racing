@@ -63,8 +63,11 @@ async function run() {
 
     await page.goto(`${origin}/?perf=1`);
 
-    // A window is 120 frames (~2 s at 60 fps); give a slow software renderer room.
-    await waitForFunction(page, () => window.apexFrameBudget?.stats != null, 30_000);
+    // A window is 120 frames (~2 s at 60 fps); CI's SwiftShader under load can
+    // take >30 s for the first window (#APEX-87 journey failure: the 30 s bound
+    // was met locally and blown on a loaded runner), so the wait is held to the
+    // harness-wide 120 s used by the other browser gates.
+    await waitForFunction(page, () => window.apexFrameBudget?.stats != null, 120_000);
     const boot = await readState(page);
 
     checks.overlayVisible = boot.visible === true;
