@@ -145,3 +145,28 @@ the report as a visible harness failure and give real headroom (`DEFAULT_WAIT_MS
 not a tight bound the entry/panel fades were seen to approach).
 
 
+
+## L10 — A gate certifies what ran, never what was configured (#APEX-87)
+
+The AAA browser gate asserted `renderer.postFx` — the *pure config object* — and
+each optional pass was built inside a bare `catch {}`. Three ways the gate stayed
+green while the shipping pipeline did not exist: the config proved the table was
+read, not that a pass CONSTRUCTED; a renamed three export made the constructor
+throw into silence; and `constructor.name` (the obvious runtime check) is mangled
+by the production minifier — the first run of the fixed gate printed
+`have: $y, Vi, ir, …`. Separately, `frame-budget`'s `degradesToLow` was satisfied
+**at boot** once CI's software rasterizer started on `low`: a governor check that
+the environment already satisfies without the code doing anything certifies
+nothing. The reviewer found the scene side worse than invisible — the runtime
+step-down never reached the scene at all (zero shadows, orphan CSM lights),
+because CI could never boot the tier that buys them.
+
+**Rule:** a gate asserts the CONSTRUCTED artifact (the composer's live pass list,
+names recorded at construction — not `constructor.name`, not the config object),
+and fails on swallowed-optionality (optional `catch {}` becomes
+`console.error` + the gate's console-error capture). Before trusting an
+adaptive/transitional assertion, ask what the boot state already satisfies: if
+the verdict can be true without a transition, FORCE the transition through the
+production writer and assert both sides — the purchase (passes/cascades built)
+and the teardown (freed) — so the gate measures the path, not the preset the CI
+hardware happens to boot.

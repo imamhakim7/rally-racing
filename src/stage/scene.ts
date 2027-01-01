@@ -54,7 +54,22 @@ export interface StagePlayer {
   position(): { x: number; z: number };
   /** Current ground speed in km/h (#APEX-46), for the race HUD telemetry. */
   speedKmh(): number;
+  /**
+   * #APEX-87 review C1: capture the DRIVE state so a runtime quality change —
+   * which rebuilds the car's render half (LOD, materials, smoke, cube rig) —
+   * does not reset the sim. A step-down lands mid-corner on a throttling
+   * device; without the carry the car teleports to the start line with zero
+   * velocity while the stage clock keeps running. Opaque: the scene hands back
+   * the exact object the outgoing handle produced; only the implementation
+   * knows its shape.
+   */
+  driveSnapshot?(): DriveCarry;
+  /** Restore a snapshot from this player's own implementation (see above). */
+  restoreDrive?(carry: DriveCarry): void;
 }
+
+/** Opaque drive-state token (#APEX-87 review C1), produced by `driveSnapshot`. */
+export type DriveCarry = unknown;
 
 export interface StageSceneOptions {
   /**
@@ -82,6 +97,12 @@ export interface StageSceneHandle extends SceneHandle {
   /** #APEX-87: attach the live WebGL renderer after engine boot; enables the
    *  player's cube-camera reflection rig (the player is rebuilt once). */
   attachRenderer(gl: THREE.WebGLRenderer | null | undefined): void;
+  /** #APEX-87 review B1: runtime preset change (the adaptive frame-budget
+   *  governor). Tears the previous tier's AAA purchases down — cascade lights
+   *  patched into every material, baked GI, the reflection rig and the smoke
+   *  pool — and rebuilds at the new tier. The renderer half lives on
+   *  RendererHandle.setQuality; both must be driven together (main.ts). */
+  setQuality(quality: QualityPresetId): void;
 }
 
 function frameCamera(camera: THREE.PerspectiveCamera, circuit: StageCircuit): void {
@@ -105,6 +126,12 @@ export function createStageScene(
   scene.background = new THREE.Color(0x0b0e13);
   scene.fog = new THREE.Fog(0x0b0e13, 80, 320);
 
+  // #APEX-87 review B1: the adaptive frame-budget governor steps the preset at
+  // RUNTIME (main.ts). Everything below reads `currentQuality`, never the boot
+  // option, so `setQuality` can tear the AAA purchases down (or rebuild them)
+  // instead of leaving the cheapest preset paying the AAA bill.
+  let currentQuality = options.quality;
+
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 3000);
 
   // #APEX-29: the rig owns the lights, the background and the fog, and layers the
@@ -123,10 +150,10 @@ export function createStageScene(
   const giObjects: THREE.Object3D[] = [];
   let giProbe: THREE.LightProbe | null = null;
   function bakeProbes(): void {
-    if (options.quality === "low" || !options.quality) return;
+    if (currentQuality === "low" || !currentQuality) return;
     const s = sampleSpline(world.circuit.spline, world.circuit.road.sampleStep);
     const terrain = world.terrain;
-    probes = bakeProbeGrid(world.circuit, s, terrain, sky.state, options.quality);
+    probes = bakeProbeGrid(world.circuit, s, terrain, sky.state, currentQuality);
     for (const o of probes.toScene()) {
       scene.add(o);
       giObjects.push(o);
@@ -147,7 +174,7 @@ export function createStageScene(
     return target.set(-d[0], -d[1], -d[2]).normalize();
   }
   function setupCascades(): void {
-    const cfg = options.quality ? aaaConfigFor(options.quality) : null;
+    const cfg = currentQuality ? aaaConfigFor(currentQuality) : null;
     if (!cfg || cfg.csmCascades < 2) return;
     sky.sun.castShadow = false;
     csm = new CSM({
@@ -173,8 +200,26 @@ export function createStageScene(
   function teardownCascades(): void {
     if (!csm) return;
     csm.remove();
+    // #APEX-87 review B2 class: `remove()` only detaches the lights. Without
+    // `dispose()` every patched world material keeps the USE_CSM shader chunk
+    // sampling shadow maps of dead lights, and the cascade depth maps (2–3 ×
+    // cascadeMapSize²) are never freed. The runtime step-down made this path
+    // repeat per transition — it must spend nothing.
+    for (const light of csm.lights) light.shadow.map?.dispose();
+    csm.dispose();
     csm = null;
+    // #APEX-87 review B1: restore the legacy single-map path. Whether shadows
+    // actually render is the renderer's call (`applyRuntimeQuality` keeps the
+    // map disabled at `low`); the scene's job is to stop CSM from owning the
+    // lights once the cascades are gone.
     sky.sun.castShadow = true;
+  }
+  function clearGis(): void {
+    for (const o of giObjects) scene.remove(o);
+    giObjects.length = 0;
+    giProbe = null;
+    probes?.dispose();
+    probes = null;
   }
   setupCascades();
 
@@ -201,7 +246,7 @@ export function createStageScene(
           circuit: world.circuit,
           spline: sampleSpline(world.circuit.spline, world.circuit.road.sampleStep),
           weather: () => sky.weather,
-          quality: options.quality,
+          quality: currentQuality,
           renderer: liveRenderer ?? undefined,
         })
       : null;
@@ -234,11 +279,7 @@ export function createStageScene(
       scene.remove(world.group);
       disposeStageWorld(world);
       // Re-bake probes + re-attach cascades for the new circuit.
-      for (const o of giObjects) scene.remove(o);
-      giObjects.length = 0;
-      giProbe = null;
-      probes?.dispose();
-      probes = null;
+      clearGis();
       teardownCascades();
       world = buildStageWorld(circuit);
       scene.add(world.group);
@@ -298,10 +339,7 @@ export function createStageScene(
       player = null;
       disposeStageWorld(world);
       teardownCascades();
-      for (const o of giObjects) scene.remove(o);
-      giObjects.length = 0;
-      probes?.dispose();
-      probes = null;
+      clearGis();
       sky.dispose();
       scene.clear();
     },
@@ -310,6 +348,26 @@ export function createStageScene(
       liveRenderer = gl ?? null;
       // The reflection rig is built with the player, so rebuild to attach it.
       buildPlayer();
+    },
+    setQuality(quality) {
+      if (disposed || quality === currentQuality) return;
+      currentQuality = quality;
+      // #APEX-87 review B1: the governor's step-down must reach what the scene
+      // bought, not just the renderer + composer. CSM patched its lights into
+      // every world material; leaving them parented makes the "cheapest"
+      // preset pay 2–3 extra directional lights per fragment, and the player's
+      // cube rig keeps re-rendering the scene 6× per burst.
+      teardownCascades();
+      clearGis();
+      setupCascades();
+      bakeProbes();
+      // #APEX-87 review C1: rebuilding the player rebuilds a fresh Vehicle at
+      // the start line. Capture the drive state first and hand it to the
+      // rebuilt car — a step-down mid-stage must not teleport the player or
+      // zero their speed while the stage clock keeps running.
+      const drive = player?.driveSnapshot?.() ?? null;
+      buildPlayer();
+      if (drive) player?.restoreDrive?.(drive);
     },
   };
 }

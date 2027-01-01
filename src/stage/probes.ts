@@ -1,17 +1,26 @@
 /**
  * Baked light-probe grid (#APEX-87).
  *
- * Browser translation of the console spec's 45k probes × 512 rays. Instead of a
- * runtime ray-tracer, we bake a small grid of Spherical-Harmonic probes along the
- * road ONCE at stage build, sampling the terrain height and sky state from each
- * probe position. At runtime, the scene's `scene.environmentIntensity` and the
- * ambient hemisphere's colours are interpolated from the probes nearest the
- * player, so a car leaving the shade of a cliff *genuinely* picks up bounced
- * light without any per-frame ray work.
+ * Real geometry: the bake walks the road centreline and drops a probe at each
+ * of `probeGrid` stations (16 on high = 16 stations × 4 lateral offsets = 64
+ * probes; 8 × 4 = 32 on medium; 0 on low) at lateral offsets
+ * {−half, −0.2·half, +0.2·half, +half} of the terrain-corridor half-width.
+ * Each probe then takes **8 road-aligned visibility samples**: terrain height
+ * at `probePos + dir·step` for 8 (along, lateral) directions, where occlusion
+ * is `max(0, terrainHeight − probeEyeHeight)` normalised over a fixed wall
+ * height. That yields a per-probe `ao` in [0.35, 1] which tints the sky-ambient
+ * + sun irradiance baked into the probe.
+ *
+ * At runtime the scene's `scene.environmentIntensity` and the ambient
+ * hemisphere's colours are interpolated from the probes nearest the player, so
+ * a car driving from the open side of the corridor toward a banked ridge
+ * genuinely loses measured sky visibility (the ao gradient is asserted in
+ * tests/probes.test.ts) without any per-frame ray work.
  *
  * The bake is a **pure function** of the circuit + sky state: same stage + same
- * weather = same probe table (testable headlessly). At runtime `at(x, z)` returns
- * an interpolated probe with an `ao` (ambient occlusion) and `irradiance` value.
+ * weather = same probe table (testable headlessly, deterministic — no clock or
+ * RNG). At runtime `at(x, z)` returns an interpolated probe with an `ao`
+ * (ambient occlusion) and `irradiance` value.
  */
 import * as THREE from "three";
 import type { SampledSpline } from "./spline";
@@ -20,6 +29,11 @@ import type { TerrainBuild } from "./types";
 import type { StageCircuit } from "./types";
 import { aaaConfigFor } from "../engine/aaa-config";
 import type { QualityPresetId } from "../engine/capabilities";
+
+/** Probe eye height above the road centreline (m), the datum for occlusion. */
+const PROBE_EYE_HEIGHT = 1.2;
+/** Terrain this far (m) above the eye fully blocks a visibility sample. */
+const OCCLUSION_WALL_HEIGHT = 3;
 
 /** A single baked probe: the SH-L2 coefficient set (9 vectors) is too heavy for
  *  the runtime path; we store the low-order bands (L0, L1) which is enough for
@@ -40,14 +54,18 @@ export interface ProbeGrid {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number; step: number };
   /** Bilinear sample at a world x/z. */
   at(x: number, z: number): { irradiance: [number, number, number]; ao: number } | null;
-  /** Three LightProbes (one per grid node) to add to a scene, or empty when 0. */
+  /** One stable THREE.LightProbe (SH L0, refreshed at runtime from `at()`), or
+   *  empty when the grid is disabled (low preset). */
   toScene(): THREE.Object3D[];
   dispose(): void;
 }
 
-/** A pure bake: walk the road centreline, drop a probe every `step` metres on
- *  each side, and for each probe sample terrain height at ±N metres to estimate
- *  sky visibility (occlusion) and a tinted irradiance from the current sky. */
+/** A pure, deterministic bake: walk the road centreline and drop 4 probes per
+ *  station (lateral offsets {−half, −0.2·half, +0.2·half, +half}, `half` being
+ *  the terrain-corridor half-width), i.e. `probeGrid` stations × 4 laterals =
+ *  64 probes on high, 32 on medium, 0 on low. Each probe takes 8 road-aligned
+ *  visibility samples at `probePos + dir·step` (terrain height above the probe
+ *  eye → `ao` in [0.35, 1]) and tints the current sky into `irradiance`. */
 export function bakeProbeGrid(
   circuit: StageCircuit,
   spline: SampledSpline,
@@ -83,24 +101,24 @@ export function bakeProbeGrid(
     for (const latFrac of [-1, -0.2, 0.2, 1]) {
       const lx = s.position.x + normal.x * half * latFrac;
       const lz = s.position.z + normal.z * half * latFrac;
-      // Estimate occlusion: cast 4 rays (N/E/S/W) sampling terrain height +1m;
-      // a ray that hits terrain above the local height counts as occluded.
-      const probeY = s.position.y + 1.2;
-      let occluded = 0;
+      // Occlusion: 8 road-aligned visibility samples at `probePos + dir·step`,
+      // expressed in the terrain accessor's (arc-length t, signed lateral m)
+      // frame. A sample whose terrain height stands above the probe's eye
+      // height occludes that direction, proportionally to how far above
+      // (fully at OCCLUSION_WALL_HEIGHT m). Deterministic — pure geometry.
+      const probeY = s.position.y + PROBE_EYE_HEIGHT;
       const rayOffsets = [
         [3, 0], [-3, 0], [0, 3], [0, -3], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5],
       ] as const;
       const tLocal = Math.max(0, Math.min(1, t));
-      const baseH = terrain.sampleHeight(tLocal, latFrac * (half / Math.max(half, 1)));
-      for (const [ox, oz] of rayOffsets) {
-        const hx = lx + ox;
-        const hz = lz + oz;
-        const ht = terrain.sampleHeight(tLocal, (latFrac * half + ox * 0 + oz * 0.1) / Math.max(half, 1));
-        if (baseH + ht - baseH > probeY - 0.3) occluded += 1;
-        void hx;
-        void hz;
+      const probeLateral = latFrac * half;
+      let occlusionSum = 0;
+      for (const [along, lateral] of rayOffsets) {
+        const tRay = Math.max(0, Math.min(1, tLocal + along / Math.max(spline.length, 1)));
+        const ht = terrain.sampleHeight(tRay, probeLateral + lateral);
+        occlusionSum += Math.min(1, Math.max(0, ht - probeY) / OCCLUSION_WALL_HEIGHT);
       }
-      const ao = 1 - (occluded / rayOffsets.length) * 0.65;
+      const ao = 1 - (occlusionSum / rayOffsets.length) * 0.65;
       // Irradiance: sky ambient + a fraction of the sun tinted by sun visibility.
       const sunVis = Math.max(0, sunDir.y * 0.6 + 0.4) * ao;
       const r = Math.min(1, ambientSky.r + sun.r * sunVis * 0.4);

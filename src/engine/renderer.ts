@@ -51,6 +51,9 @@ export interface RendererHandle {
    * scripts and tests assert the WRC-class pipeline is wired (lesson L6).
    */
   readonly postFx?: PostFxConfig;
+  /** #APEX-87: names of the CONSTRUCTED composer passes (evidence gates must be
+   *  able to tell a configured pass from a built one). Empty pre-frame / at low. */
+  postFxPasses?(): string[];
   /** #APEX-87: focus the depth-of-field bokeh pass at a world distance (metres).
    *  A no-op on `low` (the composer is skipped). */
   setFocusDistance?(metres: number): void;
@@ -161,6 +164,9 @@ function buildRenderer(
     },
     get postFx() {
       return postfx.active;
+    },
+    postFxPasses() {
+      return postfx.passNames();
     },
     render(scene, camera) {
       postfx.render(scene, camera);

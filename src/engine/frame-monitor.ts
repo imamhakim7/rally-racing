@@ -103,6 +103,18 @@ export class FrameMonitor {
     return this._preset;
   }
 
+  /**
+   * Adopt a preset applied OUTSIDE the governor (evidence gates raise the tier
+   * to force a real step-down — #APEX-87 review R4). This is not a step-UP:
+   * the governor still never raises quality on its own; it is told the truth
+   * about the current tier so it does not judge a `medium` scene against a
+   * `low` floor and report `degraded` that spent nothing.
+   */
+  setPreset(preset: QualityPresetId): void {
+    this._preset = preset;
+    this.consecutiveOver = 0;
+  }
+
   /** The last closed window's statistics, or `null` before the first window. */
   get stats(): FrameStats | null {
     return this._stats;

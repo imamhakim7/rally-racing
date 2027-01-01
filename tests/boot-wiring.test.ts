@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 // (`scripts/smoke-browsers.mjs`) proves the real bundle boots; this test is the
 // fast, always-run half that pins every wiring seam by name.
 const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+const sceneSrc = readFileSync(new URL("../src/stage/scene.ts", import.meta.url), "utf8");
 
 describe("src/main.ts boot wiring", () => {
   it("keeps the WebGL2 capability gate and the unsupported screen (#9/#APEX-14)", () => {
@@ -214,5 +215,26 @@ describe("#APEX-48 default entry and menu Start Race boot a playable car run", (
 
   it("feeds Menu -> Race into the same player scene (#APEX-11 seam intact)", () => {
     expect(main).toMatch(/onRace:\s*\(id\)\s*=>\s*\{[\s\S]*?stageScene!\.load\(id\)[\s\S]*?startWith\(/);
+  });
+
+  it("drives BOTH halves of the runtime quality writer (#APEX-87 review R-3)", () => {
+    // A rebase that silently drops the SCENE half (or the governor sync) keeps
+    // typecheck/unit/build green and regresses only in the slow browser gates:
+    // the "cheapest" preset pays the AAA bill and the forced step-down stops
+    // being real. Pin every leg of the single writer by name.
+    expect(main).toMatch(/const applyQualityPreset = \(preset: QualityPreset\)/);
+    expect(main).toMatch(/app\.renderer\.setQuality\?\.\(preset\)/);
+    expect(main).toMatch(/stageScene\?\.setQuality\(preset\.id\)/);
+    expect(main).toMatch(/document\.body\.setAttribute\("data-quality", preset\.id\)/);
+    // Definition is `= (`; the two call sites are the governor step-down and
+    // the evidence hook. Losing either call site breaks the writer invariant.
+    expect(main.match(/applyQualityPreset\(/g) ?? []).toHaveLength(2);
+    // The evidence hook must sync the governor floor — an out-of-band raise
+    // would make the gate's "forced step-down" spend nothing (R4 class).
+    expect(main).toMatch(/frameMonitor\.setPreset\(id\)/);
+    expect(main).toMatch(/isQualityPresetId\(id\)/);
+    // The drive-carry contract (C1): scene rebuilds must not reset the sim.
+    expect(sceneSrc).toMatch(/const drive = player\?\.driveSnapshot\?\.\(\)/);
+    expect(sceneSrc).toMatch(/player\?\.restoreDrive\?\.\(drive\)/);
   });
 });

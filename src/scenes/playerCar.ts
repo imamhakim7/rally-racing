@@ -10,6 +10,7 @@
  */
 import * as THREE from "three";
 import type { Surface } from "../physics/surface";
+import type { VehicleState } from "../physics/vehicle";
 import {
   NEUTRAL_INPUT,
   Vehicle,
@@ -18,7 +19,7 @@ import {
 } from "../physics/vehicle";
 import { clamp } from "../physics/util";
 import { physicsSurfaceAt } from "../ai/surface";
-import type { StagePlayer, StagePlayerContext } from "../stage/scene";
+import type { DriveCarry, StagePlayer, StagePlayerContext } from "../stage/scene";
 import type { MotionPolicy } from "../engine/motion";
 import type { QualityPresetId } from "../engine/capabilities";
 import { aaaConfigFor } from "../engine/aaa-config";
@@ -50,6 +51,10 @@ export interface PlayerCarOptions {
 }
 
 export interface PlayerCar extends StagePlayer {
+  /** #APEX-87 review C1: the concrete player ALWAYS implements the carry —
+   *  the base interface keeps it optional for legacy/thin handles. */
+  driveSnapshot(): DriveCarry;
+  restoreDrive(carry: DriveCarry): void;
   readonly vehicle: Vehicle;
   /** The car's three.js group (positioned in world space). */
   readonly mesh: THREE.Group;
@@ -113,8 +118,8 @@ export function createPlayerCar(
     ? buildCarMesh({
         color: options.color ?? 0xd23c3c,
         maxTriangles: aaa?.carBodyTriangles ?? 4000,
-        pbr: (aaa?.carBodyTriangles ?? 0) >= 6000,
-        bakeVertexAO: aaa?.terrainVertexAO ?? false,
+        pbr: (aaa?.carClearcoat ?? 0) > 0,
+        bakeVertexAO: aaa?.carVertexAO ?? false,
         headlightEmissive: options.quality === "low" ? 0 : 0.8,
       })
     : buildCarMesh(options.color);
@@ -169,6 +174,7 @@ export function createPlayerCar(
   let disposed = false;
   let wheelSpin = 0;
   let frame = 0;
+  const reflectionPos = new THREE.Vector3();
   const wheels = (mesh.userData.wheels as THREE.Group[] | undefined) ?? [];
   let frontWheelSign = 1;
 
@@ -190,8 +196,16 @@ export function createPlayerCar(
     }
   }
 
-  function placeAt(x: number, z: number, yaw: number): void {
+  function placeAt(
+    x: number,
+    z: number,
+    yaw: number,
+    velocity?: { vLong: number; vLat: number; yawRate: number },
+  ): void {
     vehicle.reset({ x, z, yaw });
+    // #APEX-87 review C1: a quality rebuild restores the pose WITH the car's
+    // velocities — the plain place()/reset() hooks zero them, this does not.
+    if (velocity) vehicle.setState(velocity);
     progress = world.containment.project(x, z).t;
     currentSurface = physicsSurfaceAt(circuit, progress, weather());
     telemetry = vehicle.telemetry();
@@ -232,6 +246,23 @@ export function createPlayerCar(
     place(x, z, yaw = 0) {
       placeAt(x, z, yaw);
     },
+    driveSnapshot() {
+      // `getState()` is already a defensive copy (vehicle.ts).
+      return { vehicle: vehicle.getState() } satisfies { vehicle: VehicleState };
+    },
+    restoreDrive(carry) {
+      // Trust boundary: the scene round-trips an opaque token that came from
+      // THIS implementation; validate the shape rather than indexing blind.
+      const s = carry as { vehicle?: Partial<VehicleState> } | null | undefined;
+      const v = s?.vehicle;
+      if (
+        !v ||
+        ![v.x, v.z, v.yaw, v.vLong, v.vLat, v.yawRate].every((n) => Number.isFinite(n))
+      ) {
+        return; // fall back to the fresh start pose rather than teleporting to NaN
+      }
+      placeAt(v.x!, v.z!, v.yaw!, { vLong: v.vLong!, vLat: v.vLat!, yawRate: v.yawRate! });
+    },
     reset,
     update(dt) {
       if (disposed) return;
@@ -267,8 +298,10 @@ export function createPlayerCar(
       }
       if (reflections && options.renderer) {
         frame += 1;
-        const worldPos = new THREE.Vector3(current.x, current.y, current.z);
-        reflections.update(frame, options.renderer, scene, worldPos);
+        // Reuse one vector across steps (#APEX-87 review A3: the chase rig ran
+        // in the fixed-step loop; per-step allocation churned under load).
+        reflectionPos.set(current.x, current.y, current.z);
+        reflections.update(frame, options.renderer, scene, reflectionPos, mesh);
       }
     },
     interpolate(alpha) {

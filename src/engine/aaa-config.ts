@@ -12,7 +12,6 @@
  * for `low`, so a weak device never buys a pass it cannot afford.
  */
 import type { QualityPresetId } from "./capabilities";
-
 /** The AAA feature tiers a preset can opt into. Each has a budget. */
 export interface AaaConfig {
   /** Cascaded shadow map split count. `1` = single map; `2`/`3` = CSM with
@@ -22,13 +21,16 @@ export interface AaaConfig {
   cascadeMapSize: number;
   /** SSAO enabled + sample count (0 = off). Halved at `medium`. */
   ssaoSamples: 0 | 8 | 16;
-  /** Light-probe grid resolution (NxN probes around the road, 0 = off). Probes
-   *  bake irradiance cubemaps; a per-pixel ambient replaces 45k×512 ray GI. */
+  /** Light-probe grid: stations sampled ALONG the road (0 = off). The bake is
+   *  stations × 4 lateral offsets, each with 8 fixed sky-visibility samples —
+   *  64 probes × 8 samples at `high`, vs the console spec's 45k × 512. */
   probeGrid: 0 | 8 | 16;
-  /** Rays per probe on the *bake* side (baked once, reused at runtime). */
-  probeRays: number;
   /** Cube-camera reflections on the player car (0 = disabled, 1 = 1 rig). */
   reflectionProbes: 0 | 1;
+  /** Capture a reflection every N simulation steps (0 unused when probes = 0).
+   *  Lives HERE, not at the rig's call site (#APEX-87 review R1: the interval
+   *  used to be a second authority hardcoded in the reflection module). */
+  reflectionEvery: 6 | 12;
   /** Reflection cube-map resolution (256 high, 128 medium). */
   reflectionResolution: number;
   /** Live particles per burst — the browser analogue of volumetric smoke cells.
@@ -45,17 +47,15 @@ export interface AaaConfig {
   filmGrainStrength: number;
   /** Depth of field aperture — 0 disables the DOF pass, 1 = wide-open. */
   dofAperture: number;
-  /** Focus distance auto-rigs to the player car when true. */
-  dofAutoFocus: boolean;
   /** Mesh budget for the player car body (LOD0). 15k is the browser ceiling;
    *  1k is the legacy stand-in. */
   carBodyTriangles: number;
-  /** Normal map enabled (baked normal for asphalt/tarmac/gravel surfaces). */
-  useNormalMaps: boolean;
-  /** Vertex-baked AO on terrain (1 = enabled, ~10% darker creases). */
-  terrainVertexAO: boolean;
+  /** Clearcoat strength of the car-paint physical material (0 = the legacy
+   *  Phong-ish stand-in; the paint tier, NOT a triangle knife-edge). */
+  carClearcoat: number;
+  /** Vertex-baked crease AO on the CAR body (dark in panel joins). */
+  carVertexAO: boolean;
 }
-
 /**
  * The table. `low` skips every AAA pass to stay under 16ms/frame on a Chromebook;
  * `medium` gets half the probe grid, half the SSAO samples, one cascade less, no
@@ -71,62 +71,65 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     cascadeMapSize: 1024,
     ssaoSamples: 16,
     probeGrid: 16,
-    probeRays: 64, // 16×16 × 64 rays ≈ 16k rays baked once — vs 23M in the console spec
     reflectionProbes: 1,
     reflectionResolution: 256,
+    reflectionEvery: 6,
     smokeParticles: 64,
     smokeLifetime: 1.8,
     cameraFx: true,
     motionBlurStrength: 1,
     filmGrainStrength: 0.03,
     dofAperture: 0.6,
-    dofAutoFocus: true,
     carBodyTriangles: 12_000,
-    useNormalMaps: true,
-    terrainVertexAO: true,
+    carClearcoat: 1,
+    carVertexAO: true,
   },
   medium: {
     csmCascades: 2,
     cascadeMapSize: 1024,
     ssaoSamples: 8,
     probeGrid: 8,
-    probeRays: 32,
     reflectionProbes: 1,
     reflectionResolution: 128,
+    reflectionEvery: 12,
     smokeParticles: 32,
     smokeLifetime: 1.2,
     cameraFx: true,
     motionBlurStrength: 0.6,
     filmGrainStrength: 0.02,
     dofAperture: 0.3,
-    dofAutoFocus: true,
     carBodyTriangles: 6_000,
-    useNormalMaps: true,
-    terrainVertexAO: true,
+    carClearcoat: 0.8,
+    carVertexAO: true,
   },
   low: {
     csmCascades: 0,
     cascadeMapSize: 0,
     ssaoSamples: 0,
     probeGrid: 0,
-    probeRays: 0,
     reflectionProbes: 0,
     reflectionResolution: 0,
+    reflectionEvery: 6,
     smokeParticles: 0,
     smokeLifetime: 0,
     cameraFx: false,
     motionBlurStrength: 0,
     filmGrainStrength: 0,
     dofAperture: 0,
-    dofAutoFocus: false,
     carBodyTriangles: 1_200,
-    useNormalMaps: false,
-    terrainVertexAO: false,
+    carClearcoat: 0,
+    carVertexAO: false,
   },
 };
-
 /** Resolve the AAA config for a preset. Unknown names fall back to `low` so a
  *  malformed preset cannot accidentally boot the full pipeline. */
 export function aaaConfigFor(quality: QualityPresetId): AaaConfig {
-  return AAA_CONFIG[quality] ?? AAA_CONFIG.low;
+  // Own-property check, not a truthiness fallback (#PLT-671 class): a prototype
+  // key like "toString" is truthy and must never index into the table.
+  return Object.hasOwn(AAA_CONFIG, quality) ? AAA_CONFIG[quality] : AAA_CONFIG.low;
+}
+/** Shape predicate for the quality id — the ONE validation beside every read of
+ *  an untrusted string into the preset table (#APEX-87 security pass). */
+export function isQualityPresetId(value: unknown): value is QualityPresetId {
+  return typeof value === "string" && Object.hasOwn(AAA_CONFIG, value);
 }

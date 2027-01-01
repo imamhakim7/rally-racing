@@ -61,6 +61,11 @@ async function run() {
       if (message.type() === "error") errors.push(message.text());
     });
 
+    // Boot on the capability verdict (no `?quality=` pin). The gate itself
+    // RAISES the tier later via the production writer and forces a real
+    // step-down — pinning a composer preset at boot would hang CI's software
+    // rasterizer on continuous full-pipeline frames before the governor ever
+    // sees one (#APEX-87 review R4).
     await page.goto(`${origin}/?perf=1`);
 
     // A window is 120 frames (~2 s at 60 fps); CI's SwiftShader under load can
@@ -128,6 +133,58 @@ async function run() {
 
     await page.screenshot({ path: screenshot });
 
+    // #APEX-87 review R4/B1/B2: on CI the software rasterizer boots `low`, so
+    // the step-down used to be satisfied AT BOOT and nothing ever proved the
+    // shipping pipeline could be bought AND freed. Raise the tier through the
+    // PRODUCTION writer (renderer + scene AAA + governor sync), render one real
+    // composed frame (the composer chain builds lazily), and assert the
+    // purchases exist — the next forced windows then make a REAL medium→low
+    // step-down whose teardown the block below asserts.
+    // #APEX-87 A-2: a missing/renamed seam must fail as "seam missing", not as
+    // a misleading "built no composer chain" — no optional chaining past the
+    // handle itself.
+    await page.evaluate(() => {
+      const handle = window.apexFrameBudget;
+      if (!handle || typeof handle.setQuality !== "function") {
+        throw new Error("apexFrameBudget.setQuality seam is missing");
+      }
+      handle.setQuality("medium");
+    });
+    await page.evaluate(() => {
+      const stage = window.apexStage;
+      if (typeof stage?.app?.tick !== "function") throw new Error("apexStage.app.tick seam is missing");
+      stage.app.tick(0.1);
+    });
+    // The sun is a scene child too, so CSM lights are counted as "directional
+    // lights that are not the sky's sun" — unambiguous on both sides of the
+    // step-down (a castShadow filter would count the restored sun as a cascade).
+    const raised = await page.evaluate(() => {
+      const handle = window.apexFrameBudget;
+      if (!handle || typeof handle.postFxPasses !== "function") {
+        throw new Error("apexFrameBudget.postFxPasses seam is missing");
+      }
+      const sceneHandle = window.apexStage?.scene;
+      const sun = sceneHandle?.sky?.sun;
+      return {
+        body: document.body.getAttribute("data-quality"),
+        passes: handle.postFxPasses(),
+        cascadeLights:
+          sceneHandle?.scene?.children.filter((o) => o.isDirectionalLight && o !== sun).length ?? -1,
+        sunShadow: sun?.castShadow ?? null,
+      };
+    });
+    checks.presetRaised = raised.body === "medium";
+    if (!checks.presetRaised) problems.push(`setQuality("medium") did not reach data-quality (body=${raised.body})`);
+
+    checks.composerBuiltAtMedium =
+      raised.passes.includes("RenderPass") && raised.passes.includes("UnrealBloomPass");
+    if (!checks.composerBuiltAtMedium) {
+      problems.push(`medium composed frame built no composer chain: ${raised.passes.join(", ") || "(empty)"}`);
+    }
+
+    checks.cascadesAtMedium = raised.cascadeLights === 2 && raised.sunShadow === false;
+    if (!checks.cascadesAtMedium) problems.push(`medium CSM wiring wrong: ${JSON.stringify(raised)}`);
+
     // Drive the production sampling path with sustained over-budget frames.
     // 600 = five 120-sample windows, enough for two step-downs from any preset.
     const forced = await page.evaluate(() => {
@@ -139,6 +196,34 @@ async function run() {
 
     checks.degradesToLow = degraded.bodyQuality === "low" && forced === "low";
     if (!checks.degradesToLow) problems.push(`governor did not reach low (body=${degraded.bodyQuality})`);
+
+    // #APEX-87 review B1/B2: the step-down must UNDO what the raise bought —
+    // the composed chain disposed (EffectComposer alone leaks its passes), and
+    // the CSM lights patched into every material gone with the sun's legacy
+    // shadow path restored (pre-fix, stepping down to `low` left zero shadows
+    // and 2 extra lights in every fragment shader).
+    const tornDown = await page.evaluate(() => {
+      const handle = window.apexFrameBudget;
+      if (!handle || typeof handle.postFxPasses !== "function") {
+        throw new Error("apexFrameBudget.postFxPasses seam is missing");
+      }
+      const sceneHandle = window.apexStage?.scene;
+      const sun = sceneHandle?.sky?.sun;
+      return {
+        passes: handle.postFxPasses(),
+        cascadeLights:
+          sceneHandle?.scene?.children.filter((o) => o.isDirectionalLight && o !== sun).length ?? -1,
+        sunShadow: sun?.castShadow ?? null,
+      };
+    });
+    checks.composerFreedOnStepDown = tornDown.passes.length === 0;
+    if (!checks.composerFreedOnStepDown) {
+      problems.push(`step-down left the composer chain built: ${tornDown.passes.join(", ")}`);
+    }
+    checks.cascadesFreedOnStepDown = tornDown.cascadeLights === 0 && tornDown.sunShadow === true;
+    if (!checks.cascadesFreedOnStepDown) {
+      problems.push(`step-down left CSM ownership of the lights: ${JSON.stringify(tornDown)}`);
+    }
 
     checks.rendererCarriesPreset = degraded.rendererQuality === "low";
     if (!checks.rendererCarriesPreset) {
@@ -190,6 +275,10 @@ async function run() {
         },
       },
       degraded: { preset: degraded.preset, rendererQuality: degraded.rendererQuality, stats: degraded.stats },
+      stepDown: {
+        raised: { body: raised.body, passes: raised.passes, cascadeLights: raised.cascadeLights },
+        tornDown,
+      },
       spiked: { spikeRatio: spiked.spikeRatio, spikeState: spiked.spikeState, stats: spiked.stats },
       problems,
     };

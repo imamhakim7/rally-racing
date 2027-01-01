@@ -68,6 +68,28 @@ async function run() {
     checks.composedFrame = stepped >= 1;
     if (!checks.composedFrame) problems.push("app.tick rendered no frame");
 
+    // #APEX-87 security pass: assert the passes were CONSTRUCTED, not just
+    // configured. buildComposer used to swallow pass-constructor failures
+    // silently (now console.error, which this page's error capture fails on),
+    // but config-object assertions alone could still certify an absent pass —
+    // the composer's live pass list cannot.
+    const passNames = await page.evaluate(() => window.apexStage?.app?.renderer?.postFxPasses?.() ?? []);
+    const requiredPasses = [
+      "RenderPass",
+      "SSAOPass",
+      "UnrealBloomPass",
+      "BokehPass",
+      "AfterimagePass",
+      "FilmPass",
+      "SMAAPass",
+      "OutputPass",
+    ];
+    const missingPasses = requiredPasses.filter((name) => !passNames.includes(name));
+    checks.composerPassesBuilt = missingPasses.length === 0;
+    if (!checks.composerPassesBuilt) {
+      problems.push(`composer is missing constructed passes: ${missingPasses.join(", ")} (have: ${passNames.join(", ")})`);
+    }
+
     const wiring = await page.evaluate(() => {
       const scene = window.apexStage.scene.scene;
       const dir = scene.children.filter((o) => o.isDirectionalLight);
@@ -92,9 +114,9 @@ async function run() {
     checks.clearcoatPaint = wiring.clearcoat === true;
     if (!checks.clearcoatPaint) problems.push("car body has no clearcoat physical material");
 
-    // Smoke particles exist while sliding: place the car, throttle hard and let
-    // the sim step; the system emits on wheel slip. Presence is enough here —
-    // visual density is an art concern, not a gate.
+    // The screenshot is evidence of the composed frame only. Smoke emission is
+    // NOT asserted here — this gate never drives the car; the deterministic
+    // seeded particle sim is unit-gated (tests/smoke), visual density is art.
     await page.screenshot({ path: shot });
 
     await mkdir(outDir, { recursive: true });

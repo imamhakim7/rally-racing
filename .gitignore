@@ -35,3 +35,9 @@ dist/
 # #APEX-16: the Playwright trace of the run that executed it (CI artifact, ~MBs).
 # A committed copy would be a local-run claim and needless bulk.
 /docs/evidence/APEX-16-trace.zip
+
+# #APEX-87: the AAA composer gate writes these from the run that executed it
+# (security pass: a committed copy is a local-run claim, not evidence — CI
+# uploads them as artifacts; see e2e.yml apex16-e2e-evidence).
+/docs/evidence/APEX-87-aaa.json
+/docs/evidence/APEX-87-composer.png

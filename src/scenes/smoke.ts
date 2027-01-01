@@ -79,8 +79,16 @@ function buildSoftDiscTexture(): THREE.Texture {
 export class SmokeSim {
   readonly particles: Particle[];
   private readonly rng: () => number;
-  constructor(maxParticles: number, rng: () => number) {
+  /** Max puff lifetime (seconds) — the table's `smokeLifetime`, not a second
+   *  authority in `emit` (#APEX-87 review R1). Puffs spread over
+   *  [0.56×lifetime, lifetime]. */
+  private readonly lifetime: number;
+  /** Simulation clock: turbulence phases off THIS, never the wall clock, so
+   *  seeded sims are reproducible frame-for-frame (#APEX-87 review A5). */
+  private simTime = 0;
+  constructor(maxParticles: number, rng: () => number, lifetime = 1.8) {
     this.rng = rng;
+    this.lifetime = lifetime;
     this.particles = new Array(maxParticles);
     for (let i = 0; i < maxParticles; i += 1) {
       this.particles[i] = {
@@ -117,14 +125,15 @@ export class SmokeSim {
       p.vx = Math.cos(angle) * speed * 0.6;
       p.vy = 0.2 + this.rng() * 0.4; // buoyancy
       p.vz = Math.sin(angle) * speed * 0.6;
-      p.maxLife = 1 + this.rng() * 0.8;
+      p.maxLife = this.lifetime * (0.56 + this.rng() * 0.44);
       p.life = 0;
       p.size = 0.6 + this.rng() * 0.9;
       p.seed = this.rng() * 1000;
     }
   }
   step(dt: number, turbulence: number): void {
-    const t = performance.now() / 1000;
+    this.simTime += dt;
+    const t = this.simTime;
     for (const p of this.particles) {
       if (!p.alive) continue;
       p.life += dt;
@@ -183,7 +192,9 @@ export function createSmokeSystem(opts: SmokeOptions): SmokeSystem {
       dispose() {},
     };
   }
-  const sim = new SmokeSim(max, opts.rng ?? mulberry32(0xc0ffee));
+  // One lifetime default (the constructor's), not a second here (#APEX-87 A-3):
+  // `0` (low) forwards to the default and is moot anyway — max===0 emits nothing.
+  const sim = new SmokeSim(max, opts.rng ?? mulberry32(0xc0ffee), cfg.smokeLifetime || undefined);
   let mesh: THREE.Points | null = null;
   let positions: Float32Array | null = null;
   let life: Float32Array | null = null;
@@ -199,12 +210,13 @@ export function createSmokeSystem(opts: SmokeOptions): SmokeSystem {
       geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       geometry.setAttribute("life", new THREE.BufferAttribute(life, 1));
       geometry.setAttribute("psize", new THREE.BufferAttribute(size, 1));
+      const smokeDiscTexture = buildSoftDiscTexture();
       const mat = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         blending: THREE.NormalBlending,
         uniforms: {
-          map: { value: buildSoftDiscTexture() },
+          map: { value: smokeDiscTexture },
         },
         vertexShader: `
           attribute float life;
@@ -258,7 +270,9 @@ export function createSmokeSystem(opts: SmokeOptions): SmokeSystem {
     },
     dispose() {
       geometry?.dispose();
-      (mesh?.material as THREE.ShaderMaterial | undefined)?.dispose();
+      const m = mesh?.material as THREE.ShaderMaterial | undefined;
+      (m?.uniforms?.map?.value as THREE.Texture | undefined)?.dispose?.();
+      m?.dispose();
     },
   };
 }
