@@ -95,6 +95,10 @@ interface ComposerSet {
   afterimagePass: AfterimagePass | null;
   filmPass: FilmPass | null;
   ssaoPass: SSAOPass | null;
+  /** Names of the passes that CONSTRUCTED successfully, in chain order. The
+   *  production minifier mangles constructor names, so evidence gates need the
+   *  names recorded where each pass was added (#APEX-87 security pass). */
+  passNames: string[];
 }
 
 /**
@@ -113,6 +117,7 @@ export class PostFxStack {
   private readonly renderer: THREE.WebGLRenderer;
   private config: PostFxConfig;
   private passes: ComposerSet | null = null;
+  private builtSignature: string | null = null;
   private size: { width: number; height: number } = { width: 0, height: 0 };
 
   constructor(renderer: THREE.WebGLRenderer, config: PostFxConfig) {
@@ -131,6 +136,7 @@ export class PostFxStack {
     }
     if (!this.passes) {
       this.passes = buildComposer(this.renderer, scene, camera, this.config, this.size);
+      this.builtSignature = this.signatureOf(this.config);
     }
     this.passes.composer.render();
   }
@@ -152,12 +158,16 @@ export class PostFxStack {
     }
   }
 
-  /** Runtime motion-blur scale (0 = off, 1 = full). Multiplied into the damp. */
+  /** Runtime motion-blur scale (0 = off, 1 = full). Multiplied into the damp.
+   *  The base is the PRESET's damp (`0.55 × motionBlurStrength` from the table)
+   *  — using a constant here silently overrode the table from frame 1 on
+   *  (#APEX-87 review R1). */
   setMotionBlurScale(scale: number): void {
     const after = this.passes?.afterimagePass;
     if (!after) return;
     const s = Math.max(0, Math.min(scale, 1));
-    (after.uniforms as { damp: { value: number } }).damp.value = s * 0.7;
+    const base = this.config.motionBlurDamp > 0 ? this.config.motionBlurDamp : 0.7;
+    (after.uniforms as { damp: { value: number } }).damp.value = s * base;
   }
 
   /** Runtime preset change (the adaptive governor steps the preset down). */
@@ -166,8 +176,15 @@ export class PostFxStack {
     this.config = config;
     if (config.enabled && !this.passes) return; // build lazily on the next render
     if (!config.enabled) {
-      this.passes?.composer.dispose();
-      this.passes = null; // drop the chain; `render()` falls back to the renderer
+      this.teardown(); // drop the chain; `render()` falls back to the renderer
+      return;
+    }
+    // #APEX-87 review B2: a structural change between two composer-bearing
+    // presets (SSAO in/out, DOF aperture/blur — both constructor-only) must
+    // REBUILD the chain. Mutating uniforms alone let high→medium keep high's
+    // bokeh aperture forever.
+    if (wasEnabled && this.passes && this.signatureOf(config) !== this.builtSignature) {
+      this.teardown(); // rebuilt lazily on the next render
       return;
     }
     if (wasEnabled && this.passes?.bloomPass) {
@@ -183,9 +200,46 @@ export class PostFxStack {
     }
   }
 
-  dispose(): void {
-    this.passes?.composer.dispose();
+  /** Constructor-level shape of the chain — what a uniform mutation cannot fix. */
+  private signatureOf(config: PostFxConfig): string {
+    return [
+      config.ssaoSamples > 0,
+      config.bloom,
+      config.dofAperture > 0,
+      config.dofAperture,
+      config.dofMaxBlur,
+      config.motionBlurDamp > 0,
+      config.filmGrain > 0,
+      config.aa,
+    ].join("|");
+  }
+
+  /** The composed pass chain's names, for evidence gates (#APEX-87 security
+   *  pass: the config object alone cannot prove a pass was CONSTRUCTED — a
+   *  swallowed constructor failure used to hide exactly that). Empty until the
+   *  first composed frame; the gate ticks one. Names are recorded at
+   *  construction (constructor.name is mangled by the production minifier). */
+  passNames(): string[] {
+    return this.passes?.passNames ?? [];
+  }
+
+  /** #APEX-87 review B2: EffectComposer.dispose() only frees its two targets
+   *  and the copy pass — every ADDING pass (SSAO: 3 RTs + 4 materials; bokeh:
+   *  depth RT; afterimage: 2 RTs; bloom: 11 RTs; SMAA) owns resources that
+   *  only its own dispose() frees. A step-down that skipped this leaked ~20
+   *  render targets per transition. */
+  private teardown(): void {
+    if (!this.passes) return;
+    for (const pass of this.passes.composer.passes) {
+      (pass as unknown as { dispose?: () => void }).dispose?.();
+    }
+    this.passes.composer.dispose();
     this.passes = null;
+    this.builtSignature = null;
+  }
+
+  dispose(): void {
+    this.teardown();
   }
 }
 
@@ -197,7 +251,9 @@ function buildComposer(
   size: { width: number; height: number },
 ): ComposerSet {
   const composer = new EffectComposer(renderer);
+  const passNames: string[] = [];
   composer.addPass(new RenderPass(scene, camera));
+  passNames.push("RenderPass");
   let ssaoPass: SSAOPass | null = null;
   let bloomPass: UnrealBloomPass | null = null;
   let bokehPass: BokehPass | null = null;
@@ -211,8 +267,13 @@ function buildComposer(
       ssaoPass.minDistance = 0.005;
       ssaoPass.maxDistance = 0.1;
       composer.addPass(ssaoPass);
-    } catch {
-      // SSAO is optional — a missing module must never break the boot.
+      passNames.push("SSAOPass");
+    } catch (error) {
+      // SSAO is optional — a missing module must never break the boot. The
+      // boot continues, but the failure must be LOUD (#APEX-87 security pass:
+      // a silent swallow let a renamed three export ship `ok` evidence with the
+      // pass absent; the browser gate fails on console errors, so it gates now).
+      console.error("[postfx] SSAOPass unavailable — continuing without SSAO:", error);
     }
   }
   if (config.bloom) {
@@ -223,6 +284,7 @@ function buildComposer(
       config.bloomThreshold,
     );
     composer.addPass(bloomPass);
+    passNames.push("UnrealBloomPass");
   }
   if (config.dofAperture > 0) {
     try {
@@ -232,32 +294,37 @@ function buildComposer(
         maxblur: config.dofMaxBlur,
       });
       composer.addPass(bokehPass);
-    } catch {
-      // DOF is optional.
+      passNames.push("BokehPass");
+    } catch (error) {
+      console.error("[postfx] BokehPass unavailable — continuing without DOF:", error);
     }
   }
   if (config.motionBlurDamp > 0) {
     try {
       afterimagePass = new AfterimagePass(config.motionBlurDamp);
       composer.addPass(afterimagePass);
-    } catch {
-      // motion blur is optional.
+      passNames.push("AfterimagePass");
+    } catch (error) {
+      console.error("[postfx] AfterimagePass unavailable — continuing without motion blur:", error);
     }
   }
   if (config.filmGrain > 0) {
     try {
       filmPass = new FilmPass(config.filmGrain);
       composer.addPass(filmPass);
-    } catch {
-      // grain is optional.
+      passNames.push("FilmPass");
+    } catch (error) {
+      console.error("[postfx] FilmPass unavailable — continuing without film grain:", error);
     }
   }
   if (config.aa === "smaa") {
     composer.addPass(new SMAAPass());
+    passNames.push("SMAAPass");
   }
   composer.addPass(new OutputPass());
+  passNames.push("OutputPass");
   if (size.width > 0) composer.setSize(size.width, size.height);
-  return { composer, bloomPass, bokehPass, afterimagePass, filmPass, ssaoPass };
+  return { composer, bloomPass, bokehPass, afterimagePass, filmPass, ssaoPass, passNames };
 }
 
 /** HDR environment generation is lazily possible once per context; a failure to

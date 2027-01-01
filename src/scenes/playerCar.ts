@@ -113,8 +113,8 @@ export function createPlayerCar(
     ? buildCarMesh({
         color: options.color ?? 0xd23c3c,
         maxTriangles: aaa?.carBodyTriangles ?? 4000,
-        pbr: (aaa?.carBodyTriangles ?? 0) >= 6000,
-        bakeVertexAO: aaa?.terrainVertexAO ?? false,
+        pbr: (aaa?.carClearcoat ?? 0) > 0,
+        bakeVertexAO: aaa?.carVertexAO ?? false,
         headlightEmissive: options.quality === "low" ? 0 : 0.8,
       })
     : buildCarMesh(options.color);
@@ -169,6 +169,7 @@ export function createPlayerCar(
   let disposed = false;
   let wheelSpin = 0;
   let frame = 0;
+  const reflectionPos = new THREE.Vector3();
   const wheels = (mesh.userData.wheels as THREE.Group[] | undefined) ?? [];
   let frontWheelSign = 1;
 
@@ -267,8 +268,10 @@ export function createPlayerCar(
       }
       if (reflections && options.renderer) {
         frame += 1;
-        const worldPos = new THREE.Vector3(current.x, current.y, current.z);
-        reflections.update(frame, options.renderer, scene, worldPos);
+        // Reuse one vector across steps (#APEX-87 review A3: the chase rig ran
+        // in the fixed-step loop; per-step allocation churned under load).
+        reflectionPos.set(current.x, current.y, current.z);
+        reflections.update(frame, options.renderer, scene, reflectionPos, mesh);
       }
     },
     interpolate(alpha) {

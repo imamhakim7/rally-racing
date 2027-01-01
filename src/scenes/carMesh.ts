@@ -129,9 +129,11 @@ function brakeLensMaterial(): THREE.MeshStandardMaterial {
  * budget, only the smoothness of the bevels changes.
  */
 function buildBody(triBudget: number, pbr: boolean, color: number, bakeAO: boolean): THREE.Group {
-  // Budget → segments: 12k → 16, 6k → 8, 1.2k → 4. Segments are shared across
-  // all beveled primitives so the total scales linearly.
-  const segs = Math.max(4, Math.min(16, Math.round(Math.sqrt(triBudget / 20))));
+  // Budget → facet segments: `2 × round(8·√(budget/12000))` clamped to [4, 16],
+  // so the three presets land on distinct counts: 12k → 16, 6k → 12, 1.2k → 6
+  // (the old `√(budget/20)` curve collapsed 12k and 6k both to 16). Segments are
+  // shared across all beveled primitives so the total scales with the budget.
+  const segs = 2 * Math.max(2, Math.min(8, Math.round(8 * Math.sqrt(triBudget / 12000))));
   const body = new THREE.Group();
 
   // Lower chassis: a beveled box sweeping fenders and skirts.

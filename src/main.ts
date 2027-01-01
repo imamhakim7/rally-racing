@@ -1,4 +1,5 @@
 import { createEngine, type EngineApp, type SceneHandle } from "./engine";
+import { isQualityPresetId } from "./engine/aaa-config";
 import { FRAME_BUDGET_MS } from "./engine/frame-budget";
 import { FrameMonitor } from "./engine/frame-monitor";
 import { getWebGL2Context } from "./engine/renderer";
@@ -11,6 +12,8 @@ import {
   QUALITY_PRESETS,
   type DeviceHints,
   type GlCapabilities,
+  type QualityPreset,
+  type QualityPresetId,
   type SupportAssessment,
 } from "./engine/capabilities";
 import {
@@ -187,12 +190,17 @@ function safeLocalStorage(): Storage | null {
 }
 
 function bootGame(assessment: SupportAssessment): void {
-  // #APEX-87: `?quality=low|medium|high` pins the preset. Evidence hooks need
-  // this: a software rasterizer now boots `low` on its verdict, so the AAA
-  // composer path (e2e/aaa-composer.mjs) must stay explicitly reachable.
+  // #APEX-87: `?quality=low|medium|high` pins the preset — on EVIDENCE HOSTS
+  // ONLY. A software rasterizer boots `low` on its verdict, so the AAA composer
+  // path (e2e/aaa-composer.mjs) must stay explicitly reachable; a remote page
+  // may not hand a weak device a link into the stack that stalls it (security
+  // pass, Low advisory). The id is validated by the one shape predicate beside
+  // the table read (#PLT-671 class).
   const pinned = new URLSearchParams(window.location.search).get("quality");
+  const host = window.location.hostname;
+  const evidenceHost = host === "localhost" || host === "" || /^[::\d.]+$/.test(host);
   const quality =
-    pinned === "high" || pinned === "medium" || pinned === "low"
+    evidenceHost && isQualityPresetId(pinned)
       ? QUALITY_PRESETS[pinned]
       : resolveQualityPreset(assessment);
   document.body.setAttribute("data-support", assessment.level);
@@ -631,6 +639,21 @@ function bootGame(assessment: SupportAssessment): void {
   const frameClock = (): number =>
     typeof performance !== "undefined" ? performance.now() : Date.now();
   let lastFrameAt = frameClock();
+  // #APEX-87 review B1/R4: ONE preset writer. The governor's step-down, the
+  // boot path's attribute wiring and the evidence hook all go through here, so
+  // a step-down always moves the renderer, the scene's AAA purchases, the
+  // canvas sizing and both data-quality surfaces together.
+  const applyQualityPreset = (preset: QualityPreset): void => {
+    app.renderer.setQuality?.(preset);
+    // The scene bought its own AAA passes (CSM lights patched into every
+    // material, baked GI, the reflection rig, the smoke pool). Stepping only
+    // the renderer leaves the "cheapest" preset paying the AAA bill.
+    stageScene?.setQuality(preset.id);
+    // The pixel ratio changed, so the drawing buffer must be re-measured.
+    app.resize();
+    document.body.setAttribute("data-quality", preset.id);
+    canvas.setAttribute("data-quality", preset.id);
+  };
   const sampleFrame = (elapsedMs?: number): void => {
     const now = frameClock();
     const frameMs = elapsedMs ?? now - lastFrameAt;
@@ -639,12 +662,7 @@ function bootGame(assessment: SupportAssessment): void {
     if (!window) return;
     frameOverlay.update(window.stats, window.preset, rendererCounters());
     if (!window.degraded) return;
-    const preset = QUALITY_PRESETS[window.preset];
-    app.renderer.setQuality?.(preset);
-    // The pixel ratio changed, so the drawing buffer must be re-measured.
-    app.resize();
-    document.body.setAttribute("data-quality", preset.id);
-    canvas.setAttribute("data-quality", preset.id);
+    applyQualityPreset(QUALITY_PRESETS[window.preset]);
   };
   const toggleFrameOverlay = (event: KeyboardEvent): void => {
     if (event.code !== "F3") return;
@@ -943,6 +961,17 @@ function bootGame(assessment: SupportAssessment): void {
     // (the browser gate uses it to prove the step-down actually reaches the
     // renderer). Normal frames come from `onRender` above.
     sampleFrame: (frameMs: number) => sampleFrame(frameMs),
+    // #APEX-87 review R4: force a tier through the production writer and teach
+    // the monitor the new floor, so the step-down a gate forces is REAL (an
+    // out-of-band body flip would leave the monitor at `low` and the forced
+    // windows would spend nothing).
+    setQuality: (id: QualityPresetId) => {
+      const preset = QUALITY_PRESETS[id];
+      if (!preset) return; // a debug caller cannot feed the table junk (#PLT-671 class)
+      frameMonitor.setPreset(id);
+      applyQualityPreset(preset);
+    },
+    postFxPasses: () => app.renderer.postFxPasses?.() ?? [],
   };
 
   // Accessibility + controls settings surface (#APEX-12). Mounted on both paths;
@@ -1261,6 +1290,16 @@ declare global {
     setVisible(visible: boolean): void;
     /** Feed a measured frame through the production sampling path (evidence). */
     sampleFrame(frameMs: number): void;
+    /**
+     * #APEX-87 review R4: raise/replace the active tier through the PRODUCTION
+     * writer (renderer + scene AAA + sizing + both data-quality surfaces) and
+     * sync the governor's floor, so a gate on a `low`-booting CI can force a
+     * real medium→low step-down. The governor still never steps up by itself.
+     */
+    setQuality(id: QualityPresetId): void;
+    /** Names of the CONSTRUCTED composer passes (#APEX-87): the gate asserts
+     *  the chain was built at the raised tier and freed by the step-down. */
+    postFxPasses(): string[];
   }
   /** #APEX-65: live visual-asset usage snapshot, exposed for tooling + evidence. */
   interface AssetUsageHandle {

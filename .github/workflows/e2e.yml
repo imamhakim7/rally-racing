@@ -76,6 +76,8 @@ jobs:
             docs/evidence/APEX-16-trace.zip
             docs/evidence/APEX-13-frame-budget.json
             docs/evidence/APEX-13-overlay.png
+            docs/evidence/APEX-87-aaa.json
+            docs/evidence/APEX-87-composer.png
 
   player-car:
     runs-on: ubuntu-latest
