@@ -121,6 +121,11 @@ export function createPlayerCar(
         pbr: (aaa?.carClearcoat ?? 0) > 0,
         bakeVertexAO: aaa?.carVertexAO ?? false,
         headlightEmissive: options.quality === "low" ? 0 : 0.8,
+        // #APEX-87 R1: the preset writer is the ONLY place transmission is
+        // decided; `low` is 0, so the rebuilt car on a runtime step-down drops
+        // three.js' transmission pass with it (buildPlayer() runs from
+        // StageScene.setQuality, so this line IS the step-down path).
+        transmission: aaa?.carGlassTransmission ?? 0.3,
       })
     : buildCarMesh(options.color);
   scene.add(mesh);

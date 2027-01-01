@@ -170,3 +170,26 @@ the verdict can be true without a transition, FORCE the transition through the
 production writer and assert both sides — the purchase (passes/cascades built)
 and the teardown (freed) — so the gate measures the path, not the preset the CI
 hardware happens to boot.
+
+## L11 — A library's hidden per-frame pass is triggered by DATA, not by a preset flag (#APEX-87 R1)
+
+**Class:** a quality preset that forgets a feature-cost lives *inside* a third-party
+renderer and is invisible in our diff.
+
+**Evidence:** the car glass carried `transmission: 0.3` on a `MeshPhysicalMaterial` at
+every preset, including the Chromebook tier. In three.js, ANY material drawn with
+`transmission > 0` makes the WebGLRenderer re-render the WHOLE scene into a transmission
+render target that frame — a cost with no name in our preset table and no line in the
+render loop. The platform reviewer measured it in the shipped bundle: 1.93 ms vs 0.30 ms
+per tick at `?quality=low`, the single largest thing the "cheapest" preset was paying,
+straight against AC2. Nothing in the suite could see it: the sim budget (`perf:smoke`)
+times physics, not the render; the AAA gate asserts passes the composer builds, not
+materials the scene draws.
+
+**Rule:** every library feature that can silently purchase a per-frame pass gets a field
+in the preset table — the ONE writer of the decision — and the tier that must not pay
+sets it to zero. Then assert the trigger DATA, not the flag: a scene-wide traversal that
+fails when any material at the cheap tier carries a value that arms a hidden pass (for
+three: `transmission > 0`, clearcoat is fine — it costs no extra render). A material-level
+predicate is airtight where a millisecond budget is noisy: the pass cannot exist unless
+the data asks for it, so the teeth do not depend on CI hardware.

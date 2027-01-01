@@ -55,6 +55,12 @@ export interface AaaConfig {
   carClearcoat: number;
   /** Vertex-baked crease AO on the CAR body (dark in panel joins). */
   carVertexAO: boolean;
+  /** Glass transmission strength (#APEX-87 R1). ANY value > 0 makes three.js
+   *  re-render the whole scene into a transmission render target every frame —
+   *  measured 1.93ms vs 0.30ms per tick at `?quality=low` in the shipped
+   *  bundle, so the low tier must pay ZERO here; the glass falls back to the
+   *  opacity-only PBR blend that costs one blended draw. */
+  carGlassTransmission: number;
 }
 /**
  * The table. `low` skips every AAA pass to stay under 16ms/frame on a Chromebook;
@@ -83,6 +89,7 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     carBodyTriangles: 12_000,
     carClearcoat: 1,
     carVertexAO: true,
+    carGlassTransmission: 0.3,
   },
   medium: {
     csmCascades: 2,
@@ -101,6 +108,7 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     carBodyTriangles: 6_000,
     carClearcoat: 0.8,
     carVertexAO: true,
+    carGlassTransmission: 0.3,
   },
   low: {
     csmCascades: 0,
@@ -119,6 +127,10 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     carBodyTriangles: 1_200,
     carClearcoat: 0,
     carVertexAO: false,
+    // #APEX-87 R1: the transmission pass is a WHOLE extra scene render inside
+    // three.js — it is the largest single per-tick cost the "cheapest" preset
+    // was paying, and AC2 is exactly what it violates.
+    carGlassTransmission: 0,
   },
 };
 /** Resolve the AAA config for a preset. Unknown names fall back to `low` so a
