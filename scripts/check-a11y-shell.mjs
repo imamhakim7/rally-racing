@@ -94,8 +94,20 @@ async function showHome(page) {
   );
 }
 
+// #APEX-87: on CI's SwiftShader a 3840-wide viewport rasterizes 8.3M pixels per
+// software frame; a click dispatched during that frame storm waits behind the
+// blocked main thread and blew Playwright's 30 s default ("performing click
+// action" then 30 s timeout) while the app was healthy. Actionability is
+// already proven by the waits around these clicks — this timeout is slack for
+// the CPU rasterizer, not a behavior change.
+const CLICK_TIMEOUT_MS = 120_000;
+
 async function clickMenuButton(page, name) {
-  await page.locator("#menu").getByRole("button", { name, exact: true }).first().click();
+  await page
+    .locator("#menu")
+    .getByRole("button", { name, exact: true })
+    .first()
+    .click({ timeout: CLICK_TIMEOUT_MS });
 }
 
 /** Drive a full menu → race → results run using the real DOM + controller API. */
@@ -104,8 +116,8 @@ async function startRacing(page) {
   await clickMenuButton(page, "Play");
   await waitForFunction(page, () => document.querySelector("#menu .apex-menu")?.dataset.screen === "stage_select");
   const card = page.locator(".apex-card").first();
-  await card.click();
-  await page.getByRole("button", { name: "Race", exact: true }).click();
+  await card.click({ timeout: CLICK_TIMEOUT_MS });
+  await page.getByRole("button", { name: "Race", exact: true }).click({ timeout: CLICK_TIMEOUT_MS });
   await waitForFunction(
     page,
     () => document.querySelector(".apex-hud")?.dataset.phase === "racing",
