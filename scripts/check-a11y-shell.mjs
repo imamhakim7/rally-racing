@@ -122,9 +122,11 @@ async function startRacing(page) {
     page,
     () => document.querySelector(".apex-hud")?.dataset.phase === "racing",
     // 4K viewports boot the heavy asset pack (hero GLB + KTX2 textures) first; the
-    // race phase reaches `racing` slower at 3840 than at 768, so the wait is held
-    // to 30s (the frame-budget probe's headroom) to stop a slow-boot flake red.
-    30_000,
+    // race phase reaches `racing` slower at 3840 than at 768. On CI's SwiftShader
+    // the 8.3M-pixel frames push even 30 s behind (three setup flakes at
+    // 3840/race_hud|results|pause, #APEX-87) — the wait carries rasterizer slack
+    // now, matching the 120 s held by the other browser gates.
+    120_000,
   );
 }
 
@@ -145,7 +147,9 @@ async function finishRace(page) {
       const phase = document.querySelector(".apex-hud")?.dataset.phase;
       return phase === "finished" || phase === "invalidated";
     },
-    10_000,
+    // The gate-crossing above is a sim fast-forward, but the `finished` phase
+    // reaches the DOM through the same blocked rAF loop on CI's rasterizer.
+    60_000,
   );
 }
 
