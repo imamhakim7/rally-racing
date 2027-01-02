@@ -193,3 +193,14 @@ fails when any material at the cheap tier carries a value that arms a hidden pas
 three: `transmission > 0`, clearcoat is fine — it costs no extra render). A material-level
 predicate is airtight where a millisecond budget is noisy: the pass cannot exist unless
 the data asks for it, so the teeth do not depend on CI hardware.
+
+**R3 addendum (#APEX-87 R3):** the R1 fix covered the preset path and left the pass
+armable anyway — `buildCarMesh`'s `transmission` option *defaulted to 0.3*, so every
+caller that never passes a preset (attract `?race=`, the playable Race-vs-CPU — measured
+again at low: 1.433 ms vs 0.65 ms/tick, 4 transmissive glasses) still armed it. A hidden
+pass therefore has THREE writers to police: the table (per-tier value), the call sites
+(thread the preset), and the DEFAULT (what a forgetting caller gets). The default must
+be the CHEAP value — expensive behaviour is opt-in, never the accident of an omitted
+argument — and the cheap-tier assertion must traverse EVERY consumer of the trigger
+data, not just the preset-aware one. A doc-comment that describes the old default is
+part of the defect: when the mechanism inverts, update the comment in the same commit.

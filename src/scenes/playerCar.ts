@@ -121,11 +121,13 @@ export function createPlayerCar(
         pbr: (aaa?.carClearcoat ?? 0) > 0,
         bakeVertexAO: aaa?.carVertexAO ?? false,
         headlightEmissive: options.quality === "low" ? 0 : 0.8,
-        // #APEX-87 R1: the preset writer is the ONLY place transmission is
+        // #APEX-87 R1/R3: the preset writer is the ONLY place transmission is
         // decided; `low` is 0, so the rebuilt car on a runtime step-down drops
         // three.js' transmission pass with it (buildPlayer() runs from
-        // StageScene.setQuality, so this line IS the step-down path).
-        transmission: aaa?.carGlassTransmission ?? 0.3,
+        // StageScene.setQuality, so this line IS the step-down path). R3: the
+        // no-profile fallback is 0, not the old 0.3 — a caller cannot arm the
+        // pass by accident on any path.
+        transmission: aaa?.carGlassTransmission ?? 0,
       })
     : buildCarMesh(options.color);
   scene.add(mesh);

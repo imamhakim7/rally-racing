@@ -23,6 +23,8 @@ import { buildStageWorld, disposeStageWorld } from "../stage/world";
 import { createSkyRig, type SkyRig } from "../stage/sky";
 import type { StageCircuit, StageWorld } from "../stage/types";
 import { toRaceGates } from "../stage/race-adapter";
+import { aaaConfigFor } from "../engine/aaa-config";
+import type { QualityPresetId } from "../engine/capabilities";
 import { buildCarMesh } from "./carMesh";
 import { createRaceVsCpuController, type RaceVsCpuController } from "../race/raceVsCpu";
 
@@ -34,6 +36,10 @@ export interface RaceVsCpuSceneOptions {
   /** Pulls the latest player command each step (wired to the InputManager). */
   input?: Parameters<typeof createRaceVsCpuController>[0]["input"];
   motion?: MotionPolicy;
+  /** #APEX-87 R3: the resolved quality preset decides the car-glass cost via
+   *  the AAA table (`carGlassTransmission`) — the one writer. Omitting it gets
+   *  the CHEAP default (transmission 0), never the expensive pass by accident. */
+  quality?: QualityPresetId;
 }
 
 export interface RaceVsCpuScene extends SceneHandle {
@@ -89,11 +95,23 @@ export function createRaceVsCpuScene(
     weather: world.circuit.weather,
   });
 
-  const playerMesh = buildCarMesh(PLAYER_COLOR);
+  // #APEX-87 R3: glass cost comes from the AAA preset table (the one writer).
+  // This is the shipped playable Race-vs-CPU route: with the old 0.3 carMesh
+  // default it armed three.js' transmission pass even at `low` (reviewer R3:
+  // the scene-wide zero-transmission invariant covered only the player car).
+  // No preset supplied means no transmission — the expensive pass is opt-in.
+  const glassTransmission = options.quality
+    ? aaaConfigFor(options.quality).carGlassTransmission
+    : 0;
+
+  const playerMesh = buildCarMesh({ color: PLAYER_COLOR, transmission: glassTransmission });
   scene.add(playerMesh);
 
   const cpuMeshes = controller.drivers.map((_, i) => {
-    const mesh = buildCarMesh(COLORS[i % COLORS.length]!);
+    const mesh = buildCarMesh({
+      color: COLORS[i % COLORS.length]!,
+      transmission: glassTransmission,
+    });
     scene.add(mesh);
     return mesh;
   });

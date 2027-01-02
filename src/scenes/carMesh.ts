@@ -31,9 +31,12 @@ export interface BuildCarOptions {
   bakeVertexAO?: boolean;
   /** Emissive intensity on headlight lenses (0 = no emissive). */
   headlightEmissive?: number;
-  /** Glass transmission strength (#APEX-87 R1). Defaults to 0.3 for the
-   *  legacy single-arg build; a quality build passes the preset's value, and
-   *  `low` passes 0 so three.js never allocates its transmission pass. */
+  /** Glass transmission strength (#APEX-87 R1/R3). Defaults to **0**: three.js
+   *  charges a whole extra scene render per frame for ANY value > 0, so the
+   *  expensive refraction is strictly OPT-IN — the quality build passes the
+   *  preset table's value (medium/high 0.3, low 0), and every other caller
+   *  (legacy single-arg build, dev scenes) gets the opacity-only blend for free
+   *  instead of arming the transmission pass by accident (review R3). */
   transmission?: number;
 }
 
@@ -63,7 +66,7 @@ function bodyMaterial(
   });
 }
 
-function glassMaterial(glassColor: number, transmission = 0.3): THREE.MeshPhysicalMaterial {
+function glassMaterial(glassColor: number, transmission = 0): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
     color: glassColor,
     metalness: 0,
@@ -355,7 +358,7 @@ export function buildCarMesh(colorOrOptions: number | BuildCarOptions = 0xd23c3c
   if (cabin) {
     const glassMesh = new THREE.Mesh(
       new THREE.BoxGeometry(1.42, 0.5, 1.5),
-      glassMaterial(glass, opts.transmission ?? 0.3),
+      glassMaterial(glass, opts.transmission ?? 0),
     );
     glassMesh.position.copy(cabin.position).add(new THREE.Vector3(0, 0.06, 0));
     glassMesh.scale.set(0.9, 0.85, 0.9);
