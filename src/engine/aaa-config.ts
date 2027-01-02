@@ -61,6 +61,12 @@ export interface AaaConfig {
    *  bundle, so the low tier must pay ZERO here; the glass falls back to the
    *  opacity-only PBR blend that costs one blended draw. */
   carGlassTransmission: number;
+  /** #APEX-110: enable the instanced procedural props scatter (off at `low` —
+   *  the off-state pixel-matches today's main). */
+  propInstancing: boolean;
+  /** #APEX-110: metres beyond which a prop swaps to a billboard impostor; `0`
+   *  disables impostors entirely (the `low` fallback). */
+  propImpostorDistance: number;
 }
 /**
  * The table. `low` skips every AAA pass to stay under 16ms/frame on a Chromebook;
@@ -90,6 +96,8 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     carClearcoat: 1,
     carVertexAO: true,
     carGlassTransmission: 0.3,
+    propInstancing: true,
+    propImpostorDistance: 140,
   },
   medium: {
     csmCascades: 2,
@@ -109,6 +117,8 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     carClearcoat: 0.8,
     carVertexAO: true,
     carGlassTransmission: 0.3,
+    propInstancing: true,
+    propImpostorDistance: 0,
   },
   low: {
     csmCascades: 0,
@@ -131,6 +141,8 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     // three.js — it is the largest single per-tick cost the "cheapest" preset
     // was paying, and AC2 is exactly what it violates.
     carGlassTransmission: 0,
+    propInstancing: false,
+    propImpostorDistance: 0,
   },
 };
 /** Resolve the AAA config for a preset. Unknown names fall back to `low` so a

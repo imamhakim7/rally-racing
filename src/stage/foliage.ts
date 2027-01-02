@@ -15,6 +15,7 @@
  */
 import * as THREE from "three";
 import type { SampledSpline } from "./spline";
+import { createGroundSampler, mulberry32, unitPrimitive } from "./scatter";
 import { TERRAIN_BUDGET } from "./terrain";
 import type {
   Biome,
@@ -26,21 +27,6 @@ import type {
   StageCircuit,
   TerrainBuild,
 } from "./types";
-
-/**
- * Normalise a primitive to the instance contract: base at y=0, top at y=1. An
- * instance scale is then literally the plant's height, whatever primitive it is
- * (an icosahedron's vertices do not reach its circumradius on every axis).
- */
-function unitPrimitive(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
-  geometry.computeBoundingBox();
-  const box = geometry.boundingBox!;
-  const height = box.max.y - box.min.y || 1;
-  geometry.translate(0, -box.min.y, 0);
-  geometry.scale(1, 1 / height, 1);
-  geometry.computeBoundingBox();
-  return geometry;
-}
 
 /** Unit primitive per kind: x/z fit `[-1,1]`, y fits `[0,1]` (base at the ground). */
 export const FOLIAGE_GEOMETRY: Record<FoliageKind, () => THREE.BufferGeometry> = {
@@ -153,18 +139,6 @@ export const FOLIAGE_BUDGET = {
 /** The species table a biome scatters. */
 export function foliageStyle(biome: Biome): FoliageStyle {
   return FOLIAGE_STYLE[biome] ?? FOLIAGE_STYLE.valley;
-}
-
-/** Deterministic 32-bit PRNG (mulberry32); returns floats in `[0,1)`. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 /** Instance capacity for one species on a stage of `length` metres. */
@@ -284,24 +258,7 @@ export function buildFoliage(
     const scale = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
 
-    // Ground-truth height comes from the *rendered* terrain mesh, not the analytic
-    // `heightAt` field: the mesh is a coarse grid whose triangles interpolate the
-    // heights linearly, so recomputing the continuous surface leaves scatter hung a
-    // few decimetres in the air on a curved ridge (the REWORK "floating foliage"
-    // blocker). A single reused raycaster drops each instance onto the actual
-    // triangle beneath it; the analytic height is only the fallback when a scatter
-    // lands past the ribbon edge (it never does for authored stages, whose corridor
-    // swallows the foliage band).
-    const raycaster = new THREE.Raycaster();
-    const rayOrigin = new THREE.Vector3();
-    const downward = new THREE.Vector3(0, -1, 0);
-    terrain.mesh.updateMatrixWorld(true);
-    const groundY = (x: number, z: number, fallback: number): number => {
-      rayOrigin.set(x, fallback + 256, z);
-      raycaster.set(rayOrigin, downward);
-      const [hit] = raycaster.intersectObject(terrain.mesh, false);
-      return hit ? hit.point.y : fallback;
-    };
+    const groundY = createGroundSampler(terrain);
 
     for (let i = 0; i < capacity; i += 1) {
       // Stratified along the stage: one instance per equal slice, offset by the

@@ -16,7 +16,7 @@ import { buildStageWorld, disposeStageWorld } from "./world";
 import { sampleSpline, type SampledSpline } from "./spline";
 import { createSkyRig, type SkyRig } from "./sky";
 import { bakeProbeGrid, type ProbeGrid } from "./probes";
-import type { StageCircuit, StageWorld, WeatherPreset } from "./types";
+import type { StageCircuit, StageWorld, WeatherPreset, PropsTier } from "./types";
 
 /**
  * Everything a player-car implementation needs for one built world (#APEX-45).
@@ -116,6 +116,12 @@ function frameCamera(camera: THREE.PerspectiveCamera, circuit: StageCircuit): vo
   camera.lookAt(a.x + forward.x * 12, a.y + 1, a.z + forward.z * 12);
 }
 
+/** #APEX-110: resolve the props tier a quality preset buys. */
+function propsTierFor(quality: QualityPresetId | undefined): PropsTier {
+  const cfg = aaaConfigFor(quality ?? "low");
+  return { enabled: cfg.propInstancing, impostorDistance: cfg.propImpostorDistance };
+}
+
 /** Build a scene handle that renders the stage selected from `library`. */
 export function createStageScene(
   library: StageLibrary,
@@ -140,10 +146,11 @@ export function createStageScene(
   const sky = createSkyRig(scene, { shadowMapSize: 1024 });
 
   const firstId = initialId ?? library.list()[0]!.id;
-  let world: StageWorld = buildStageWorld(library.load(firstId));
+  let world: StageWorld = buildStageWorld(library.load(firstId), { props: propsTierFor(currentQuality) });
   scene.add(world.group);
   sky.setWeather(world.circuit.weather);
   frameCamera(camera, world.circuit);
+  world.props.updateLOD(camera.position);
 
   // #APEX-87: bake the GI probe grid for the active world (null on `low`).
   let probes: ProbeGrid | null = null;
@@ -281,10 +288,11 @@ export function createStageScene(
       // Re-bake probes + re-attach cascades for the new circuit.
       clearGis();
       teardownCascades();
-      world = buildStageWorld(circuit);
+      world = buildStageWorld(circuit, { props: propsTierFor(currentQuality) });
       scene.add(world.group);
       sky.setWeather(circuit.weather);
       frameCamera(camera, circuit);
+      world.props.updateLOD(camera.position);
       bakeProbes();
       setupCascades();
       buildPlayer();
@@ -294,6 +302,9 @@ export function createStageScene(
       // The static scene has nothing to step; with a player car the fixed step
       // drives the vehicle, its surface reading and the chase camera (#APEX-45).
       player?.update(dt);
+      // #APEX-110: re-partition prop impostors to the live camera (a no-op at
+      // `low`, where the layer is off, and at `medium`, where impostors are 0).
+      world.props.updateLOD(camera.position);
       // #APEX-87: cascades follow the camera; light colour/intensity follow the
       // live sky rig so a weather change re-lights the shadows within a frame.
       if (csm) {
@@ -361,6 +372,11 @@ export function createStageScene(
       clearGis();
       setupCascades();
       bakeProbes();
+      // #APEX-110: the props layer purchases its impostor billboards at `high`
+      // only; a runtime step-down/up must re-materialise them in place (a no-op
+      // that drops to the off-state at `low`, matching today's main).
+      world.props.setTier(propsTierFor(quality));
+      world.props.updateLOD(camera.position);
       // #APEX-87 review C1: rebuilding the player rebuilds a fresh Vehicle at
       // the start line. Capture the drive state first and hand it to the
       // rebuilt car — a step-down mid-stage must not teleport the player or
