@@ -119,3 +119,39 @@ describe("computePostFxConfig follows the table per preset (#APEX-87 review A6)"
     );
   });
 });
+
+describe("AAA grade block (#APEX-106)", () => {
+  const HIGH = AAA_CONFIG.high.grade;
+  const MEDIUM = AAA_CONFIG.medium.grade;
+  const LOW = AAA_CONFIG.low.grade;
+
+  it("every tier carries all four looks with lift/gamma/gain/saturation", () => {
+    for (const tier of [HIGH, MEDIUM, LOW]) {
+      for (const look of ["dawn", "desert", "forest", "night"] as const) {
+        expect(tier.looks[look], look).toBeDefined();
+        expect(tier.looks[look].lift).toHaveLength(3);
+        expect(tier.looks[look].gamma).toHaveLength(3);
+        expect(tier.looks[look].gain).toHaveLength(3);
+        expect(typeof tier.looks[look].saturation).toBe("number");
+      }
+    }
+  });
+
+  it("low tier is the curve only — no 3D LUT texture; high/medium bake one", () => {
+    expect(HIGH.lutSize).toBeGreaterThan(0);
+    expect(MEDIUM.lutSize).toBeGreaterThan(0);
+    expect(LOW.lutSize).toBe(0);
+    expect(HIGH.lutSize).toBeGreaterThan(MEDIUM.lutSize);
+    expect(AAA_CONFIG.low.gradeEnabled).toBe(false);
+    expect(AAA_CONFIG.high.gradeEnabled).toBe(true);
+    expect(AAA_CONFIG.medium.gradeEnabled).toBe(true);
+  });
+
+  it("computePostFxConfig resolves the grade flag + LUT size per tier", () => {
+    expect(computePostFxConfig(QUALITY_PRESETS.high).gradeEnabled).toBe(true);
+    expect(computePostFxConfig(QUALITY_PRESETS.high).gradeLutSize).toBe(33);
+    expect(computePostFxConfig(QUALITY_PRESETS.medium).gradeLutSize).toBe(17);
+    expect(computePostFxConfig(QUALITY_PRESETS.low).gradeEnabled).toBe(false);
+    expect(computePostFxConfig(QUALITY_PRESETS.low).gradeLutSize).toBe(0);
+  });
+});

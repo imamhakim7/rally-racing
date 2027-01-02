@@ -4,6 +4,8 @@ import { FRAME_BUDGET_MS } from "./engine/frame-budget";
 import { FrameMonitor } from "./engine/frame-monitor";
 import { getWebGL2Context } from "./engine/renderer";
 import { applyHdrEnvironment } from "./engine/postfx";
+import { GRADE_LOOKS, type GradeLook } from "./engine/grade";
+import { gradeLookFor } from "./stage/grade";
 import {
   assessSupport,
   detectCapabilities,
@@ -289,6 +291,15 @@ function bootGame(assessment: SupportAssessment): void {
         : undefined;
   const weatherParam = params.get("weather");
   const bootWeather = isWeatherPreset(weatherParam) ? weatherParam : undefined;
+  // #APEX-106: `?grade=dawn|desert|forest|night` pins the colour grade — EVIDENCE
+  // HOSTS ONLY (the same rule as `?quality=` above). The four looks are the
+  // grading dimension; a remote page may not override the scene's own look. The
+  // value is validated by the one shape predicate beside the table read.
+  const gradeParam = params.get("grade");
+  const bootGradeLook: GradeLook | undefined =
+    evidenceHost && gradeParam !== null && (GRADE_LOOKS as readonly string[]).includes(gradeParam)
+      ? (gradeParam as GradeLook)
+      : undefined;
   const ghostParam = aiRaceId ? params.get("ghost") : null;
   let ghost: ReturnType<typeof captureRace>["trace"] | undefined;
   if (ghostParam && ghostParam !== "0") {
@@ -340,6 +351,16 @@ function bootGame(assessment: SupportAssessment): void {
     if (bootTime !== undefined) stageScene.sky.setTimeOfDay(bootTime);
     if (bootWeather) stageScene.sky.setWeather(bootWeather);
   }
+  // #APEX-106: resolve the per-biome grade look — pinned by `?grade=` on evidence
+  // hosts, else derived from the active stage's biome + time of day. Static per
+  // scene, so a graded screenshot is reproducible under the fixed seed. Read
+  // lazily (the stage swaps biome via `load()`, so the look follows the scene).
+  const resolveGradeLook = (): GradeLook =>
+    bootGradeLook ??
+    gradeLookFor(
+      stageScene?.current.biome ?? aiCircuit?.biome ?? "forest",
+      bootTime ?? stageScene?.sky.timeOfDay ?? "midday",
+    );
   // The active scene is mutable so the menu can swap between the solo stage and
   // the Race-vs-CPU scene without rebuilding the engine. The fixed-step loop
   // reads the proxy, so a swap is picked up on the next tick; `resize` propagates.
@@ -416,6 +437,9 @@ function bootGame(assessment: SupportAssessment): void {
         withLoading("Loading next stage…", () => {
           const next = nextStageId(stageIds, stageScene!.current.id);
           stageScene!.load(next);
+          // #APEX-106: the next stage may be a different biome — re-resolve the
+          // grade look for the scene now in view.
+          app.renderer.setGradeLook?.(resolveGradeLook());
           applyVisuals();
           spawnAtStart(stageScene!);
           race!.setGates(toRaceGates(stageScene!.world.gates));
@@ -800,6 +824,10 @@ function bootGame(assessment: SupportAssessment): void {
       sampleFrame();
     },
   });
+  // #APEX-106: resolve and apply the per-biome grade look once the renderer
+  // exists (the composer builds lazily on the first composed frame, so this is a
+  // config-level write ahead of construction — no rebuild, no clock state).
+  app.renderer.setGradeLook?.(resolveGradeLook());
   // The overlay reports the counters the epic names (#APEX-43), read from the
   // renderer that just drew the frame. `info` is optional on the handle (test
   // fakes), so a missing info object reads as zero rather than throwing.

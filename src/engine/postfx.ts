@@ -17,13 +17,15 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
 import { AfterimagePass } from "three/addons/postprocessing/AfterimagePass.js";
 import { FilmPass } from "three/addons/postprocessing/FilmPass.js";
 import type { QualityPreset } from "./capabilities";
-import { aaaConfigFor } from "./aaa-config";
+import { aaaConfigFor, GRADE_LOOK_PRESETS } from "./aaa-config";
+import { GradeShader, makeGradeLutTexture, SRGBOutputShader, type GradeLook } from "./grade";
 
 /** The tone mapping the slice ships. Constant so the pipeline identity never
  *  drifts between the boot path and the adaptive preset step-down. */
@@ -62,6 +64,15 @@ export interface PostFxConfig {
   filmGrain: number;
   /** Afterimage damp for motion blur (0 = disabled). Higher = longer smear. */
   motionBlurDamp: number;
+  // --- AAA grade (#APEX-106) ---
+  /** The filmic grade pass is composed (after tone mapping, before grain). */
+  gradeEnabled: boolean;
+  /** The active per-biome grade look. Static per scene → screenshot-deterministic. */
+  gradeLook: GradeLook;
+  /** 3D colour-LUT texture size (0 = the analytical curve only). */
+  gradeLutSize: number;
+  /** Soft highlight roll-off strength. */
+  gradeRolloff: number;
 }
 
 /**
@@ -85,6 +96,10 @@ export function computePostFxConfig(quality: QualityPreset): PostFxConfig {
     dofMaxBlur: enabled ? 0.01 : 0,
     filmGrain: enabled ? aaa.filmGrainStrength : 0,
     motionBlurDamp: enabled && aaa.cameraFx ? 0.55 * aaa.motionBlurStrength : 0,
+    gradeEnabled: enabled && aaa.gradeEnabled,
+    gradeLook: "forest",
+    gradeLutSize: enabled && aaa.gradeEnabled ? aaa.grade.lutSize : 0,
+    gradeRolloff: enabled && aaa.gradeEnabled ? aaa.grade.rolloff : 0,
   };
 }
 
@@ -95,6 +110,7 @@ interface ComposerSet {
   afterimagePass: AfterimagePass | null;
   filmPass: FilmPass | null;
   ssaoPass: SSAOPass | null;
+  gradePass: ShaderPass | null;
   /** Names of the passes that CONSTRUCTED successfully, in chain order. The
    *  production minifier mangles constructor names, so evidence gates need the
    *  names recorded where each pass was added (#APEX-87 security pass). */
@@ -106,7 +122,7 @@ interface ComposerSet {
  * skipped and the scene renders directly; on `medium`/`high`, it is built on the
  * first `render()` with the AAA passes layered between RenderPass and OutputPass:
  *
- * `RenderPass → SSAO → Bloom → Bokeh → Afterimage → Film → SMAA → OutputPass`.
+ * `RenderPass → SSAO → Bloom → Bokeh → Afterimage → [Grade] → Film → SMAA → OutputPass`.
  *
  * SSAO reads depth + normals from the same scene, so it is built once per scene;
  * Bokeh needs the same scene + camera and reads the depth map. Constructing the
@@ -173,6 +189,11 @@ export class PostFxStack {
   /** Runtime preset change (the adaptive governor steps the preset down). */
   setConfig(config: PostFxConfig): void {
     const wasEnabled = this.config.enabled;
+    // The grade look is scene-derived content (boot/stage-swap resolve it), not a
+    // tier setting — `computePostFxConfig` defaults it to `forest`. A step-down that
+    // rebuilt the chain from the fresh config would silently re-grade a desert/night
+    // scene as forest, so carry the active look across the tier change.
+    config.gradeLook = this.config.gradeLook;
     this.config = config;
     if (config.enabled && !this.passes) return; // build lazily on the next render
     if (!config.enabled) {
@@ -187,6 +208,12 @@ export class PostFxStack {
       this.teardown(); // rebuilt lazily on the next render
       return;
     }
+    if (wasEnabled && this.passes?.gradePass) {
+      // Same structural signature (grade still on at the same LUT size): the pass
+      // survives, so re-apply the grade uniforms — this carries exposure/roll-off and
+      // the preserved look into the live material instead of leaving the old values.
+      applyGradeUniforms(this.passes.gradePass, this.config);
+    }
     if (wasEnabled && this.passes?.bloomPass) {
       this.passes.bloomPass.strength = config.bloomStrength;
     }
@@ -200,6 +227,15 @@ export class PostFxStack {
     }
   }
 
+  /** Runtime grade look change (#APEX-106). Content not structure: it mutates the
+   *  grade uniforms + rebakes the LUT for the new look without rebuilding the chain.
+   *  Static per scene (resolved once at boot), so it does not touch the clock. */
+  setGradeLook(look: GradeLook): void {
+    this.config.gradeLook = look;
+    const grade = this.passes?.gradePass;
+    if (grade) applyGradeUniforms(grade, this.config);
+  }
+
   /** Constructor-level shape of the chain — what a uniform mutation cannot fix. */
   private signatureOf(config: PostFxConfig): string {
     return [
@@ -210,6 +246,8 @@ export class PostFxStack {
       config.dofMaxBlur,
       config.motionBlurDamp > 0,
       config.filmGrain > 0,
+      config.gradeEnabled,
+      config.gradeLutSize,
       config.aa,
     ].join("|");
   }
@@ -233,6 +271,13 @@ export class PostFxStack {
     for (const pass of this.passes.composer.passes) {
       (pass as unknown as { dispose?: () => void }).dispose?.();
     }
+    // The grade LUT Texture is a uniform, not a composer-owned target — free it here
+    // so a step-down / rebuild does not leak it (#APEX-106 review R2).
+    const grade = this.passes.gradePass;
+    if (grade) {
+      (grade.uniforms as unknown as { gradeLut?: { value?: { dispose?: () => void } | null } })
+        .gradeLut?.value?.dispose?.();
+    }
     this.passes.composer.dispose();
     this.passes = null;
     this.builtSignature = null;
@@ -241,6 +286,45 @@ export class PostFxStack {
   dispose(): void {
     this.teardown();
   }
+}
+
+interface GradePassUniforms {
+  tDiffuse: { value: THREE.Texture | null };
+  gradeLut: { value: THREE.Data3DTexture | null };
+  lift: { value: THREE.Vector3 };
+  gamma: { value: THREE.Vector3 };
+  gain: { value: THREE.Vector3 };
+  saturation: { value: number };
+  rolloff: { value: number };
+  lutSize: { value: number };
+  toneMappingExposure: { value: number };
+}
+
+/** Resolve the grade uniforms + LUT texture for the active look in a config. */
+function applyGradeUniforms(pass: ShaderPass, config: PostFxConfig): void {
+  const u = pass.uniforms as unknown as GradePassUniforms;
+  const params = GRADE_LOOK_PRESETS[config.gradeLook] ?? GRADE_LOOK_PRESETS.forest;
+  u.lift.value.set(params.lift[0], params.lift[1], params.lift[2]);
+  u.gamma.value.set(params.gamma[0], params.gamma[1], params.gamma[2]);
+  u.gain.value.set(params.gain[0], params.gain[1], params.gain[2]);
+  u.saturation.value = params.saturation;
+  u.rolloff.value = config.gradeRolloff;
+  u.lutSize.value = Math.max(0, Math.floor(config.gradeLutSize));
+  u.toneMappingExposure.value = config.exposure;
+  // Replacing the LUT must free the previous texture: `ShaderPass.dispose()` (and
+  // `ShaderMaterial.dispose()`) do not dispose owned textures, so a look change or a
+  // rebuild would otherwise leak ~size³ floats per swap.
+  u.gradeLut.value?.dispose();
+  u.gradeLut.value =
+    config.gradeLutSize > 0
+      ? makeGradeLutTexture(config.gradeLutSize, params, config.gradeRolloff)
+      : null;
+}
+
+function buildGradePass(config: PostFxConfig): ShaderPass {
+  const pass = new ShaderPass(GradeShader);
+  applyGradeUniforms(pass, config);
+  return pass;
 }
 
 function buildComposer(
@@ -259,6 +343,7 @@ function buildComposer(
   let bokehPass: BokehPass | null = null;
   let afterimagePass: AfterimagePass | null = null;
   let filmPass: FilmPass | null = null;
+  let gradePass: ShaderPass | null = null;
 
   if (config.ssaoSamples > 0) {
     try {
@@ -312,6 +397,19 @@ function buildComposer(
       console.error("[postfx] AfterimagePass unavailable — continuing without motion blur:", error);
     }
   }
+  if (config.gradeEnabled) {
+    // #APEX-106: grade AFTER tone mapping, BEFORE grain. The grade pass runs the
+    // ACES tone map then the grade; the grain film + SMAA follow it, and the sRGB
+    // encode (`SRGBOutputShader`) is the very last step. The neutral path below
+    // keeps the unchanged `OutputPass`, so the off-state pixel-matches today.
+    try {
+      gradePass = buildGradePass(config);
+      composer.addPass(gradePass);
+      passNames.push("GradePass");
+    } catch (error) {
+      console.error("[postfx] grade shader unavailable — continuing without grade:", error);
+    }
+  }
   if (config.filmGrain > 0) {
     try {
       filmPass = new FilmPass(config.filmGrain);
@@ -325,10 +423,15 @@ function buildComposer(
     composer.addPass(new SMAAPass());
     passNames.push("SMAAPass");
   }
-  composer.addPass(new OutputPass());
-  passNames.push("OutputPass");
+  if (gradePass) {
+    composer.addPass(new ShaderPass(SRGBOutputShader));
+    passNames.push("SRGBOutputPass");
+  } else {
+    composer.addPass(new OutputPass());
+    passNames.push("OutputPass");
+  }
   if (size.width > 0) composer.setSize(size.width, size.height);
-  return { composer, bloomPass, bokehPass, afterimagePass, filmPass, ssaoPass, passNames };
+  return { composer, bloomPass, bokehPass, afterimagePass, filmPass, ssaoPass, gradePass, passNames };
 }
 
 /** HDR environment generation is lazily possible once per context; a failure to

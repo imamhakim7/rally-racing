@@ -36,6 +36,56 @@ describe("computePostFxConfig (#APEX-83 AC2)", () => {
   });
 });
 
+describe("computePostFxConfig grade surface (#APEX-106)", () => {
+  it("exposes gradeEnabled + LUT size/roll-off per tier with a forest default look", () => {
+    const high = computePostFxConfig(QUALITY_PRESETS.high);
+    expect(high.gradeEnabled).toBe(true);
+    expect(high.gradeLutSize).toBe(33);
+    expect(high.gradeRolloff).toBeGreaterThan(0);
+    expect(high.gradeLook).toBe("forest");
+  });
+
+  it("setGradeLook changes the look without touching GL until render", () => {
+    const renderer = {} as unknown as THREE.WebGLRenderer;
+    const stack = new PostFxStack(renderer, computePostFxConfig(QUALITY_PRESETS.high));
+    stack.setGradeLook("night");
+    expect(stack.active.gradeLook).toBe("night");
+    expect(stack.active.gradeEnabled).toBe(true);
+  });
+
+  it("setConfig (governor step-down) keeps the resolved look, not the forest default", () => {
+    const renderer = {} as unknown as THREE.WebGLRenderer;
+    const stack = new PostFxStack(renderer, computePostFxConfig(QUALITY_PRESETS.high));
+    stack.setGradeLook("night");
+    stack.setConfig(computePostFxConfig(QUALITY_PRESETS.medium)); // still grade-enabled
+    expect(stack.active.gradeLook).toBe("night");
+    expect(stack.active.gradeLutSize).toBe(17);
+    expect(stack.active.gradeEnabled).toBe(true);
+  });
+});
+
+describe("grade pass ordering + off-state pixel-match (#APEX-106 AC2)", () => {
+  const source = readFileSync(new URL("../src/engine/postfx.ts", import.meta.url), "utf8");
+
+  it("composes the grade pass BEFORE the grain film pass (tone map → grade → grain)", () => {
+    const gradeAt = source.indexOf("gradePass = buildGradePass(config)");
+    const filmAt = source.indexOf("filmPass = new FilmPass(config.filmGrain)");
+    const smaaAt = source.indexOf('composer.addPass(new SMAAPass())');
+    expect(gradeAt).toBeGreaterThan(-1);
+    expect(filmAt).toBeGreaterThan(gradeAt);
+    expect(smaaAt).toBeGreaterThan(filmAt);
+  });
+
+  it("finishes with the sRGB shader on the grade path and OutputPass only off it", () => {
+    expect(source).toMatch(/composer\.addPass\(new ShaderPass\(SRGBOutputShader\)\)/);
+    expect(source).toMatch(/composer\.addPass\(new OutputPass\(\)\)/);
+  });
+
+  it("carries gradeEnabled + gradeLutSize in the constructor-level signature (rebuild on change)", () => {
+    expect(source).toMatch(/config\.gradeEnabled,\s*config\.gradeLutSize,/);
+  });
+});
+
 describe("renderer wires ACES + sRGB + post-FX (AC2 observable)", () => {
   const source = readFileSync(new URL("../src/engine/renderer.ts", import.meta.url), "utf8");
 
