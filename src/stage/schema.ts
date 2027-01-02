@@ -149,6 +149,14 @@ export const StageSchema: Schema = {
         density: { kind: "number", min: 0, max: 2 },
       },
     },
+    // #APEX-110 props layer; optional, defaulted from the terrain seed.
+    props: {
+      kind: "object",
+      fields: {
+        seed: { kind: "number", integer: true, min: 0 },
+        density: { kind: "number", min: 0, max: 2 },
+      },
+    },
     // #APEX-29 default weather; a closed enum, so a typo names the field.
     weather: { kind: "string", enum: WEATHER_PRESETS },
   },

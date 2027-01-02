@@ -20,6 +20,13 @@ export type {
   FoliageStyle,
   GateSpec,
   MinimapSpec,
+  PropClass,
+  PropClassSpec,
+  PropStats,
+  PropsBuild,
+  PropsDef,
+  PropsStyle,
+  PropsTier,
   RaceStageShape,
   ResolvedGate,
   ResolvedSurfaceSpan,
@@ -39,7 +46,7 @@ export type {
   Vec3,
   WeatherPreset,
 } from "./types";
-export { BIOMES, FOLIAGE_KINDS, SURFACE_TYPES, WEATHER_PRESETS } from "./types";
+export { BIOMES, FOLIAGE_KINDS, PROP_CLASSES, SURFACE_TYPES, WEATHER_PRESETS } from "./types";
 
 export { StageValidationError, formatStageError, type StageIssue, type StageIssueCode } from "./errors";
 export { StageSchema, SUPPORTED_SCHEMA_VERSION, type Schema } from "./schema";
@@ -92,6 +99,19 @@ export {
   checkNatureBudget,
   type NatureBudgetReport,
 } from "./budget";
+export {
+  PROP_GEOMETRY,
+  PROPS_BUDGET,
+  PROPS_STYLE,
+  PROP_TRIANGLES,
+  buildProps,
+  checkPropsBudget,
+  planProps,
+  propImpostorGeometry,
+  propsDensity,
+  propsStats,
+  type PropsPlan,
+} from "./props";
 export {
   SKY_KEYFRAMES,
   TIME_FRACTIONS,

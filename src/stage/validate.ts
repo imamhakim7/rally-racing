@@ -19,6 +19,7 @@ import {
   type CheckpointSpec,
   type FoliageDef,
   type MinimapSpec,
+  type PropsDef,
   type SplinePoint,
   type StageCircuit,
   type SurfaceSpec,
@@ -45,6 +46,8 @@ interface RawStage {
   terrain?: Partial<TerrainDef>;
   /** #APEX-29 foliage layer; optional in the file, defaulted from the terrain seed. */
   foliage?: Partial<FoliageDef>;
+  /** #APEX-110 props layer; optional in the file, defaulted from the terrain seed. */
+  props?: Partial<PropsDef>;
   /** #APEX-29 default weather preset; optional, defaults to `clear`. */
   weather?: WeatherPreset;
 }
@@ -337,6 +340,16 @@ function normaliseFoliage(stage: RawStage, terrain: TerrainDef): FoliageDef {
   };
 }
 
+/** Fill in the props layer (#APEX-110). The seed defaults to the terrain seed so a
+ * stage that omits it still scatters the same props on every load (like foliage). */
+function normaliseProps(stage: RawStage, terrain: TerrainDef): PropsDef {
+  const props = stage.props ?? {};
+  return {
+    seed: props.seed ?? terrain.seed,
+    density: props.density ?? 1,
+  };
+}
+
 /** Fill in the default weather preset (#APEX-29); an unknown preset is a validation issue. */
 function normaliseWeather(stage: RawStage): WeatherPreset {
   const weather = stage.weather;
@@ -379,6 +392,7 @@ function normalise(stage: RawStage, source: string): StageCircuit {
     minimap,
     terrain,
     foliage: normaliseFoliage(stage, terrain),
+    props: normaliseProps(stage, terrain),
     weather: normaliseWeather(stage),
     source,
   };

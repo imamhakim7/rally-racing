@@ -9,6 +9,7 @@
  */
 import * as THREE from "three";
 import type {
+  PropsTier,
   ResolvedGate,
   RoadDef,
   StageCircuit,
@@ -20,6 +21,7 @@ import { buildRoadGeometry, resolveSurfaceSpans, surfaceAt } from "./road";
 import { resolveMinimapPath } from "./minimap";
 import { buildTerrain } from "./terrain";
 import { buildFoliage } from "./foliage";
+import { buildProps } from "./props";
 import { checkNatureBudget } from "./budget";
 import { createContainment } from "./containment";
 
@@ -129,7 +131,13 @@ function resolveGate(
  * The road mesh geometry is generated entirely from the spline; the vertex count
  * is always `2 × samples`.
  */
-export function buildStageWorld(circuit: StageCircuit): StageWorld {
+export interface StageWorldOptions {
+  /** #APEX-110: the props tier (enabled + impostor distance). Defaults to
+   *  disabled so the off-state matches today's main. */
+  props?: PropsTier;
+}
+
+export function buildStageWorld(circuit: StageCircuit, options: StageWorldOptions = {}): StageWorld {
   const spline = sampleSpline(circuit.spline, circuit.road.sampleStep);
 
   // #APEX-41: the builder itself enforces the nature budget (foliage + terrain),
@@ -192,6 +200,9 @@ export function buildStageWorld(circuit: StageCircuit): StageWorld {
   const foliage = buildFoliage(circuit, spline, terrain);
   group.add(foliage.group);
 
+  const props = buildProps(circuit, spline, terrain, options.props ?? { enabled: false, impostorDistance: 0 });
+  group.add(props.group);
+
   group.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(group);
   const minimap = resolveMinimapPath(circuit.minimap, spline);
@@ -205,6 +216,7 @@ export function buildStageWorld(circuit: StageCircuit): StageWorld {
     road,
     terrain,
     foliage,
+    props,
     containment,
     bounds,
     minimap,

@@ -156,6 +156,8 @@ export interface StageCircuit {
   terrain: TerrainDef;
   /** Foliage layer definition (#APEX-29); always present after validation. */
   foliage: FoliageDef;
+  /** Props layer definition (#APEX-110); always present after validation. */
+  props: PropsDef;
   /** Default weather preset (#APEX-29); always present after validation. */
   weather: WeatherPreset;
   /** Where the circuit came from (file name / URL) — used in error messages. */
@@ -185,6 +187,18 @@ export interface TerrainDef {
  * dressed with vegetation.
  */
 export interface FoliageDef {
+  /** Deterministic scatter seed. */
+  seed: number;
+  /** Scatter density multiplier (0 = bare, 1 = default, up to 2). */
+  density: number;
+}
+
+/**
+ * Props layer definition (#APEX-110). Optional in the file; the validator
+ * defaults the seed from the terrain seed and density to 1 so every stage is
+ * dressed with instanced props.
+ */
+export interface PropsDef {
   /** Deterministic scatter seed. */
   seed: number;
   /** Scatter density multiplier (0 = bare, 1 = default, up to 2). */
@@ -228,6 +242,76 @@ export interface FoliageBuild {
   readonly stats: FoliageStats;
   /** Instance capacity per species, in style order (deterministic). */
   readonly capacities: number[];
+}
+
+/** The low-poly prop class a stage prop is drawn with (#APEX-110). The builder
+ *  resolves this through `PROP_GEOMETRY`, never a code branch. */
+export const PROP_CLASSES = ["rock", "fencePost", "tyreStack", "barrier", "debris"] as const;
+
+export type PropClass = (typeof PROP_CLASSES)[number];
+
+/** One prop class the scatter system places (lookup-table data, not code). */
+export interface PropClassSpec {
+  /** Geometry kind resolved via `PROP_GEOMETRY`. */
+  kind: PropClass;
+  /** Instance colour. */
+  color: number;
+  /** Base instance height in metres (jittered per instance). */
+  height: number;
+  /** Base instance radius in metres. */
+  radius: number;
+  /** Expected instances per 100 m of corridor edge, scaled by `density`. */
+  per100m: number;
+  roughness: number;
+  /** Shoulder beyond the road edge before the first instance (racing-line clearance). */
+  clearance: number;
+  /** Along-road length for directional props (defaults to `radius × 2`). */
+  length?: number;
+  /** Yaw the instance to the local tangent (barriers run along the road edge). */
+  alongRoad?: boolean;
+}
+
+/** The stage props a circuit scatters (a lookup table, never a code branch). */
+export interface PropsStyle {
+  classes: PropClassSpec[];
+}
+
+/** Per-stage draw/triangle cost of the props layer. */
+export interface PropStats {
+  /** Total props placed (also the naive per-prop `Object3D` draw-call baseline). */
+  instances: number;
+  /** Prop classes with at least one instance. */
+  classes: number;
+  /** Instanced draw calls: one `InstancedMesh` per class. */
+  drawCalls: number;
+  /** The per-mesh baseline the instancing replaces. */
+  naiveDrawCalls: number;
+  /** Full-geometry triangle cost of the layer. */
+  triangles: number;
+  /** `(naiveDrawCalls − drawCalls) / naiveDrawCalls × 100`. */
+  reductionPct: number;
+}
+
+/** The aaa-config tier the props layer is built under (#APEX-110). */
+export interface PropsTier {
+  /** `false` at `low` (off-state = today's main). */
+  enabled: boolean;
+  /** Metres beyond which a prop swaps to a billboard; `0` = no impostor. */
+  impostorDistance: number;
+}
+
+/** A props layer built from a circuit; carried on `StageWorld`. */
+export interface PropsBuild {
+  readonly group: THREE.Group;
+  readonly stats: PropStats;
+  /** Instance capacity per class, in `PROPS_STYLE.classes` order. */
+  readonly capacities: number[];
+  /** Materials built (near full geometry; + a billboard set at `high`). */
+  readonly impostorMeshes: number;
+  /** Re-partition instances into full vs billboard by camera distance. */
+  updateLOD(camera: { x: number; y: number; z: number }): void;
+  /** Re-materialise the layer under a new tier, preserving world determinism. */
+  setTier(tier: PropsTier): void;
 }
 
 /** Per-stage draw/triangle cost of the terrain layer. */
@@ -346,6 +430,8 @@ export interface StageWorld {
   readonly terrain: TerrainBuild;
   /** Instanced biome foliage (#APEX-29). */
   readonly foliage: FoliageBuild;
+  /** Instanced stage props (#APEX-110). */
+  readonly props: PropsBuild;
   /** Corridor containment resolved for this circuit (#APEX-28). */
   readonly containment: Containment;
   /** Axis-aligned bounds of the road + gates. */
