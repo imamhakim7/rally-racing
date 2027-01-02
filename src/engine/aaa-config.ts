@@ -12,6 +12,31 @@
  * for `low`, so a weak device never buys a pass it cannot afford.
  */
 import type { QualityPresetId } from "./capabilities";
+import type { GradeLook, GradeParams } from "./grade";
+
+/** A tier's colour-grade block (#APEX-106). Tier-scoped LUT/roll-off budget plus
+ *  the per-biome creative look (lift/gamma/gain/saturation). */
+export interface GradeTier {
+  /** 3D colour-LUT texture size. `0` = the analytical curve only — the `low`
+   *  tier foregoes the LUT texture, `medium` bakes a small one, `high` a full. */
+  lutSize: 0 | 17 | 33;
+  /** Soft highlight roll-off strength 0..1. */
+  rolloff: number;
+  /** Per-biome lift/gamma/gain/saturation. */
+  looks: Record<GradeLook, GradeParams>;
+}
+
+/**
+ * The four creative looks — content, tier-independent. Each value is an ASC-CDL
+ * lift/gamma/gain (`applyGrade` convention) with a saturation multiplier. The tier
+ * decides the LUT budget; the look is the same grade on every tier.
+ */
+export const GRADE_LOOK_PRESETS: Record<GradeLook, GradeParams> = {
+  dawn: { lift: [0.03, 0.02, 0.0], gamma: [1.0, 1.0, 1.06], gain: [1.08, 1.0, 0.94], saturation: 1.05 },
+  desert: { lift: [0.05, 0.03, 0.02], gamma: [0.96, 0.99, 1.04], gain: [1.12, 1.05, 0.9], saturation: 1.15 },
+  forest: { lift: [0.0, 0.02, 0.0], gamma: [1.0, 0.97, 1.0], gain: [0.96, 1.04, 0.96], saturation: 1.1 },
+  night: { lift: [0.0, 0.01, 0.04], gamma: [0.86, 0.92, 1.0], gain: [0.82, 0.85, 1.0], saturation: 1.05 },
+};
 /** The AAA feature tiers a preset can opt into. Each has a budget. */
 export interface AaaConfig {
   /** Cascaded shadow map split count. `1` = single map; `2`/`3` = CSM with
@@ -61,6 +86,11 @@ export interface AaaConfig {
    *  bundle, so the low tier must pay ZERO here; the glass falls back to the
    *  opacity-only PBR blend that costs one blended draw. */
   carGlassTransmission: number;
+  /** Master flag for the filmic grade pass (#APEX-106). `false` at `low` — the
+   *  composer is skipped there. */
+  gradeEnabled: boolean;
+  /** The per-tier grade block (LUT size, roll-off, per-biome looks). */
+  grade: GradeTier;
 }
 /**
  * The table. `low` skips every AAA pass to stay under 16ms/frame on a Chromebook;
@@ -90,6 +120,8 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     carClearcoat: 1,
     carVertexAO: true,
     carGlassTransmission: 0.3,
+    gradeEnabled: true,
+    grade: { lutSize: 33, rolloff: 1, looks: GRADE_LOOK_PRESETS },
   },
   medium: {
     csmCascades: 2,
@@ -109,6 +141,8 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     carClearcoat: 0.8,
     carVertexAO: true,
     carGlassTransmission: 0.3,
+    gradeEnabled: true,
+    grade: { lutSize: 17, rolloff: 1, looks: GRADE_LOOK_PRESETS },
   },
   low: {
     csmCascades: 0,
@@ -131,6 +165,11 @@ export const AAA_CONFIG: Record<QualityPresetId, AaaConfig> = {
     // three.js — it is the largest single per-tick cost the "cheapest" preset
     // was paying, and AC2 is exactly what it violates.
     carGlassTransmission: 0,
+    // #APEX-106: `low` is the curve only — the analytical lift/gamma/gain, NO
+    // 3D LUT texture. The composer is skipped at `low` anyway; the flag + LUT
+    // budget are the null entry, exactly like every other feature here.
+    gradeEnabled: false,
+    grade: { lutSize: 0, rolloff: 1, looks: GRADE_LOOK_PRESETS },
   },
 };
 /** Resolve the AAA config for a preset. Unknown names fall back to `low` so a

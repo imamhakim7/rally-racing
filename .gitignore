@@ -41,3 +41,12 @@ dist/
 # uploads them as artifacts; see e2e.yml apex16-e2e-evidence).
 /docs/evidence/APEX-87-aaa.json
 /docs/evidence/APEX-87-composer.png
+
+# #APEX-106: the grade browser gate writes these from the run that executed it
+# (CI artifact; deterministic per look, but a committed copy is a local-run
+# claim — the gate's JSON report and per-look shots are re-generated in CI).
+/docs/evidence/APEX-106-grade.json
+/docs/evidence/APEX-106-grade-dawn.png
+/docs/evidence/APEX-106-grade-desert.png
+/docs/evidence/APEX-106-grade-forest.png
+/docs/evidence/APEX-106-grade-night.png

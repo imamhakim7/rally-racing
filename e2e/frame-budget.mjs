@@ -182,6 +182,15 @@ async function run() {
       problems.push(`medium composed frame built no composer chain: ${raised.passes.join(", ") || "(empty)"}`);
     }
 
+    // #APEX-106 AC4: the filmic grade pass is part of the medium chain, and it
+    // compiles + runs inside the same composed frame the governor holds on budget
+    // (`frame:check` asserts the mid tier stays under FRAME_BUDGET_MS).
+    checks.gradePassAtMedium =
+      raised.passes.includes("GradePass") && raised.passes.includes("SRGBOutputPass");
+    if (!checks.gradePassAtMedium) {
+      problems.push(`medium composed frame missing the grade pass: ${raised.passes.join(", ") || "(empty)"}`);
+    }
+
     checks.cascadesAtMedium = raised.cascadeLights === 2 && raised.sunShadow === false;
     if (!checks.cascadesAtMedium) problems.push(`medium CSM wiring wrong: ${JSON.stringify(raised)}`);
 

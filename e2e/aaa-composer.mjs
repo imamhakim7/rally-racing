@@ -80,9 +80,13 @@ async function run() {
       "UnrealBloomPass",
       "BokehPass",
       "AfterimagePass",
+      // #APEX-106: at high/medium the grade pass takes the tone mapping + grade
+      // inside the chain, and the final sRGB encode splits into SRGBOutputPass —
+      // so the pre-grade `OutputPass` no longer exists on the graded path.
+      "GradePass",
       "FilmPass",
       "SMAAPass",
-      "OutputPass",
+      "SRGBOutputPass",
     ];
     const missingPasses = requiredPasses.filter((name) => !passNames.includes(name));
     checks.composerPassesBuilt = missingPasses.length === 0;

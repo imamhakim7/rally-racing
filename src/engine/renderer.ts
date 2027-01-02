@@ -7,6 +7,7 @@ import {
   SRGB_OUTPUT,
   type PostFxConfig,
 } from "./postfx";
+import type { GradeLook } from "./grade";
 
 /**
  * The draw/memory counters the in-game overlay reports (#APEX-43). Structural
@@ -59,6 +60,8 @@ export interface RendererHandle {
   setFocusDistance?(metres: number): void;
   /** #APEX-87: scale the velocity-driven motion-blur smear (0..1). */
   setMotionBlurScale?(scale: number): void;
+  /** #APEX-106: switch the per-biome grade look (uniform-level; no rebuild). */
+  setGradeLook?(look: GradeLook): void;
   dispose(): void;
 }
 
@@ -176,6 +179,9 @@ function buildRenderer(
     },
     setMotionBlurScale(scale) {
       postfx.setMotionBlurScale(scale);
+    },
+    setGradeLook(look) {
+      postfx.setGradeLook(look);
     },
     setSize(width, height) {
       renderer.setSize(width, height, false);
