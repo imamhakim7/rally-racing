@@ -119,6 +119,61 @@ async function run() {
     // seeded particle sim is unit-gated (tests/smoke), visual density is art.
     await page.screenshot({ path: shot });
 
+    // ---- #APEX-87 R3: zero-transmission-at-low on the LEGACY race routes ----
+    // Both routes built their cars through `buildCarMesh` without a preset, and
+    // the old 0.3 default armed three.js' transmission pass (a whole extra
+    // scene render per frame) even at `low` — measured 1.433ms vs 0.65ms/tick
+    // with 4 transmissive car-glass materials at `?quality=low&race=alpine-forest`,
+    // against AC2 and L11's one-writer rule. The scene-wide invariant used to
+    // cover only the player car; here it covers the shipped routes in the real
+    // bundle: attract `?race=` AND playable Race-vs-CPU (menu-driven).
+    const countTransmissive = (rootExpr) =>
+      page.evaluate(
+        `(() => { const root = ${rootExpr}; let n = 0; const seen = [];
+          root.traverse((o) => {
+            const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+            for (const m of mats) if (typeof m.transmission === "number" && m.transmission > 0) { n += 1; seen.push(o.name ?? null); }
+          });
+          return { count: n, seen: seen.slice(0, 8) }; })()`,
+      );
+
+    await page.goto(`${origin}/?quality=low&race=alpine-forest`, { waitUntil: "domcontentloaded" });
+    await waitForFunction(page, () => Boolean(window.apexRace?.scene), 120_000);
+    const attractLow = await countTransmissive("window.apexRace.scene.scene");
+    checks.attractRaceZeroTransmissionAtLow = attractLow.count === 0;
+    if (!checks.attractRaceZeroTransmissionAtLow) {
+      problems.push(`attract race at low armed ${attractLow.count} transmissive materials: ${JSON.stringify(attractLow.seen)}`);
+    }
+
+    // Positive control on the real bundle: at HIGH the attract field must still
+    // carry the table's refraction, so a global "always 0" cannot pass the
+    // block. (Exact per-tier values are pinned in tests/car-glass-transmission.)
+    await page.goto(`${origin}/?quality=high&race=alpine-forest`, { waitUntil: "domcontentloaded" });
+    await waitForFunction(page, () => Boolean(window.apexRace?.scene), 120_000);
+    const attractHigh = await countTransmissive("window.apexRace.scene.scene");
+    checks.attractRaceKeepsTransmissionAtHigh = attractHigh.count >= 1;
+    if (!checks.attractRaceKeepsTransmissionAtHigh) {
+      problems.push("attract race at high lost the glass refraction the preset pays for");
+    }
+
+    // The playable Race-vs-CPU route at low, driven through the real menu
+    // (same journey as e2e/race-vs-cpu.mjs, stopped at scene creation).
+    await page.goto(`${origin}/?quality=low`, { waitUntil: "domcontentloaded" });
+    await waitForFunction(page, () => Boolean(window.apexStage?.app), 120_000);
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await waitForFunction(page, () => window.apexStage?.menu?.screen === "stage_select", 15_000);
+    await page.locator(".apex-card").first().click();
+    await page.locator('.apex-mode[data-mode="vs-cpu"]').click();
+    await page.getByRole("button", { name: "Race", exact: true }).click();
+    await waitForFunction(page, () => Boolean(window.apexStage?.vsCpu), 30_000);
+    // `apexStage.vsCpu` IS the RaceVsCpuScene (main.ts getter), so `.scene`
+    // is the THREE scene.
+    const vsCpuLow = await countTransmissive("window.apexStage.vsCpu.scene");
+    checks.raceVsCpuZeroTransmissionAtLow = vsCpuLow.count === 0;
+    if (!checks.raceVsCpuZeroTransmissionAtLow) {
+      problems.push(`Race-vs-CPU at low armed ${vsCpuLow.count} transmissive materials: ${JSON.stringify(vsCpuLow.seen)}`);
+    }
+
     await mkdir(outDir, { recursive: true });
     await writeFile(
       reportFile,

@@ -303,6 +303,10 @@ function bootGame(assessment: SupportAssessment): void {
         tier: aiTier,
         timeOfDay: bootTime,
         weather: bootWeather,
+        // #APEX-87 R3: thread the boot preset into the attract race so the
+        // field's glass pays what the tier's table entry says — `low` arms no
+        // transmission pass, medium/high keep the refraction.
+        quality: quality.id,
       })
     : null;
   // The AI race needs the circuit itself (not just the scene) to resolve the
@@ -1022,6 +1026,9 @@ function bootGame(assessment: SupportAssessment): void {
       tier,
       motion,
       input: () => input.read(),
+      // #APEX-87 R3: same threading as the attract race — the shipped
+      // playable route must not arm three.js' transmission pass at `low`.
+      quality: quality.id,
     });
     const hud = new VsCpuHud({
       // R restarts, Q quits (#APEX-63). Reset the paused flag first so the shell

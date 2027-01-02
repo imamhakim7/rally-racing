@@ -26,6 +26,8 @@ import { physicsSurfaceAt } from "../ai/surface";
 import { GhostOverlay } from "../ai/ghost";
 import type { RaceTrace } from "../ai/trace";
 import type { DifficultyTier } from "../ai/difficulty";
+import { aaaConfigFor } from "../engine/aaa-config";
+import type { QualityPresetId } from "../engine/capabilities";
 import { buildCarMesh } from "./carMesh";
 
 export interface AiRaceSceneOptions {
@@ -41,6 +43,10 @@ export interface AiRaceSceneOptions {
   timeOfDay?: TimeOfDaySpec;
   /** #APEX-29/#APEX-42: boot weather preset, default the circuit's own preset. */
   weather?: WeatherPreset;
+  /** #APEX-87 R3: the resolved quality preset decides the car-glass cost via
+   *  the AAA table (`carGlassTransmission`) — the one writer. Omitting it gets
+   *  the CHEAP default (transmission 0), never the expensive pass by accident. */
+  quality?: QualityPresetId;
 }
 
 /** Per-car telemetry sample for playtest/QA tooling. */
@@ -127,8 +133,20 @@ export function createAiRaceScene(
     tier: options.tier,
   });
 
+  // #APEX-87 R3: glass cost comes from the AAA preset table (the one writer) —
+  // `low` resolves 0 so three.js never allocates its transmission pass for this
+  // route (measured 1.433ms vs 0.65ms/tick with the old 0.3 default). No
+  // preset supplied means no transmission, matching the carMesh default: the
+  // expensive pass is opt-in on every path.
+  const glassTransmission = options.quality
+    ? aaaConfigFor(options.quality).carGlassTransmission
+    : 0;
+
   const carMeshes = drivers.map((driver, i) => {
-    const car = buildCarMesh(COLORS[i % COLORS.length]!);
+    const car = buildCarMesh({
+      color: COLORS[i % COLORS.length]!,
+      transmission: glassTransmission,
+    });
     const state = driver.vehicle.getState();
     car.position.set(state.x, roadYAt(clamp(driver.distance / Math.max(line.length, 1), 0, 1)), state.z);
     car.rotation.y = state.yaw;
@@ -141,7 +159,7 @@ export function createAiRaceScene(
   const ghost = options.ghost ? new GhostOverlay(options.ghost) : null;
   const ghostMeshes = ghost
     ? Array.from({ length: ghost.carCount }, () => {
-        const car = buildCarMesh(0xf5f5f5);
+        const car = buildCarMesh({ color: 0xf5f5f5, transmission: glassTransmission });
         car.traverse((object) => {
           const material = (object as { material?: THREE.Material }).material;
           if (material) {
